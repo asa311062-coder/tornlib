@@ -591,12 +591,12 @@
   { id:'cheer',     name:'환호',       cat:'강화',     cost:1, rar:'common', tgt:'none', fx:[['ult','allies',20]],         text:'아군 모두 궁극기 게이지 +20' },
   { id:'fog',       name:'짙은 안개',  cat:'순서',     cost:2, rar:'rare',   tgt:'none', fx:[['push','enemies',0.25]],     text:'적 모두의 다음 차례가 25% 늦게 옴' },
   // 2026-12 필드 카드 — 모험 모드에서 그 필드가 깔린 단계를 이기면 얻는다
-  { id:'fieldFog',     name:'안개 장막', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','fog',3]],       text:'내 편에 안개 (3라운드)\n상대가 내 인물의 정체와 체력을 볼 수 없음' },
-  { id:'fieldStorm',   name:'낙뢰 구름', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','storm',3]],    text:'상대 편에 낙뢰 (3라운드)\n행동할 때마다 25% 확률로 10 피해' },
-  { id:'fieldBlaze',   name:'들불',     cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','blaze',3]],    text:'상대 편에 불길 (3라운드)\n자기 차례마다 3 피해' },
-  { id:'fieldForest',  name:'숲의 축복', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','forest',3]],    text:'내 편에 숲 (3라운드)\n내 작가 차례마다 모두 체력 4 회복' },
-  { id:'fieldBlizzard',name:'눈보라',   cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','blizzard',3]], text:'상대 편에 눈보라 (3라운드)\n행동할 때마다 2 피해 + 서리 1' },
-  { id:'fieldMoon',    name:'핏빛 달',  cat:'필드', cost:1, rar:'rare',   tgt:'none', fx:[['field','enemy','moon',3]],     text:'상대 편에 핏빛 달 (3라운드)\n맞을 때 치명타 확률 +30%, 치명타 피해 +40%' },
+  { id:'fieldFog',     name:'안개 장막', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','fog',5]],       text:'내 편에 안개 (5라운드)\n상대가 내 인물의 정체와 체력을 볼 수 없음' },
+  { id:'fieldStorm',   name:'낙뢰 구름', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','storm',5]],    text:'상대 편에 낙뢰 (5라운드)\n행동할 때마다 25% 확률로 10 피해' },
+  { id:'fieldBlaze',   name:'들불',     cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','blaze',5]],    text:'상대 편에 불길 (5라운드)\n자기 차례마다 3 피해' },
+  { id:'fieldForest',  name:'숲의 축복', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','forest',5]],    text:'내 편에 숲 (5라운드)\n내 작가 차례마다 모두 체력 4 회복' },
+  { id:'fieldBlizzard',name:'눈보라',   cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','blizzard',5]], text:'상대 편에 눈보라 (5라운드)\n행동할 때마다 2 피해 + 서리 1' },
+  { id:'fieldMoon',    name:'핏빛 달',  cat:'필드', cost:1, rar:'rare',   tgt:'none', fx:[['field','enemy','moon',5]],     text:'상대 편에 핏빛 달 (5라운드)\n맞을 때 치명타 확률 +30%, 치명타 피해 +40%' },
   { id:'clearSky',     name:'맑은 하늘', cat:'필드', cost:1, rar:'common', tgt:'none', req:'myField', fx:[['clearField','self']],  text:'내 편에 걸린 필드를 모두 걷어 냄' },
   { id:'fieldBreak',   name:'필드 붕괴', cat:'필드', cost:1, rar:'common', tgt:'none', req:'enemyField', fx:[['clearField','enemy']], text:'상대 편에 걸린 필드를 모두 걷어 냄' },
   { id:'fieldSwap',    name:'세계 뒤집기', cat:'필드', cost:2, rar:'legend', tgt:'none', req:'anyField', fx:[['swapField']],         text:'내 편과 상대 편의 필드를 통째로 맞바꿈' },
@@ -675,7 +675,7 @@
   '이월':'최대치를 넘친 잉크는 다음 작가 차례에 그 차례 동안만 쓰는 임시 잉크로 들어온다.',
   '해제':'나쁜 효과(표식·약점·침묵·약화·부식·화상·독·서리·빙결·현상금)를 모두 지운다.',
   '투명':'적이 골라서 공격할 수 없다 (광역은 맞음). 혼자 남으면 통하지 않는다.',
-  '그림자':'암살자는 기본기·궁극기를 쓰거나 광역 공격을 맞으면 드러난다.',
+  '그림자':'암살자는 기본기·궁극기를 쓰거나, 광역 공격이나 필드 피해를 받으면 드러난다.',
   '서리':'5개가 쌓이면 빙결.',
   '빙결':'다음 차례를 쉰다.',
   '독':'차례를 시작할 때마다 독 수만큼 피해, 그 뒤 독 1 감소.',
@@ -1413,7 +1413,7 @@
       }
       if (fieldOn(s, u.side, 'blaze')) {
         // 불길 필드: 자기 차례가 올 때마다 피해
-        dealHit(s, null, u.uid, RULES.FIELD.BLAZE_DMG, ev, { attack: false, kind: 'blaze' });
+        dealHit(s, null, u.uid, RULES.FIELD.BLAZE_DMG, ev, { attack: false, kind: 'blaze', aoe: true });
         resolveFU(s, ev);
         if (!s.units[id]) {
           ev.push({ t: 'endTurn', actor: id });
@@ -1520,16 +1520,21 @@
     if (fieldOn(s, u.side, 'storm')) {
       if (s.evalMode) {
         // 예측용 사본에서는 운을 미리 보지 않고 기대값만큼
-        dealHit(s, null, u.uid, Math.round(RULES.FIELD.STORM_DMG * RULES.FIELD.STORM_P), ev, { attack: false, kind: 'storm', noClimax: true });
+        dealHit(s, null, u.uid, Math.round(RULES.FIELD.STORM_DMG * RULES.FIELD.STORM_P), ev, {
+          attack: false,
+          kind: 'storm',
+          aoe: true,
+          noClimax: true,
+        });
       } else if (rngNext(s) < RULES.FIELD.STORM_P) {
         ev.push({ t: 'stormStrike', uid: u.uid, side: u.side });
-        dealHit(s, null, u.uid, RULES.FIELD.STORM_DMG, ev, { attack: false, kind: 'storm' });
+        dealHit(s, null, u.uid, RULES.FIELD.STORM_DMG, ev, { attack: false, kind: 'storm', aoe: true });
       }
       resolveFU(s, ev);
     }
     if (s.units[u.uid] && fieldOn(s, u.side, 'blizzard') && s.phase !== 'over') {
       ev.push({ t: 'blizzardChill', uid: u.uid, side: u.side });
-      dealHit(s, null, u.uid, RULES.FIELD.CHILL_DMG, ev, { attack: false, kind: 'chill' });
+      dealHit(s, null, u.uid, RULES.FIELD.CHILL_DMG, ev, { attack: false, kind: 'chill', aoe: true });
       if (s.units[u.uid]) addFrost(s, u, 1, ev);
       resolveFU(s, ev);
     }
@@ -2509,7 +2514,7 @@
         if (sp) sp.dmg += Math.min(hpLoss, hpLoss + Math.min(0, t.hp));
       }
     }
-    // 그림자: 광역 공격(지정 대상이 아닌 공격·마법)에 맞으면 투명이 풀린다
+    // 그림자: 광역 공격(지정 대상이 아닌 공격·마법)이나 필드 피해를 받으면 투명이 풀린다
     let revealed = false;
     if (t.stealth && opts.aoe) {
       t.stealth = false;
