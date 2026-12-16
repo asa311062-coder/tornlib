@@ -76291,7 +76291,7 @@ function botMake() {
     plan: d.plan || null,
     nick: botName(),
     level: Math.floor(rnd(2, 11)),
-    pace: rnd(0.7, 1.5),
+    pace: rnd(0.7, 1.3),
     slip: rnd(0.02, 0.1),
     tease: Math.random() < tease ? Math.floor(rnd(1, 4)) : 0,
     quit: Math.random() < quit,
@@ -76394,7 +76394,7 @@ async function botForm() {
   const c = NET.conn;
   NET.bot.turn = 0;
   NET.bot.lost = NET.bot.won = 0;
-  await qmSleep(rnd(400, 4500));
+  await qmSleep(rnd(300, 2000));
   if (NET.conn !== c) return;
   const B = NET.canon.board[1],
     cols = Math.random() < 0.5 ? [0, 1, 2] : [0, 1, 2].sort(() => Math.random() - 0.5); // 절반은 줄을 바꿔 세운다
@@ -76403,10 +76403,10 @@ async function botForm() {
 }
 /** 생각하는 시간(ms): 고를 것이 많으면 길고, 이따금 한참 고민한다 */
 function botThink(b, s, n, a, first) {
-  if (n <= 1) return rnd(700, 1500);
+  if (n <= 1) return rnd(400, 800);
   const t =
-    a.type === 'end' ? rnd(700, 2000) : s.phase === 'author' ? (first ? rnd(2400, 6500) : rnd(1300, 3800)) : rnd(1400, 4200) + Math.min(1800, n * 70);
-  return Math.min(22000, t * b.pace + (Math.random() < 0.07 ? rnd(4000, 9000) : 0));
+    a.type === 'end' ? rnd(400, 900) : s.phase === 'author' ? (first ? rnd(1000, 2600) : rnd(600, 1600)) : rnd(600, 1800) + Math.min(500, n * 25);
+  return t * b.pace + (Math.random() < 0.04 ? rnd(2000, 4000) : 0);
 }
 /** 약올리기: 이 수로 끝낼 수 있는데도 끝내지 않는 수를 고른다. 넉넉히 이기고 있을 때만 */
 function botTease(b, s, L) {
@@ -76451,12 +76451,12 @@ async function botTurn() {
   if (s.sides[0].grave.length > (b.won || 0)) botMock(4, 0.4);
   b.won = s.sides[0].grave.length; // 제 인물이 막 쓰러졌으면 아쉬워하고, 흔들려서 실수도 잦아진다
   let a = botTease(b, s, L),
-    late = a ? rnd(1500, 5000) : 0;
+    late = a ? rnd(1000, 2500) : 0;
   if (a) botMock(Math.random() < 0.7 ? 4 : 3, 0.8);
   if (!a) a = Math.random() < b.slip * (fell ? 2.5 : 1) ? E.aiChoose(s, Math.random, { noise: 7 }) : await aiPick();
   if (NET.conn !== c) return;
   const think = botThink(b, s, L.length, a, first) + late;
-  if (think > 7500 && !late) botEmo(3, 0.5, 2500, 5000);
+  if (think > 3500 && !late) botEmo(3, 0.5, 1000, 2000);
   await qmSleep(Math.max(0, think - (Date.now() - t0)));
   if (NET.conn === c && !G.over) botSay(c, { t: 'act', k: NET.rxN, n: NET.seq, h: stateHash(NET.canon), a, i: 0 });
 }
