@@ -40380,6 +40380,7 @@ async function startGame(mode, opts) {
   if (mode === 'online') {
     // 두 기기가 같은 시드·같은 규칙으로 같은 판을 돌린다 (방장 = 0번). 참가자는 좌우를 뒤집어 본다
     NET.canon = E.newGame({ seed: opts.seed, first: opts.first, decks, formations });
+    if (NET.bot) NET.canon.sides[1].plan = NET.bot.plan;
     G.state = NET.me === 0 ? NET.canon : mirrorState(NET.canon);
   } else
     G.state = E.newGame({
@@ -41515,15 +41516,16 @@ async function aiPick0() {
   // 수읽기 AI: 프레임마다 몇 ms씩만 계산하고 화면에 양보 → 렉 없이 앞을 내다본다
   let spent = 0;
   // 모험: 단계마다 정해진 AI 성능 (낮은 단계 = 한 수만 보고 실수도 함, 높은 단계 = 더 깊이 수읽기)
-  const L = G.adv != null ? E.AI_LEVELS[E.ADV_STAGES[G.adv].level] : null;
+  const lv = G.adv != null ? E.ADV_STAGES[G.adv].level : G.mode === 'online' && NET.bot ? NET.bot.level : 0,
+    L = E.AI_LEVELS[lv];
   if (L && !L.smart) {
-    const a = E.aiBlunder(s, Math.random, E.ADV_STAGES[G.adv].level) || E.aiChoose(s, Math.random, { noise: L.noise });
+    const a = E.aiBlunder(s, Math.random, lv) || E.aiChoose(s, Math.random, { noise: L.noise });
     const rest = (s.phase === 'author' ? 520 : 420) - (performance.now() - t0);
     if (rest > 0) await wait(rest);
     return a || E.aiChoose(s, Math.random, { noise: 0.4 });
   }
   if (L) {
-    const b = E.aiBlunder(s, Math.random, E.ADV_STAGES[G.adv].level);
+    const b = E.aiBlunder(s, Math.random, lv);
     if (b) {
       await wait(420);
       return b;
@@ -75707,6 +75709,7 @@ function netReset() {
     replay: [],
     idle: [0, 0],
     auto: false,
+    bot: null,
   });
   if (NET.re) {
     clearInterval(NET.re.tick);
@@ -75813,12 +75816,14 @@ async function netJoin(code) {
 /* ---------- 빠른 매칭 ----------
    따로 둔 서버 없이, 연결 서버(PeerJS)에 정해 둔 '대기 칸' 이름으로 서로를 찾는다.
    0번 칸부터 들어가 보고, 비어 있으면 거기서 기다리고, 누가 있으면 그 사람에게 바로 연결한다.
-   칸 이름에 게임 버전이 들어 있어 같은 버전끼리만 만난다. */
-const QM = { on: false, tok: 0, peer: null, slot: -1, t0: 0, tick: null, onErr: null, seeking: false };
+   칸 이름에 게임 버전이 들어 있어 같은 버전끼리만 만난다.
+   40초쯤 아무도 없으면 AI 상대(BOT)가 대신 들어온다. */
+const QM = { on: false, tok: 0, botAt: 0, peer: null, slot: -1, t0: 0, tick: null, onErr: null, seeking: false };
 const QM_SLOTS = 6,
   QM_PRE = PEER_PREFIX + 'qm-' + String(NET_DATA).replace(/[^A-Za-z0-9]/g, '') + '-';
 const qmSleep = ms => new Promise(r => setTimeout(r, ms));
 function qmUI() {
+  if (QM.on && !NET.conn && Date.now() - QM.t0 > QM.botAt) botJoin();
   const b = $('#on-quick'),
     box = $('#online .oquick'),
     s = Math.floor((Date.now() - QM.t0) / 1000);
@@ -75830,11 +75835,7 @@ function qmUI() {
         `상대를 찾는 중 <span class="qt" style="display:inline;margin:0;font:inherit;color:inherit">${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</span>`,
       )
     : '빠른 매칭';
-  box.querySelector('div > span').textContent = !QM.on
-    ? '지금 찾고 있는 사람과 바로 대전합니다'
-    : s < 30
-      ? '이 창을 열어 두세요. 만나면 바로 시작합니다'
-      : '지금은 찾는 사람이 없습니다. 계속 찾고 있습니다';
+  box.querySelector('div > span').textContent = !QM.on ? '지금 찾고 있는 사람과 바로 대전합니다' : '이 창을 열어 두세요. 만나면 바로 시작합니다';
   $('#on-host').disabled = $('#on-join').disabled = QM.on;
 }
 function quickStop() {
@@ -75851,6 +75852,7 @@ async function quickStart() {
   netReset();
   QM.on = true;
   QM.t0 = Date.now();
+  QM.botAt = 37000 + Math.random() * 8000;
   onStatus('');
   clearInterval(QM.tick);
   QM.tick = setInterval(qmUI, 500);
@@ -76035,6 +76037,210 @@ function quickAgain() {
   quickSeek(500 + Math.random() * 900);
   return true;
 }
+/* ---------- AI 상대 ----------
+   빠른 매칭에서 사람을 못 만났을 때 들어온다. 연결(conn)만 흉내 내고 나머지는 온라인 대전 코드를 그대로 쓴다.
+   사람마다 다른 성격(bot): level 실력 · pace 생각하는 빠르기 · slip 실수하는 정도 · tease 이긴 판을 끌며 약올리는 횟수 · quit 질 것 같으면 나감 */
+const BOT_NAMES = [
+  '졸린곰',
+  '감자탕',
+  '두부한모',
+  '새벽감성',
+  '우주먼지',
+  '고라니',
+  '민트초코',
+  '치즈냥',
+  '콩이아빠',
+  '뚜비',
+  '무념무상',
+  '김밥말이',
+  '잠온다',
+  '햇살이',
+  '라면먹자',
+  '퇴근하고싶다',
+  '동네고수',
+  '초보입니다',
+  '왜안돼',
+  '한판만더',
+  '딸기우유',
+  '호두과자',
+  '밤양갱',
+  '먼지',
+  '도토리',
+  '여우비',
+  '파랑',
+  '보리차',
+  '붕어빵두개',
+  '느긋하게',
+  '아무거나',
+  '망고',
+  '하루',
+  '콜라제로',
+  '감귤',
+  '낮잠',
+  '구름빵',
+  '이기면접음',
+  '살살해요',
+  '복숭아',
+  'luna',
+  'haru',
+  'mango',
+  'kiki',
+  'noa',
+  'Zero',
+  'momo',
+  'rain',
+  'jjamppong',
+  'sky',
+];
+const rnd = (a, b) => a + Math.random() * (b - a),
+  botSeen = [];
+function botName() {
+  if (Math.random() < 0.2) return ''; // 로그인하지 않은 사람처럼 이름이 없을 때도 있다
+  const pool = BOT_NAMES.filter(n => !botSeen.includes(n)),
+    n = pool[Math.floor(Math.random() * pool.length)];
+  botSeen.push(n);
+  if (botSeen.length > 20) botSeen.shift();
+  return cleanNick(
+    Math.random() < 0.3 ? n + [Math.floor(rnd(1, 100)), '0' + Math.floor(rnd(1, 10)), Math.floor(rnd(100, 1000))][Math.floor(Math.random() * 3)] : n,
+  );
+}
+function botMake() {
+  const D = E.AI_DECKS.filter(d => validPicks(d.chars) && validSpells(d.spells)),
+    d = D[Math.floor(Math.random() * D.length)],
+    spells = d.spells.slice();
+  for (let k = Math.floor(rnd(0, 4)); k > 0; k--) {
+    const i = Math.floor(Math.random() * spells.length),
+      old = spells[i];
+    spells[i] = E.SPELLS[Math.floor(Math.random() * E.SPELLS.length)].id;
+    if (!validSpells(spells)) spells[i] = old;
+  } // 남의 덱을 제 입맛대로 조금 바꾼 느낌
+  return {
+    team: d.chars.slice(),
+    spells,
+    plan: d.plan || null,
+    nick: botName(),
+    level: Math.floor(rnd(2, 11)),
+    pace: rnd(0.7, 1.5),
+    slip: rnd(0.02, 0.1),
+    tease: Math.random() < 0.3 ? Math.floor(rnd(1, 4)) : 0,
+    quit: Math.random() < 0.15,
+  };
+}
+function botWire() {
+  const c = {
+    open: true,
+    close() {
+      this.open = false;
+    },
+    send(m) {
+      if (m.t === 'ping') setTimeout(() => botSay(c, { t: 'pong' }), 60);
+      else if (m.t === 'again') botRematch(c);
+    },
+  };
+  NET.conn = c;
+  NET.lastRx = Date.now();
+  netPing(c);
+  return c;
+}
+const botSay = (c, m) => {
+  if (NET.conn === c) onNetData(m);
+};
+function botJoin() {
+  QM.tok++;
+  const b = botMake();
+  netReset();
+  NET.me = 0;
+  NET.bot = b;
+  const c = botWire();
+  onStatus(spin('상대를 찾았습니다 — 대전을 준비하는 중…'), 'ok');
+  setTimeout(() => botSay(c, { t: 'hello', v: NET_PROTO, d: NET_DATA, team: b.team, spells: b.spells, nick: b.nick }), rnd(700, 1800));
+}
+async function botForm() {
+  const c = NET.conn;
+  NET.bot.turn = 0;
+  await qmSleep(rnd(400, 4500));
+  botSay(c, { t: 'form', k: NET.rxN, board: NET.canon.board[1].slice() });
+}
+/** 생각하는 시간(ms): 고를 것이 많으면 길고, 이따금 한참 고민한다 */
+function botThink(b, s, n, a, first) {
+  if (n <= 1) return rnd(700, 1500);
+  const t =
+    a.type === 'end' ? rnd(700, 2000) : s.phase === 'author' ? (first ? rnd(2400, 6500) : rnd(1300, 3800)) : rnd(1400, 4200) + Math.min(1800, n * 70);
+  return Math.min(22000, t * b.pace + (Math.random() < 0.07 ? rnd(4000, 9000) : 0));
+}
+/** 약올리기: 이 수로 끝낼 수 있는데도 끝내지 않는 수를 고른다. 넉넉히 이기고 있을 때만 */
+function botTease(b, s, L) {
+  const mine = E.aliveUnits(s, 1).filter(u => !E.CHAR[u.cid].summon),
+    foe = E.aliveUnits(s, 0).filter(u => !E.CHAR[u.cid].summon),
+    hp = U => U.reduce((x, u) => x + u.hp, 0);
+  if (b.tease <= 0 || foe.length > 2 || mine.length < 2 || hp(mine) < hp(foe) * 2.5) return null;
+  const tried = L.map(a => {
+    const t = E.clone(s);
+    try {
+      E.act(t, a);
+    } catch (e) {
+      return null;
+    }
+    return { a, won: t.phase === 'over' && t.winner === 1, hurt: hp(foe) - hp(E.aliveUnits(t, 0)) };
+  }).filter(Boolean);
+  if (!tried.some(x => x.won)) return null;
+  const soft = tried.filter(x => !x.won && x.a.type !== 'end').sort((x, y) => x.hurt - y.hurt),
+    pick = soft.slice(0, 3);
+  if (!pick.length && s.phase !== 'author') return null;
+  b.tease--;
+  return pick.length ? pick[Math.floor(Math.random() * pick.length)].a : { type: 'end' };
+}
+async function botTurn() {
+  const c = NET.conn,
+    b = NET.bot,
+    s = G.state,
+    t0 = Date.now(),
+    L = E.legalActions(s),
+    first = s.phase !== 'author' || b.turn !== s.sides[1].authorTurns;
+  if (s.phase === 'author') b.turn = s.sides[1].authorTurns;
+  const real = sd => E.aliveUnits(s, sd).filter(u => !E.CHAR[u.cid].summon).length;
+  if (b.quit && first && real(1) === 1 && real(0) >= 3) {
+    await qmSleep(rnd(3000, 9000));
+    botSay(c, { t: 'bye' });
+    return;
+  } // 질 것 같으면 나가 버린다
+  let a = botTease(b, s, L),
+    late = a ? rnd(1500, 5000) : 0;
+  if (!a) a = Math.random() < b.slip ? E.aiChoose(s, Math.random, { noise: 7 }) : await aiPick();
+  if (NET.conn !== c) return;
+  await qmSleep(Math.max(0, botThink(b, s, L.length, a, first) + late - (Date.now() - t0)));
+  if (NET.conn === c && !G.over) botSay(c, { t: 'act', k: NET.rxN, n: NET.seq, h: stateHash(NET.canon), a, i: 0 });
+}
+/** 판이 끝난 뒤: 먼저 재대결을 청하거나, 잠시 있다가 나간다 */
+function botAfter() {
+  const c = NET.conn,
+    mid = NET.mid,
+    here = () => NET.conn === c && NET.mid === mid && G.over;
+  if (Math.random() < 0.35)
+    setTimeout(
+      () => {
+        if (here() && !NET.again[1]) botSay(c, { t: 'again' });
+      },
+      rnd(3000, 9000),
+    );
+  setTimeout(
+    () => {
+      if (here()) botSay(c, { t: 'bye' });
+    },
+    rnd(16000, 40000),
+  );
+}
+function botRematch(c) {
+  if (NET.again[1]) return;
+  const mid = NET.mid,
+    yes = Math.random() < 0.65;
+  setTimeout(
+    () => {
+      if (NET.conn === c && NET.mid === mid && G.over) botSay(c, { t: yes ? 'again' : 'bye' });
+    },
+    rnd(1500, 5000),
+  );
+}
 /* 온라인 대전 중에는 화면이 저절로 꺼지지 않게 (아이폰 자동 잠금) */
 let _wake = null,
   _wakeOn = false;
@@ -76206,6 +76412,10 @@ function netLost() {
     netClosed('상대와의 연결이 끊겼습니다');
     return;
   }
+  if (NET.bot) {
+    NET.lastRx = Date.now();
+    return;
+  } // AI 상대는 끊기지 않는다 (앱이 잠깐 멈췄던 것)
   if (NET.re) return;
   const oc = NET.conn,
     op = NET.peer;
@@ -76400,6 +76610,7 @@ const netFail = why => netEnd('stop', why);
 /** 온라인 판이 끝날 때마다 불린다 (전적 기록용) */
 function netOver(how) {
   REC.end(how);
+  if (NET.bot && !NET.ended) botAfter();
 }
 /** 앱을 다시 켰을 때: 하던 대전이 남아 있으면 그 판으로 돌아간다 */
 async function liveResume(L) {
@@ -76413,7 +76624,8 @@ async function liveResume(L) {
   NET.again = [false, false];
   NET.rxN = (L.theirs ? 1 : 0) + L.acts.filter(x => x.o).length;
   NET.replay = L.acts.map(x => x.a);
-  NET.peerHello = { team: L.m.picks[1 - 0], spells: L.m.spells[1] };
+  NET.peerHello = { team: L.m.picks[1 - 0], spells: L.m.spells[1], nick: L.nick };
+  NET.bot = L.bot || null;
   const gone = Date.now() - L.at;
   keepAwake(true);
   Sfx.init();
@@ -76427,9 +76639,12 @@ async function liveResume(L) {
     formations: teams.map(t => t.formation),
     quick: true,
   });
-  netRecover();
-  NET.re.away = gone;
-  NET.re.until = Date.now() + Math.max(20000, RE_MS - gone);
+  if (NET.bot) botWire();
+  else {
+    netRecover();
+    NET.re.away = gone;
+    NET.re.until = Date.now() + Math.max(20000, RE_MS - gone);
+  }
   banner('하던 대전으로 돌아왔습니다', 'blue', 1400);
   await run;
 }
@@ -76652,7 +76867,18 @@ function beginOnline(m) {
   NET.replay = [];
   NET.idle = [0, 0];
   NET.auto = false;
-  NET.live = { d: NET_DATA, mid: NET.mid, me: NET.me, m, mine: null, theirs: null, acts: [], sent: [] };
+  NET.live = {
+    d: NET_DATA,
+    mid: NET.mid,
+    me: NET.me,
+    m,
+    mine: null,
+    theirs: null,
+    acts: [],
+    sent: [],
+    bot: NET.bot,
+    nick: NET.peerHello && NET.peerHello.nick,
+  };
   liveSave();
   $('#online').classList.remove('show');
   $('#netbadge').textContent = '온라인 대전 · 연결됨';
@@ -76766,6 +76992,7 @@ async function netFormationSync(tok) {
   }
   clockStop();
   $('#hint').textContent = '상대가 배치를 마치기를 기다리는 중…';
+  if (NET.bot && !(LV && LV.theirs)) botForm();
   const theirs = LV && LV.theirs ? { board: LV.theirs } : await netWait('form', tok);
   if (LV && !LV.theirs) {
     LV.theirs = theirs.board;
@@ -76840,6 +77067,7 @@ async function onlineLoop(tok) {
       } else {
         $('#hint').textContent = C.phase === 'author' ? '상대 작가가 카드를 고르는 중…' : '상대가 행동을 고르는 중…';
         clockStart(false, C.phase);
+        if (NET.bot) botTurn();
         const m = await netWait('act', tok);
         clockStop();
         NET.idle[1] = m.i ? NET.idle[1] + 1 : 0;
@@ -78653,6 +78881,9 @@ window.__TL = {
   REC,
   BGM,
   NET,
+  QM,
+  botMake,
+  botTease,
   CLK,
   Cloud,
   Veil,
