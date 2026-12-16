@@ -76196,7 +76196,7 @@ document.addEventListener('pointerdown', e => {
 for (const x of ['#emo', '#emo-b']) $(x).addEventListener('click', e => e.stopPropagation()); // 휴대폰에서 패널을 누르면 열리는 '쓴 마법 카드' 창이 같이 열리지 않게
 /* ---------- AI 상대 ----------
    빠른 매칭에서 사람을 못 만났을 때 들어온다. 연결(conn)만 흉내 내고 나머지는 온라인 대전 코드를 그대로 쓴다.
-   사람마다 다른 성격(bot): level 실력 · pace 생각하는 빠르기 · slip 실수하는 정도 · tease 이긴 판을 끌며 약올리는 횟수 · quit 질 것 같으면 나감 · chat 말이 많은 정도 (열에 넷은 말이 없다) */
+   사람마다 다른 성격(bot): level 실력 · pace 생각하는 빠르기 · slip 실수하는 정도 · tease 이긴 판을 끌며 약올리는 횟수 · quit 질 것 같으면 나감 · kind 말버릇 */
 const BOT_NAMES = [
   '졸린곰',
   '감자탕',
@@ -76249,8 +76249,20 @@ const BOT_NAMES = [
   'jjamppong',
   'sky',
 ];
+/** 말버릇: [비율, 하는 말(EMOS 번호), 말이 많은 정도, 약올리며 시간을 끌 확률, 질 때 나갈 확률] — 대부분은 말이 없거나 예의 바르다 */
+const BOT_KIND = {
+  quiet: [0.45, [], 0, 0.1, 0.1],
+  polite: [0.28, [0, 1, 5], 0.6, 0, 0.05],
+  chatty: [0.15, [0, 1, 2, 3, 5], 0.8, 0.1, 0.1],
+  mean: [0.12, [1, 3, 4], 0.85, 0.8, 0.35],
+};
 const rnd = (a, b) => a + Math.random() * (b - a),
   botSeen = [];
+function botKind() {
+  let r = Math.random();
+  for (const k in BOT_KIND) if ((r -= BOT_KIND[k][0]) < 0) return k;
+  return 'quiet';
+}
 function botName() {
   if (Math.random() < 0.2) return ''; // 로그인하지 않은 사람처럼 이름이 없을 때도 있다
   const pool = BOT_NAMES.filter(n => !botSeen.includes(n)),
@@ -76271,6 +76283,8 @@ function botMake() {
     spells[i] = E.SPELLS[Math.floor(Math.random() * E.SPELLS.length)].id;
     if (!validSpells(spells)) spells[i] = old;
   } // 남의 덱을 제 입맛대로 조금 바꾼 느낌
+  const kind = botKind(),
+    [, , , tease, quit] = BOT_KIND[kind];
   return {
     team: d.chars.slice(),
     spells,
@@ -76279,9 +76293,10 @@ function botMake() {
     level: Math.floor(rnd(2, 11)),
     pace: rnd(0.7, 1.5),
     slip: rnd(0.02, 0.1),
-    tease: Math.random() < 0.3 ? Math.floor(rnd(1, 4)) : 0,
-    quit: Math.random() < 0.15,
-    chat: Math.random() < 0.4 ? 0 : rnd(0.4, 1),
+    tease: Math.random() < tease ? Math.floor(rnd(1, 4)) : 0,
+    quit: Math.random() < quit,
+    kind,
+    spam: kind === 'mean' && Math.random() < 0.5,
   };
 }
 function botWire() {
@@ -76314,30 +76329,71 @@ function botJoin() {
   onStatus(spin('상대를 찾았습니다 — 대전을 준비하는 중…'), 'ok');
   setTimeout(() => botSay(c, { t: 'hello', v: NET_PROTO, d: NET_DATA, team: b.team, spells: b.spells, nick: b.nick }), rnd(700, 1800));
 }
-/** AI 상대가 한마디 한다. odds: 이 성격에서 말할 확률의 기준 */
+/** AI 상대가 한마디 한다 (그 성격이 하는 말일 때만). odds: 말할 확률의 기준. 사람처럼 3초에 한 번까지 */
 function botEmo(i, odds, lo, hi) {
   const c = NET.conn,
     b = NET.bot;
-  if (!b || Math.random() > odds * b.chat) return;
+  if (!b) return;
+  const [, says, chat] = BOT_KIND[b.kind];
+  if (!says.includes(i) || Math.random() > odds * chat) return;
   setTimeout(
     () => {
-      if (NET.conn !== c || Date.now() - (b.said || 0) < 5000) return;
+      if (NET.conn !== c || Date.now() - (b.said || 0) < 3000) return;
       b.said = Date.now();
       botSay(c, { t: 'emo', i });
     },
     rnd(lo, hi),
   );
 }
+/** 비꼬는 성격의 한마디. 도배하는 사람은 같은 말을 여러 번 잇달아 보낸다 */
+function botMock(i, odds) {
+  const b = NET.bot;
+  if (!b || b.kind !== 'mean' || Math.random() > odds) return;
+  const n = b.spam && Math.random() < 0.6 ? Math.floor(rnd(3, 7)) : 1;
+  for (let k = 0, t = rnd(700, 2200); k < n; k++, t += rnd(3100, 4000)) botEmo(Math.random() < 0.75 ? i : 4, 9, t, t);
+}
 /** 내가 한 말에 대답 */
 function botReply(c, i) {
-  const b = NET.bot,
-    sly = b.tease > 0;
-  botEmo([0, sly ? 4 : 1, sly ? 4 : 2, sly ? 4 : 3, 4, 5][i], i === 0 || i === 5 ? 0.9 : 0.5, 1200, 3600);
+  if (NET.bot.kind === 'mean') botMock(i === 1 ? 1 : 4, 0.6);
+  else botEmo([0, 1, 2, 3, 0, 5][i], i === 0 || i === 5 ? 1.2 : i === 4 ? 0 : 0.5, 1200, 3600);
+}
+/** 내가 둔 수를 지켜본다: 쓰러뜨릴 수 있는 적을 놓치거나, 쓸 카드와 잉크를 두고 차례를 마치거나, 시간을 다 쓰면 실수로 본다 */
+function botWatch(s, a, auto) {
+  const b = NET.bot;
+  if (b.kind === 'quiet') return;
+  const foes = t => E.aliveUnits(t, 1).length,
+    n = foes(s),
+    kills = x => {
+      const t = E.clone(s);
+      try {
+        E.act(t, x);
+      } catch (e) {
+        return false;
+      }
+      return foes(t) < n;
+    };
+  const L = E.legalActions(s),
+    did = kills(a),
+    slip = auto || (a.type === 'unit' ? !did && L.some(kills) : a.type === 'end' && E.inkOf(s, 0) >= 4 && L.length > 1);
+  if (slip) botMock(1, 0.55);
+  else if (did && b.kind !== 'mean') botEmo(1, 0.3, 1200, 3000);
+}
+/** 내가 오래 고민하면 재촉한다 */
+function botNudge() {
+  const q = NET.seq,
+    m = NET.mid;
+  if (NET.bot.kind === 'mean')
+    setTimeout(
+      () => {
+        if (NET.bot && NET.mid === m && NET.seq === q && !G.over) botMock(3, 0.5);
+      },
+      rnd(16000, 26000),
+    );
 }
 async function botForm() {
   const c = NET.conn;
   NET.bot.turn = 0;
-  NET.bot.lost = 0;
+  NET.bot.lost = NET.bot.won = 0;
   await qmSleep(rnd(400, 4500));
   if (NET.conn !== c) return;
   const B = NET.canon.board[1],
@@ -76391,10 +76447,12 @@ async function botTurn() {
   } // 질 것 같으면 나가 버린다
   const fell = s.sides[1].grave.length > (b.lost || 0);
   b.lost = s.sides[1].grave.length;
-  if (fell) botEmo(2, 0.35, 600, 2000); // 내 인물이 막 쓰러졌으면 아쉬워하고, 흔들려서 실수도 잦아진다
+  if (fell) botEmo(2, 0.45, 600, 2000);
+  if (s.sides[0].grave.length > (b.won || 0)) botMock(4, 0.4);
+  b.won = s.sides[0].grave.length; // 제 인물이 막 쓰러졌으면 아쉬워하고, 흔들려서 실수도 잦아진다
   let a = botTease(b, s, L),
     late = a ? rnd(1500, 5000) : 0;
-  if (a) botEmo(Math.random() < 0.7 ? 4 : 3, 1.2, 800, 2500);
+  if (a) botMock(Math.random() < 0.7 ? 4 : 3, 0.8);
   if (!a) a = Math.random() < b.slip * (fell ? 2.5 : 1) ? E.aiChoose(s, Math.random, { noise: 7 }) : await aiPick();
   if (NET.conn !== c) return;
   const think = botThink(b, s, L.length, a, first) + late;
@@ -76407,7 +76465,8 @@ function botAfter() {
   const c = NET.conn,
     mid = NET.mid,
     here = () => NET.conn === c && NET.mid === mid && G.over;
-  botEmo(G.state.winner === 1 && NET.bot.teased ? 4 : 5, 0.7, 900, 2500);
+  if (G.state.winner === 1) botMock(Math.random() < 0.6 ? 4 : 1, 0.7);
+  botEmo(5, 0.9, 900, 2500); // 비꼬던 사람도 지면 말이 없다
   if (Math.random() < 0.35)
     setTimeout(
       () => {
@@ -77247,6 +77306,7 @@ async function onlineLoop(tok) {
           clockStart(true, C.phase);
           CLK.seq = NET.seq;
         }
+        if (NET.bot) botNudge();
         a = await waitHuman();
         check(tok);
         try {
@@ -77255,6 +77315,7 @@ async function onlineLoop(tok) {
           banner('그 행동은 할 수 없습니다', 'warn', 900);
           continue;
         }
+        if (NET.bot) botWatch(C, a, NET.auto);
         clockStop();
         NET.idle[0] = NET.auto ? NET.idle[0] + 1 : 0;
         if (NET.live) NET.live.acts.push({ a });
@@ -79079,6 +79140,7 @@ window.__TL = {
   QM,
   botMake,
   botTease,
+  botWatch,
   CLK,
   Cloud,
   Veil,
