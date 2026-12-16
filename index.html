@@ -1443,6 +1443,24 @@ body.menu #hint {
 #settings .srow:last-child {
   border-bottom: none;
 }
+#set-bal {
+  font-weight: 500;
+  color: var(--mute);
+}
+body.bal-test::after {
+  content: '밸런스 시험 중';
+  position: fixed;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  z-index: 99;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: #e8b84a;
+  color: #1a1204;
+  font: 700 12px/1.5 var(--sans);
+  pointer-events: none;
+}
 #settings .srow small {
   display: block;
   font: 400 13px/1.4 var(--sans);
@@ -7290,6 +7308,25 @@ window.FIREBASE_CONFIG = {
   projectId: 'dice-defense-50f68',
   appId: '1:881564344754:web:9393bcc03b3774df3cc4ab',
 };
+/* 밸런스 — 편집 페이지(balance/)에서 게시한 수치를 시작할 때 읽어 온다. 인터넷이 없거나 늦으면 마지막에 받아 둔 것을 쓴다.
+   주소 끝이 ?balance=test 이면 게시하기 전의 편집 중인 수치로 시험한다 */
+window.Balance = (() => {
+  const NONE = { at: 0, data: {} }, test = /[?&]balance=test\b/.test(location.search), DB = FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL;
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const keep = b => { try { localStorage.setItem('tl_balance', JSON.stringify(b)); } catch (e) {} return b; };
+  /** 지금 게시돼 있는 수치. 읽지 못하면 null */
+  async function latest(ms) {
+    if (!DB) return null; const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try { const r = await fetch(DB + '/balance/current.json', { signal: c.signal, cache: 'no-store' }); if (!r.ok) return null; const b = await r.json(); return b ? { at: b.at, data: JSON.parse(b.data) } : NONE; } catch (e) { return null; } finally { clearTimeout(t); }
+  }
+  async function start() {
+    if (test) return { at: 0, data: read('tl_balance_draft') || {}, test };
+    const old = read('tl_balance') || NONE, live = read('tl_live');
+    if (live && Date.now() - live.at < 120000) return old; // 끊긴 온라인 대전을 잇는 중이면 하던 수치 그대로
+    const now = await latest(2500); return now ? keep(now) : old;
+  }
+  return { test, latest, keep, ready: start() };
+})();
 window.logoHTML = () => `<span>${GAME_NAME[0]}</span><span class="tear"><span>${GAME_NAME[1]}</span><span aria-hidden="true">${GAME_NAME[1]}</span></span>`;
 document.querySelector('#boot .logo').innerHTML = logoHTML();
 window.bootTimer = setTimeout(() => { const b = document.getElementById('boot'); b.classList.add('fail'); b.querySelector('.bmsg').textContent = '게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요'; }, 25000);
@@ -7352,6 +7389,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     <h4>저장</h4>
     <div class="srow"><span>구글 계정<small id="acct-state"></small></span><button id="acct-go" class="btn">로그인</button></div>
     <label class="srow" id="acct-nick-row" hidden><span>닉네임<small>대전 화면과 상대에게 보이는 이름 (10자까지)</small></span><input id="acct-nick" maxlength="10" placeholder="닉네임을 정해 주세요" autocomplete="off" spellcheck="false"></label>
+    <div class="srow"><span>밸런스</span><b id="set-bal"></b></div>
     <h4>화면</h4>
     <div class="srow" id="row-full"><span>전체 화면</span><button id="set-full" class="sw"></button></div>
     <div class="srow"><span>저사양 모드</span><button id="btn-low" class="sw"></button></div>
@@ -7507,6 +7545,62 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     HP_MUL: 1.8,
     LAST_ONE_INK: 1,
     EXECUTE_HP: 18, // 처형 기준 체력도 같은 비율 (14 → 18)
+    // 잉크: 작가 차례마다 · 기본기를 쓸 때마다
+    INK_TURN: 1,
+    INK_BASIC: 1,
+    // 증원 비용 [최소, 최대] — 내 무대의 인물 수에 따라 오른다
+    SUMMON_COST: { common: [3, 5], rare: [4, 6], epic: [5, 7] },
+    REVIVE_HP: 0.5, // 되살아날 때 체력
+    // 상태 효과의 세기
+    MARK_UP: 0.25,
+    EXPOSE_UP: 0.5,
+    CORRODE_UP: 0.3,
+    BOUNTY_UP: 1.0, // 받는 피해 증가: 표식 · 약점 노출 · 부식 · 현상금
+    EMPOWER: 3,
+    WEAKEN: 3,
+    WARCRY: 4,
+    HASTE: 30, // 강화 · 약화 · 함성 · 신속
+    BRKUP: 0.5,
+    PIERCE: 0.6, // 연꽃 결계(속성 약점 격파·격파 피해) · 방어 무시 (겹치면 더해짐)
+    GUARD_DEF: 0.2,
+    FROST_MAX: 5,
+    XWEAK: 3, // 방패 들기 방어율 · 빙결까지 서리 · 약점 각인 지속
+    // 인물 특성
+    REFLECT: 0.5, // 수도승 반탄: 막고 되돌리는 비율
+    COUNTER: 1.0,
+    VOW_COUNTER: 1.5,
+    VOW_CUT: 0.3, // 결투가 반격 · 맞받아치기 중 반격 · 맞받아치기 받는 피해 감소
+    FU_MUL: { combo: 0.25, thirst: 1.3, salvo: 0.9 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
+    THIRST_MAX: 7,
+    SALVO_MAX: 4, // 갈증 · 포탄 칸 수
+    FLAG_ULT: 5, // 깃발 기수: 깃발 아군이 맞을 때 궁극기 게이지
+    GALLOP_STEP: 0.1,
+    GALLOP_MAX: 0.5, // 돌격 기병 질주: 속도 차이 10마다 · 최대
+    PURSUIT_GAP: 20,
+    PURSUIT_MUL: 0.5, // 경기병 추격: 필요한 속도 차이 · 피해
+    FLIP_MUL: 1.4, // 곡예사 공중제비: 다음 공격 피해 배수
+    SUPER_PER: 0.6, // 대장장이 초격파: 깎았을 실드 10당 공격력
+    CHAIN_BASE: 3, // 닌자 재행동 게이지
+    LINK_SHARE: 0.5, // 인형술사 운명의 실: 나눠 받는 피해
+    SOUL_MAX: 5,
+    MANA_MAX: 6, // 사령술사 영혼 · 마검사 마력 최대
+    GAMBLE_P: 0.5,
+    LUCK_MAX: 5,
+    JACKPOT: [3.0, 0.7], // 도박사: 앞면 확률 · 잭팟까지 행운 카드 · 잭팟 피해 [그 적, 다른 적 모두]
+    OMEN_MUL: [0, 2.1, 2.1, 3.0],
+    OMEN_PTS: [0, 1, 1, 2], // 예언가: 적중 피해 · 점괘 [–, 기본기, 전투 스킬, 궁극기]
+    SHARE_RATE: 0.4,
+    SHARE_CUT: 0.5, // 성배 기사 고통 분담: 대신 받는 비율 · 그 피해를 줄이는 비율
+    ARM_ATK: 0.3,
+    ARM_LEECH: 0.25,
+    ARM_SPD: 25, // 투신 수라의 팔: 1번째 공격력 · 2번째 흡혈 · 3번째 속도
+    PETAL_ACT: 2, // 검성: 팀의 디버프로 한 행동에 얻는 꽃잎 상한
+    BOLT_MUL: 0.8,
+    BOLT_STEP: 0.2, // 뇌신 번개 구슬: 피해 · 겹칠 때마다 더해지는 양
+    VOLLEY_MUL: 1.0, // 광역 궁극기의 빈칸 몫 배율
+    BOMB_DMG: 18,
+    BOMB_NEAR: 9, // 시한폭탄: 본인 · 옆
+    FIELD: { STORM_P: 0.25, STORM_DMG: 10, BLAZE_DMG: 3, FOREST_HEAL: 4, MOON_CRIT: 0.3, MOON_CDMG: 0.4, CHILL_DMG: 2 }, // 필드
     CLIMAX_ROUND: 16,
     CLIMAX_STEP: 0.2, // 이야기의 절정: 16라운드부터 라운드마다 모든 피해 +20%, 회복은 그만큼 줄어듦 (16R ×1.2 → 20R ×2.0) — 판이 늘어지지 않고 끝을 향해 치닫는다
   };
@@ -7547,7 +7641,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'bard',    name:'음악가', row:'back',  reach:'ranged', cost:3, hp:28, atk:6, def:0.12, spd:85,
     basic:{ name:'불협화음',   tgt:'enemy', fx:[['dmg','T',0.6]],                 text:'적 1명에게 공격력 60% 피해' },
     skill:{ name:'진군가',     tgt:'allyPull', fx:[['next','T'],['status','T','warcry',1],['status','T','empower',3]], text:'다른 아군 1명이 바로 다음에 행동 + 3행동 동안 공격력 +3 · 다음 공격 피해 +4' },
-    ult:  { name:'앙코르',     tgt:'none',  fx:[['pull','alliesOther',0.5],['status','alliesOther','warcry',1],['status','alliesOther','empower',2]], text:'다른 아군 모두 차례가 절반 빨리 옴 + 2행동 동안 공격력 +3 · 다음 공격 피해 +4' } },
+    ult:  { name:'앙코르',     tgt:'none',  fx:[['pull','alliesOther',0.5],['status','alliesOther','warcry',1],['status','alliesOther','empower',2]], text:'다른 아군 모두 차례가 50% 빨리 옴 + 2행동 동안 공격력 +3 · 다음 공격 피해 +4' } },
   { id:'monk',    name:'수도승', row:'front', reach:'melee',  cost:3, hp:36, atk:9, def:0.15, spd:80, trait:'reflect',
     traitName:'반탄', traitText:'원거리 공격은 피해를 절반만 받고, 막은 만큼 되돌려 줌',
     basic:{ name:'장타',       tgt:'enemy', fx:[['dmg','T',1.0]],                 text:'적 1명에게 공격력 100% 피해' },
@@ -7689,7 +7783,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'miko', name:'무녀', row:'back', reach:'ranged', cost:3, hp:30, atk:8, def:0.08, spd:98, trait:'brkpro',
     traitName:'격파 전문', traitText:'모든 공격의 속성 약점 격파 +50% · 경계 무시',
     basic:{ name:'방울 부적',  tgt:'enemy', fx:[['dmg','T',0.6]],                  text:'적 1명에게 공격력 60% 피해' },
-    skill:{ name:'연꽃 결계',  tgt:'none', fx:[['status','allies','brkup',3]],      text:'아군 모두 3행동 동안 속성 약점 격파 +50%, 약점 격파 피해 +50%' },
+    skill:{ name:'연꽃 결계',  tgt:'none', fx:[['status','allies','brkup',3]],      text:'아군 모두 3행동 동안 속성 약점 격파와 약점 격파 피해 +50%' },
     ult:  { name:'파갑 신무',  tgt:'none', fx:[['status','allies','pierce',3]],     text:'아군 모두 3행동 동안 방어 무시 60%' } },
   // 참고: 붕괴 스타레일 은랑(적에게 아군 속성의 약점을 심음) — 초록 빛줄기와 투명한 고리 막, 고리를 두른 나선 빛줄기
   { id:'hexer', name:'주술사', row:'back', reach:'ranged', cost:3, hp:27, atk:9, def:0.05, spd:101, trait:'brkpro',
@@ -7731,13 +7825,13 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     basic:{ name:'망령의 손길', tgt:'enemy', fx:[['dmg','T',1.0]],                  text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'영혼 창',    tgt:'enemyAny', soulAdd:0.25, fx:[['dmg','T',0.8]],  text:'뒷줄 포함 적 1명에게 공격력 80% 피해 + 영혼 1개당 +25%' },
     ult:  { name:'망자의 귀환', tgt:'revive', fx:[['soulSpend',3],['revive']],      text:'영혼 3개를 써서 쓰러진 아군 1명을 체력 50%로 빈칸에 되살림' },
-    ult2: { name:'영혼 폭풍',  tgt:'none', req:'enemyAny', fx:[['soulBurst',0.4]],  text:'영혼을 모두 써서 적 모두에게 영혼 1개당 공격력 40% 피해 (영혼이 없어도 40%)' } },
+    ult2: { name:'영혼 폭풍',  tgt:'none', req:'enemyAny', fx:[['soulBurst',0.4]],  text:'영혼을 모두 써서 적 모두에게 영혼 1개당 공격력 40% 피해 (영혼이 없어도 1개 몫)' } },
   // 2026-12 도박사 — 직접 설계: 판 위에 카드를 던져 앞면이면 행운 카드가 쌓이고, 5장이면 잭팟. 행운 카드는 도박사 둘레를 돈다
   { id:'gambler', name:'도박사', rar:'rare', row:'back', reach:'ranged', cost:4, hp:27, atk:10, def:0.05, spd:108, trait:'luck',
     traitName:'행운 카드', traitText:'전투 스킬로 던진 카드가 앞면(50%)이면 행운 카드 +1 · 5장이 모이면 그 자리에서 잭팟 (그 적 300% + 다른 적 모두 70%)',
     basic:{ name:'카드 튕기기', tgt:'enemy', fx:[['dmg','T',1.0]],                    text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'운명의 패',  tgt:'enemyAny', keep:true, ultGain:5, fx:[['gamble','T',0.4,0.1]], text:'카드를 던져 뒷줄 포함 적 1명에게 공격력 40% 피해 (행운 카드 1장당 +10%) · 앞면이면 행운 카드 +1 · 잉크가 있으면 계속 던질 수 있음' },
-    ult:  { name:'올인',       tgt:'none', req:'enemyAny', fx:[['allin',5,0.45]],      text:'카드 5장을 적들에게 흩뿌림 (한 장에 공격력 45%, 행운 카드 1장당 +10%) · 앞면마다 행운 카드 +1' } },
+    ult:  { name:'올인',       tgt:'none', req:'enemyAny', fx:[['allin',5,0.45,0.1]],      text:'카드 5장을 적들에게 흩뿌림 (한 장에 공격력 45%, 행운 카드 1장당 +10%) · 앞면마다 행운 카드 +1' } },
   // 2026-12 성배 기사 — 직접 설계: 아군이 받는 피해 일부를 대신 받아 성배에 모으고, 궁극기로 성배를 흘려 아군 모두를 회복
   { id:'grail', name:'성배 기사', rar:'rare', row:'front', reach:'melee', cost:4, hp:38, atk:9, def:0.18, spd:98,
     basic:{ name:'은빛 베기',  tgt:'enemy', fx:[['dmg','T',1.0]],                   text:'적 1명에게 공격력 100% 피해' },
@@ -7872,17 +7966,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     return !!(t && s2 && t.el && s2.el && WEAK[t.el].indexOf(s2.el) >= 0);
   }
 
-  const SHARE_RATE = 0.4,
-    SHARE_CUT = 0.5; // 성배 기사 고통 분담: 다른 아군이 적에게 받는 피해의 40%를 절반으로 줄여 대신 받음
-  const ARM_MAX = 4,
-    ARM_ATK = 0.3,
-    ARM_LEECH = 0.25,
-    ARM_SPD = 25; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
-  const PETAL_ACT = 2; // 검성: 팀의 디버프로 한 행동에 얻는 꽃잎 상한
+  const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
   const FLOWER_DEBUFF = { mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, poison: 1, bounty: 1 };
-  const BOLT_MUL = 0.8,
-    BOLT_STEP = 0.2,
-    CLOUD_MAX = 8; // 뇌신 번개 구슬: 공격력 80%, 겹치면 하나마다 +20%
+  const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
   const COPY_BAN = { sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
@@ -7918,27 +8004,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     warcry: 4,
     bounty: 3,
   };
-  const CHAIN_BASE = 3; // 닌자 재행동 게이지 기본 칸 수
-  const MANA_MAX = 6; // 마검사 마력 최대치
-  const FLIP_MUL = 1.4; // 곡예사 공중제비: 다음 공격 피해 +40%
-  const LINK_SHARE = 0.5; // 인형술사 운명의 실: 받은 피해의 50%를 묶인 적도 받음
-  const VOLLEY_N = 6,
-    VOLLEY_MUL = 1.0; // 광역 궁극기: 적 6칸 몫을 다 쏜다 — 빈칸 몫은 살아 있는 적에게 추가 공격 (체력 낮은 적부터 고르게)
-  const PURSUIT_GAP = 20,
-    PURSUIT_MUL = 0.5; // 경기병 추격: 속도 20 이상 느린 적을 50%로 한 번 더
-  const FROST_MAX = 5; // 서리가 5가 되면 얼어붙는다
-  const THIRST_MAX = 7; // 흡혈귀 갈증 게이지 칸 수
-  const FU_MUL = { combo: 0.25, thirst: 1.3, salvo: 0.9 };
-  const FU_BRK = { combo: -0.5, thirst: 0, salvo: 0 };
+  const VOLLEY_N = 6; // 광역 궁극기: 적 6칸 몫을 다 쏜다 — 빈칸 몫은 살아 있는 적에게 추가 공격 (체력 낮은 적부터 고르게)
+  const FU_BRK = { combo: -0.5, thirst: 0, salvo: 0 }; // 연무는 여러 번 자주 나가므로 실드를 절반(5)만 깎는다
   const FU_SEL = { salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
-  const SOUL_MAX = 5; // 사령술사 영혼 최대
-  const SALVO_MAX = 4; // 투석병 포탄: 적 약점 격파 4번마다 일제 포격
-  const SUPER_PER = 0.6; // 대장장이 초격파: 깎았을 실드 10당 공격력 60%
-  const OMEN_MUL = [0, 2.1, 2.1, 3.0]; // 예언가: 예언 적중 피해 (기본기·전투 스킬·궁극기 예언)
-  const OMEN_PTS = [0, 1, 1, 2]; // 예언 적중 시 얻는 점괘
-  const GAMBLE_P = 0.5,
-    LUCK_MAX = 5; // 도박사: 카드가 앞면일 확률 · 행운 카드 최대 (5장이면 잭팟)
-  const JACKPOT = [3.0, 0.7]; // 잭팟: 그 적 공격력 300% · 다른 적 모두 70%   // 연무는 여러 번 자주 나가므로 실드를 절반(5)만 깎는다 // 추가 공격 배율: 검무사 연무 / 흡혈귀 피의 갈증
 
   /* ---------- 필드 ----------
    필드는 한쪽 편 전체에 걸리는 환경이다. s.sides[sd].fields = { 필드 id: 남은 라운드 } — 그 편 작가 차례마다 1씩 줄고, 0이면 걷힌다.
@@ -7952,7 +8020,6 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   blizzard: { name:'눈보라', good:false, text:'이 편 인물이 행동할 때마다 냉기 2 피해 + 서리 1 (5개면 빙결)' },
   moon:     { name:'핏빛 달', good:false, text:'이 편 인물이 받는 공격은 치명타 확률 +30% · 치명타 피해 +40%' },
 };
-  const FIELD_RULE = { STORM_P: 0.25, STORM_DMG: 10, BLAZE_DMG: 3, FOREST_HEAL: 4, MOON_CRIT: 0.3, MOON_CDMG: 0.4, CHILL_DMG: 2 };
   const STAGE_FIELD = 99;
   const fieldOn = (s, sd, k) => !!(s.sides[sd].fields && s.sides[sd].fields[k] > 0);
 
@@ -7966,7 +8033,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'ward',      name:'수호',       cat:'방어·회복', cost:1, rar:'common', tgt:'ally', fx:[['shield','T',10]],             text:'아군 1명에게 피해 10을 막아 주는 방어막' },
   { id:'heallight', name:'치유의 빛',  cat:'방어·회복', cost:1, rar:'common', tgt:'ally', fx:[['heal','T',10]],               text:'아군 1명 10 회복' },
   { id:'wall',      name:'철벽 진형',  cat:'방어·회복', cost:2, rar:'rare',   tgt:'none', req:'allyFront', fx:[['shield','allyFront',6]], text:'앞줄 아군 모두에게 피해 6을 막아 주는 방어막' },
-  { id:'revive',    name:'회생',       cat:'방어·회복', cost:3, rar:'epic',   tgt:'revive', fx:[['revive']],                 text:'쓰러진 아군 1명을 체력 절반으로 되살림' },
+  { id:'revive',    name:'회생',       cat:'방어·회복', cost:3, rar:'epic',   tgt:'revive', fx:[['revive']],                 text:'쓰러진 아군 1명을 체력 50%로 되살림' },
   { id:'haste',     name:'가속',       cat:'순서',     cost:1, rar:'common', tgt:'allyUnpulled', fx:[['next','T']],           text:'아군 1명이 바로 다음에 행동' },
   { id:'delay',     name:'지연',       cat:'순서',     cost:1, rar:'common', tgt:'enemyAny', fx:[['push','T',0.5]],         text:'적 1명의 다음 차례가 50% 늦게 옴' },
   { id:'gale',      name:'질풍',       cat:'순서',     cost:2, rar:'rare',   tgt:'none', fx:[['pull','allies',0.25]],       text:'아군 모두 다음 차례가 25% 빨리 옴' },
@@ -8023,8 +8090,6 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'ghostwrite',name:'대필',       cat:'자원',     cost:2, rar:'rare',   tgt:'none', req:'never', fx:[],                    text:'상대가 마지막으로 쓴 마법을 내가 그대로 씀' },
   { id:'bomb',      name:'시한폭탄',   cat:'방해',     cost:2, rar:'rare',   tgt:'enemyAny', cond:'noBomb', fx:[['bomb','T']], text:'적 1명의 다음 차례가 끝나면 터짐 · 그 적 18, 옆 적 9 피해' },
 ];
-  const BOMB_DMG = 18,
-    BOMB_NEAR = 9;
   /** 합동 공격에 나설 수 있는 인물: 소환물·허수아비가 아니고, 다운·빙결되지 않음 */
   const ableUnit = u => !!u && !CHAR[u.cid].summon && !CHAR[u.cid].passive && !(u.st.broken > 0) && !(u.st.frozen > 0);
   /* 마법 카드 등급 — 성능이 아니라 '얼마나 특이한가'로 나눈다 (비쌀수록 높은 등급이 많을 뿐). 덱에는 영웅·전설은 1장, 나머지는 2장까지 */
@@ -8059,12 +8124,12 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   const KEYWORDS = {
   '빈칸 몫':'적 모두를 치는 궁극기는 적 6칸 몫을 모두 쏜다. 적이 6명보다 적으면 빈칸 몫만큼 살아 있는 적을 한 번씩 더 공격한다 (덜 맞은 적 → 체력 낮은 적 순서). 이 추가 공격은 실드를 깎지 않는다.',
   '홀로 남은 인물':'내 무대의 인물(소환물 제외)이 1명뿐이면 작가 차례마다 잉크를 1 더 얻는다.',
-  '이야기의 절정':'16라운드부터 라운드마다 모든 피해 +20% (16R +20%, 17R +40% …), 회복량은 그만큼 줄어든다. 24라운드가 끝나면 무대 위 인물의 체력 합이 많은 쪽이 이긴다.',
+  '이야기의 절정':'16라운드부터 라운드마다 모든 피해가 +20%씩 커지고, 회복량은 그만큼 줄어든다. 24라운드가 끝나면 무대 위 인물의 체력 합이 많은 쪽이 이긴다.',
   '방어막':'피해를 먼저 막는다. 그 인물의 다음 차례에 사라진다.',
   '표식':'다음에 받는 공격 2번은 피해 +25%.',
   '약점 노출':'다음에 받는 공격 2번은 피해 ×1.5.',
   '이중 타격':'다음 전투 스킬 공격이 2번 나간다.',
-  '함성':'다음 공격 피해 +4 (겹치면 +8, +12…).',
+  '함성':'다음 공격 피해 +4 (겹치면 더해진다).',
   '버프 출처':'인물이 걸어 준 버프는 그 인물이 쓰러지면 사라진다. 다른 인물이 건 같은 버프는 겹친다.',
   '선공 교대':'라운드마다 먼저 움직이는 작가가 바뀐다.',
   '침묵':'다음 행동은 기본기만 쓸 수 있다.',
@@ -8079,14 +8144,14 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   '경계':'적의 공격·마법에 맞을 때마다 쌓여(최대 3번) 다음에 받는 피해가 인물의 경계 수치만큼씩 줄어든다 (경계 15%면 2번째 -15%, 3번째 -30%, 4번째부터 -45%). 한 번의 행동은 몇 번을 때려도 1번으로 센다. 제 차례가 오면 다시 0. 다운되면 풀리고, 치명타와 격파 전문 인물의 공격은 경계를 무시한다.',
   '잉크':'공용 자원(최대 5). 기본기 +1, 전투 스킬 -1, 작가 차례 +1.',
   '부식':'받는 피해 +30% (그 인물의 남은 행동 수만큼, 최대 3).',
-  '강화':'공격 +3 (그 인물의 남은 행동 수만큼, 최대 4). 겹치면 +6, +9….',
+  '강화':'공격 +3 (그 인물의 남은 행동 수만큼, 최대 4). 겹치면 더해진다.',
   '반탄':'원거리 공격은 절반만 받고, 막은 만큼 되돌린다.',
   '반탄 자세':'다음 차례까지 아군을 노린 원거리 단일 공격을 수도승이 대신 받는다.',
   '관통':'바로 뒤 적까지 찌른다. 방패 들기로 막을 수 없다.',
   '치명타':'인물의 공격은 5% 확률로 치명타가 되어 피해 +20%.',
   '화상':'차례를 시작할 때마다 4 피해 (숫자만큼 반복).',
   '감전':'순서가 밀려 더 늦게 행동한다.',
-  '집중':'치명타 확률 +50% (그 인물의 남은 행동 수만큼). 겹치면 +100% (확정 치명타).',
+  '집중':'치명타 확률 +50% (그 인물의 남은 행동 수만큼). 겹치면 더해지고, 100%면 확정 치명타.',
   '기세':'치명타 피해 +100%.',
   '여백':'서기관이 살아 있는 동안 잉크 최대치가 6이 된다.',
   '이월':'최대치를 넘친 잉크는 다음 작가 차례에 그 차례 동안만 쓰는 임시 잉크로 들어온다.',
@@ -8188,9 +8253,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
 
   /** 증원 비용은 내 필드에 있는 인물 수로 정해진다 (소환물·허수아비 제외).
     일반: 인물 3명 이하 3 → 4명 4 → 5명 이상 5 / 희귀: 4 → 5 → 6 / 영웅: 5 → 6 → 7. 인물이 쓰러지면 다시 싸진다. */
-  const SUMMON_COST = { common: [3, 5], rare: [4, 6], epic: [5, 7] };
   function summonCost(s, sd, rar) {
-    const [lo, hi] = SUMMON_COST[rar === true ? 'rare' : rar || 'common'];
+    const [lo, hi] = RULES.SUMMON_COST[rar === true ? 'rare' : rar || 'common'];
     const n = realUnits(s, sd).length;
     return Math.min(hi, Math.max(lo, lo + n - 3));
   }
@@ -8355,8 +8419,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         vow: 0,
         bounty: 0,
         loaded: c.trait === 'deadeye' && !(c.coldStart && how === 'start') ? 1 : 0,
-        chain: c.trait === 'reaper' ? CHAIN_BASE : 0,
-        chainMax: c.trait === 'reaper' ? CHAIN_BASE : 0,
+        chain: c.trait === 'reaper' ? RULES.CHAIN_BASE : 0,
+        chainMax: c.trait === 'reaper' ? RULES.CHAIN_BASE : 0,
         empower_n: 0,
         focus_n: 0,
         fervor_n: 0,
@@ -8413,7 +8477,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   }
 
   function unitSpeed(u) {
-    return u.spd + (u.st.haste > 0 ? 30 : 0);
+    return u.spd + (u.st.haste > 0 ? RULES.HASTE : 0);
   }
   function baseAV(u) {
     return 10000 / unitSpeed(u);
@@ -8422,7 +8486,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     return isAuthor(id) ? 10000 / RULES.AUTHOR_SPEED : baseAV(s.units[id]);
   }
   function effAtk(u) {
-    const b = Math.max(0, u.atk - (u.st.weaken > 0 ? 3 : 0) + 3 * u.st.empower_n);
+    const b = Math.max(0, u.atk - (u.st.weaken > 0 ? RULES.WEAKEN : 0) + RULES.EMPOWER * u.st.empower_n);
     return u.st.atkup_n ? Math.round(b * (1 + RULES.ATKUP * u.st.atkup_n) * 10) / 10 : b;
   }
   /* ---------- 출처가 있는 버프 (강화·집중·기세·함성) ----------
@@ -8433,8 +8497,6 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   function newBf() {
     return { empower: {}, focus: {}, fervor: {}, warcry: {}, brkup: {}, pierce: {}, atkup: {} };
   }
-  const BRKUP = 0.5,
-    PIERCE = 0.6; // 연꽃 결계: 속성 약점 격파·격파 피해 +50% / 파갑 신무: 방어 무시 60% (겹치면 더해짐)
   function cloneBf(bf) {
     const o = {};
     for (const k of SRC_BUFFS) o[k] = Object.assign({}, bf[k]);
@@ -8666,7 +8728,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           av = 0;
         } else {
           if (u && haste > 0) haste--; // 행동을 마치면 1 감소
-          av = 10000 / (spd0 + (haste > 0 ? 30 : 0));
+          av = 10000 / (spd0 + (haste > 0 ? RULES.HASTE : 0));
         }
       }
       ents.push({ id, av, seq: e.seq, spd0, haste, author: !u });
@@ -8702,7 +8764,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       }
       out.push({ id: b.id, k: count[b.id], key: b.id + '#' + count[b.id], bolt });
       if (!b.author && b.haste > 0) b.haste--;
-      b.av = 10000 / (b.spd0 + (b.haste > 0 ? 30 : 0));
+      b.av = 10000 / (b.spd0 + (b.haste > 0 ? RULES.HASTE : 0));
       b.seq = seq++;
       if (b.author) {
         turns[b.id]++;
@@ -8746,7 +8808,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       ev.push({ t: 'turn', actor: id, side: sd, author: true });
       drawCard(s, sd, ev);
       const before = side.ink;
-      gainInk(s, sd, 1);
+      gainInk(s, sd, RULES.INK_TURN);
       ev.push({ t: 'ink', side: sd, ink: side.ink, delta: side.ink - before });
       if (side.spring > 0) {
         side.spring--;
@@ -8774,8 +8836,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       if (extra) s.pendingExtra = null;
       ev.push({ t: 'turn', actor: id, side: u.side, author: false, uid: u.uid, extra });
       // 재행동(닌자): 재행동으로 받은 차례가 아닌 평소 차례가 오면 게이지가 다시 3칸
-      if (CHAR[u.cid].trait === 'reaper' && !extra && (u.st.chain !== CHAIN_BASE || u.st.chainMax !== CHAIN_BASE)) {
-        u.st.chain = u.st.chainMax = CHAIN_BASE;
+      if (CHAR[u.cid].trait === 'reaper' && !extra && (u.st.chain !== RULES.CHAIN_BASE || u.st.chainMax !== RULES.CHAIN_BASE)) {
+        u.st.chain = u.st.chainMax = RULES.CHAIN_BASE;
         ev.push({ t: 'chain', uid: u.uid, n: u.st.chain, max: u.st.chainMax, why: 'reset' });
       }
       // 덤 행동: 한 번 더 행동·재행동(pendingExtra) 또는 「바로 다음에 행동」으로 끌려온 차례 (음악가 진군가·가속)
@@ -8833,7 +8895,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       }
       if (fieldOn(s, u.side, 'blaze')) {
         // 불길 필드: 자기 차례가 올 때마다 피해
-        dealHit(s, null, u.uid, FIELD_RULE.BLAZE_DMG, ev, { attack: false, kind: 'blaze' });
+        dealHit(s, null, u.uid, RULES.FIELD.BLAZE_DMG, ev, { attack: false, kind: 'blaze' });
         resolveFU(s, ev);
         if (!s.units[id]) {
           ev.push({ t: 'endTurn', actor: id });
@@ -8919,7 +8981,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       const list = [];
       for (const u of aliveUnits(s, sd)) {
         if (CHAR[u.cid].noHeal || CHAR[u.cid].passive) continue;
-        const amt = Math.min(Math.round(FIELD_RULE.FOREST_HEAL / climaxMul(s)), u.maxhp - u.hp);
+        const amt = Math.min(Math.round(RULES.FIELD.FOREST_HEAL / climaxMul(s)), u.maxhp - u.hp);
         u.hp += amt;
         list.push({ uid: u.uid, amount: amt, hp: u.hp });
       }
@@ -8940,16 +9002,16 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     if (fieldOn(s, u.side, 'storm')) {
       if (s.evalMode) {
         // 예측용 사본에서는 운을 미리 보지 않고 기대값만큼
-        dealHit(s, null, u.uid, Math.round(FIELD_RULE.STORM_DMG * FIELD_RULE.STORM_P), ev, { attack: false, kind: 'storm', noClimax: true });
-      } else if (rngNext(s) < FIELD_RULE.STORM_P) {
+        dealHit(s, null, u.uid, Math.round(RULES.FIELD.STORM_DMG * RULES.FIELD.STORM_P), ev, { attack: false, kind: 'storm', noClimax: true });
+      } else if (rngNext(s) < RULES.FIELD.STORM_P) {
         ev.push({ t: 'stormStrike', uid: u.uid, side: u.side });
-        dealHit(s, null, u.uid, FIELD_RULE.STORM_DMG, ev, { attack: false, kind: 'storm' });
+        dealHit(s, null, u.uid, RULES.FIELD.STORM_DMG, ev, { attack: false, kind: 'storm' });
       }
       resolveFU(s, ev);
     }
     if (s.units[u.uid] && fieldOn(s, u.side, 'blizzard') && s.phase !== 'over') {
       ev.push({ t: 'blizzardChill', uid: u.uid, side: u.side });
-      dealHit(s, null, u.uid, FIELD_RULE.CHILL_DMG, ev, { attack: false, kind: 'chill' });
+      dealHit(s, null, u.uid, RULES.FIELD.CHILL_DMG, ev, { attack: false, kind: 'chill' });
       if (s.units[u.uid]) addFrost(s, u, 1, ev);
       resolveFU(s, ev);
     }
@@ -8997,7 +9059,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       auto: true,
     });
     if (tg) {
-      const ctx = { self: u.uid, target: { uid: tg.uid }, bonus: 4 * u.st.warcry_n, kind: 'basic', reach: unitReach(u), retarget: false };
+      const ctx = { self: u.uid, target: { uid: tg.uid }, bonus: RULES.WARCRY * u.st.warcry_n, kind: 'basic', reach: unitReach(u), retarget: false };
       if (u.st.warcry_n > 0) tickBuff(u, 'warcry');
       for (const f of d.fx) {
         if (s.phase === 'over' || !s.units[u.uid]) break;
@@ -9054,8 +9116,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       .map(x => s.board[u.side][x])
       .filter(x => x != null);
     ev.push({ t: 'bombBoom', uid: u.uid, near: near.slice() });
-    dealHit(s, null, u.uid, BOMB_DMG, ev, { attack: false, kind: 'bomb' });
-    for (const x of near) if (s.units[x] && s.phase !== 'over') dealHit(s, null, x, BOMB_NEAR, ev, { attack: false, kind: 'bomb', aoe: true });
+    dealHit(s, null, u.uid, RULES.BOMB_DMG, ev, { attack: false, kind: 'bomb' });
+    for (const x of near) if (s.units[x] && s.phase !== 'over') dealHit(s, null, x, RULES.BOMB_NEAR, ev, { attack: false, kind: 'bomb', aoe: true });
     resolveFU(s, ev);
     if (!s.units[u.uid] && s.pendingExtra === String(u.uid)) s.pendingExtra = null;
   }
@@ -9103,7 +9165,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       for (const t of tg) {
         if (s.phase === 'over' || !s.units[u.uid]) break;
         if (!s.units[t]) continue;
-        dealHit(s, u.uid, t, effAtk(u) * FU_MUL[q.kind], ev, {
+        dealHit(s, u.uid, t, effAtk(u) * RULES.FU_MUL[q.kind], ev, {
           attack: true,
           kind: 'follow',
           sel: fsel,
@@ -9131,10 +9193,14 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     s.clouds = s.clouds.filter(c => !hit.includes(c));
     const n = hit.length;
     ev.push({ t: 'bolt', uid: u.uid, n, src: hit[0].src });
-    dealHit(s, s.units[hit[0].src] ? hit[0].src : null, u.uid, hit.reduce((a, c) => a + c.atk, 0) * BOLT_MUL * (1 + BOLT_STEP * (n - 1)), ev, {
-      attack: false,
-      kind: 'bolt',
-    });
+    dealHit(
+      s,
+      s.units[hit[0].src] ? hit[0].src : null,
+      u.uid,
+      hit.reduce((a, c) => a + c.atk, 0) * RULES.BOLT_MUL * (1 + RULES.BOLT_STEP * (n - 1)),
+      ev,
+      { attack: false, kind: 'bolt' },
+    );
     resolveFU(s, ev);
     return !s.units[u.uid];
   }
@@ -9157,7 +9223,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     }
     let v = 0;
     by.forEach((g, f) => {
-      const d = g.a * BOLT_MUL * (1 + BOLT_STEP * (g.n - 1));
+      const d = g.a * RULES.BOLT_MUL * (1 + RULES.BOLT_STEP * (g.n - 1));
       v += Math.min(d, f.u.hp) * 0.85 + (d >= f.u.hp ? 9 : 0);
     });
     return v;
@@ -9640,7 +9706,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     // 영혼 수확(사령술사): 무대에서 누구든 쓰러질 때마다 영혼 +1
     for (const k in s.units) {
       const w = s.units[k];
-      if (CHAR[w.cid].trait === 'soul' && w.st.soul < SOUL_MAX) {
+      if (CHAR[w.cid].trait === 'soul' && w.st.soul < RULES.SOUL_MAX) {
         w.st.soul++;
         ev.push({ t: 'soul', uid: w.uid, n: w.st.soul, why: 'harvest', from: u.uid, fside: u.side, fslot: u.slot });
       }
@@ -9676,10 +9742,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   function growArm(s, w, ev, from) {
     const n = ++w.st.arms;
     let heal = 0;
-    if (n === 1) w.atk = Math.round(w.atk * (1 + ARM_ATK) * 10) / 10;
+    if (n === 1) w.atk = Math.round(w.atk * (1 + RULES.ARM_ATK) * 10) / 10;
     if (n === 3) {
       const v0 = unitSpeed(w);
-      w.spd += ARM_SPD;
+      w.spd += RULES.ARM_SPD;
       const e = s.tl[w.uid];
       if (e) e.av *= v0 / unitSpeed(w);
     }
@@ -9768,33 +9834,33 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       }
     }
     if (t.st.mark > 0 && !opts.noMark) {
-      mult *= 1.25;
+      mult *= 1 + RULES.MARK_UP;
       t.st.mark--;
       markUsed = true;
     }
     if (t.st.expose > 0 && !opts.noMark) {
-      mult *= 1.5;
+      mult *= 1 + RULES.EXPOSE_UP;
       t.st.expose--;
       exposeUsed = true;
     }
     const downed = t.st.broken > 0 && opts.kind !== 'break';
     if (downed) mult *= RULES.BREAK_VULN; // 다운: 받는 피해 1.2배
-    if (t.st.corrode > 0) mult *= 1.3; // 부식: 받는 피해 +30%
+    if (t.st.corrode > 0) mult *= 1 + RULES.CORRODE_UP; // 부식
     const bountied = t.st.bounty > 0;
-    if (bountied) mult *= 2;
+    if (bountied) mult *= 1 + RULES.BOUNTY_UP; // 현상금
     // 표적 사냥(암살자·저격수·도적): 영웅 인물을 치면 더 세게
     let hunted = false;
     if (opts.attack && srcU && srcU.side !== t.side && CHAR[srcU.cid].hunt && CHAR[t.cid].rar === 'epic') {
       hunted = true;
       mult *= 1 + CHAR[srcU.cid].hunt;
     }
-    if (t.st.vow > 0) mult *= 0.7; // 맞받아치기 // 현상금: 받는 모든 피해 2배
+    if (t.st.vow > 0) mult *= 1 - RULES.VOW_CUT; // 맞받아치기
     // 질주(돌격 기병): 나보다 느린 적일수록 세게 — 속도 차이 10마다 +10% (최대 +50%)
     let gallop = 0;
     if (opts.attack && srcU && srcU.side !== t.side && CHAR[srcU.cid].trait === 'gallop') {
       const gap = unitSpeed(srcU) - unitSpeed(t);
       if (gap >= 10) {
-        gallop = Math.min(5, Math.floor(gap / 10)) / 10;
+        gallop = Math.round(Math.min(RULES.GALLOP_MAX, Math.floor(gap / 10) * RULES.GALLOP_STEP) * 100) / 100;
         mult *= 1 + gallop;
       }
     }
@@ -9813,7 +9879,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
                   RULES.FOCUS_RATE * srcU.st.focus_n +
                   RULES.ASTRO_RATE * (srcU.st.astroN || 0) +
                   (opts.critBonus || 0) +
-                  (moon ? FIELD_RULE.MOON_CRIT : 0),
+                  (moon ? RULES.FIELD.MOON_CRIT : 0),
               );
         const cm =
           1 +
@@ -9821,7 +9887,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           (CHAR[srcU.cid].critDmg || 0) +
           RULES.FERVOR_DMG * srcU.st.fervor_n +
           RULES.ASTRO_DMG * (srcU.st.astroN || 0) +
-          (moon ? FIELD_RULE.MOON_CDMG : 0);
+          (moon ? RULES.FIELD.MOON_CDMG : 0);
         if (s.evalMode) mult *= 1 + rate * (cm - 1);
         else if (rngNext(s) < rate) {
           crit = true;
@@ -9839,7 +9905,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           mult *= 1 - (1 - vigM) * (1 - r0);
         } else if (!crit) mult *= vigM;
       }
-      const def = Math.min(0.9, t.def + (t.guard ? 0.2 : 0)) * (srcU ? Math.max(0, 1 - PIERCE * srcU.st.pierce_n) : 1); // 파갑 신무: 방어 무시
+      const def = Math.min(0.9, t.def + (t.guard ? RULES.GUARD_DEF : 0)) * (srcU ? Math.max(0, 1 - RULES.PIERCE * srcU.st.pierce_n) : 1); // 파갑 신무: 방어 무시
       dmg = Math.max(1, Math.round(raw * (1 - def) * mult));
     } else {
       mult *= vigM;
@@ -9855,7 +9921,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     // 반탄 특성: 원거리 공격은 절반만 받고 막은 만큼 되돌림
     let reflect = 0;
     if (rangedAtk && CHAR[t.cid].trait === 'reflect') {
-      reflect = Math.floor(dmg / 2);
+      reflect = Math.floor(dmg * RULES.REFLECT);
       dmg -= reflect;
     }
     // 고통 분담(성배 기사): 적에게 받는 피해 일부를 성배 기사가 대신 받는다
@@ -9869,7 +9935,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ) {
       const g = shareGuard(s, t);
       if (g) {
-        shareN = Math.round(dmg * SHARE_RATE);
+        shareN = Math.round(dmg * RULES.SHARE_RATE);
         if (shareN > 0) {
           shareU = g.uid;
           dmg -= shareN;
@@ -9901,7 +9967,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         ? 0
         : weakHit || opts.breakAnyEl
           ? Math.round(
-              RULES.BREAK_CUT * (opts.aoe ? RULES.AOE_CUT : 1) * (1 + (opts.breakBonus || 0) + (CHAR[srcU.cid].brk || 0) + BRKUP * srcU.st.brkup_n),
+              RULES.BREAK_CUT *
+                (opts.aoe ? RULES.AOE_CUT : 1) *
+                (1 + (opts.breakBonus || 0) + (CHAR[srcU.cid].brk || 0) + RULES.BRKUP * srcU.st.brkup_n),
             )
           : 0; // 광역은 절반 · 격파 전문 보너스
       if (cut > 0) {
@@ -9913,7 +9981,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     let superCut = 0;
     if (downed && opts.attack && srcU && srcU.side !== t.side && !mirrored && t.toughMax > 0 && t.hp > 0 && CHAR[srcU.cid].trait === 'temper') {
       const w = srcU.st.imbue > 0 || unitWeakTo(t, srcU.cid);
-      superCut = w || opts.breakAnyEl ? Math.round(RULES.BREAK_CUT * (1 + (opts.breakBonus || 0) + BRKUP * srcU.st.brkup_n)) : 0;
+      superCut = w || opts.breakAnyEl ? Math.round(RULES.BREAK_CUT * (1 + (opts.breakBonus || 0) + RULES.BRKUP * srcU.st.brkup_n)) : 0;
     }
     const src = srcUid != null ? s.units[srcUid] : null;
     if (src) {
@@ -9979,9 +10047,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     // 특성 추가 공격 예약: 흡혈귀 피의 갈증 (체력이 깎일 때마다 1칸) / 검무사 연무 (적 인물이 절반 아래로 떨어질 때)
     if (hpLoss > 0 && t.hp > 0 && !CHAR[t.cid].summon) {
       if (CHAR[t.cid].trait === 'thirst') {
-        t.st.thirst = Math.min(THIRST_MAX, (t.st.thirst || 0) + 1);
-        ev.push({ t: 'thirst', uid: t.uid, n: t.st.thirst, max: THIRST_MAX });
-        if (t.st.thirst >= THIRST_MAX && !t.st.thirstQ) {
+        t.st.thirst = Math.min(RULES.THIRST_MAX, (t.st.thirst || 0) + 1);
+        ev.push({ t: 'thirst', uid: t.uid, n: t.st.thirst, max: RULES.THIRST_MAX });
+        if (t.st.thirst >= RULES.THIRST_MAX && !t.st.thirstQ) {
           t.st.thirstQ = 1;
           queueFU(s, t.uid, 'thirst', t.uid);
         }
@@ -10009,7 +10077,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ) {
       const fb = s.units[t.st.flagSrc - 1];
       const g0 = fb.ult;
-      fb.ult = Math.min(ultMaxOf(fb), fb.ult + 5);
+      fb.ult = Math.min(ultMaxOf(fb), fb.ult + RULES.FLAG_ULT);
       if (fb.ult > g0) ev.push({ t: 'ultGain', uid: fb.uid, ult: fb.ult, n: fb.ult - g0, flag: true });
     } // 기수의 긍지
     const linkP = !opts.link && dmg > 0 && !mirrored && t.st.link > 0 && t.linkTo != null ? t.linkTo : null; // 운명의 실: 묶인 짝도 50%
@@ -10019,7 +10087,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     } else if (toughLoss > 0 && t.tough <= 0 && s.phase !== 'over' && s.units[t.uid] && s.units[srcU.uid]) breakUnit(s, srcU, t, ev);
     if (superCut > 0 && s.phase !== 'over' && s.units[t.uid] && s.units[srcU.uid]) {
       ev.push({ t: 'superbreak', uid: t.uid, src: srcU.uid, cut: superCut, x: opts.superMul || 1 });
-      dealHit(s, srcU.uid, t.uid, effAtk(srcU) * SUPER_PER * (superCut / RULES.BREAK_CUT) * (opts.superMul || 1), ev, {
+      dealHit(s, srcU.uid, t.uid, effAtk(srcU) * RULES.SUPER_PER * (superCut / RULES.BREAK_CUT) * (opts.superMul || 1), ev, {
         attack: false,
         kind: 'superbreak',
         noMark: true,
@@ -10027,7 +10095,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       });
     }
     if (linkP != null && s.phase !== 'over' && s.units[linkP])
-      dealHit(s, null, linkP, Math.max(1, Math.round(dmg * LINK_SHARE)), ev, {
+      dealHit(s, null, linkP, Math.max(1, Math.round(dmg * RULES.LINK_SHARE)), ev, {
         attack: false,
         kind: 'link',
         link: true,
@@ -10036,7 +10104,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         from: monkUid,
       });
     if (shareU != null && s.phase !== 'over' && s.units[shareU])
-      dealHit(s, srcUid, shareU, shareN * (1 - SHARE_CUT) * (1 - s.units[shareU].def), ev, {
+      dealHit(s, srcUid, shareU, shareN * (1 - RULES.SHARE_CUT) * (1 - s.units[shareU].def), ev, {
         attack: false,
         kind: 'share',
         noClimax: true,
@@ -10060,7 +10128,12 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       ) {
         // 다운·빙결 중에는 반격하지 못함
         ev.push({ t: 'counterStart', uid: t.uid, target: srcUid, vow: t.st.vow > 0 });
-        dealHit(s, t.uid, srcUid, effAtk(t) * (t.st.vow > 0 ? 1.5 : 1.0), ev, { attack: true, kind: 'counter', counter: true, sel: 'T' });
+        dealHit(s, t.uid, srcUid, effAtk(t) * (t.st.vow > 0 ? RULES.VOW_COUNTER : RULES.COUNTER), ev, {
+          attack: true,
+          kind: 'counter',
+          counter: true,
+          sel: 'T',
+        });
       }
     }
     if (mirrored > 0 && s.phase !== 'over' && s.units[srcUid])
@@ -10166,11 +10239,11 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     for (const x of s.board[1 - t.side]) {
       const w = x != null && s.units[x];
       if (!w || CHAR[w.cid].trait !== 'salvo') continue;
-      if (w.st.salvo < SALVO_MAX) {
+      if (w.st.salvo < RULES.SALVO_MAX) {
         w.st.salvo++;
         ev.push({ t: 'salvo', uid: w.uid, n: w.st.salvo, why: 'break', from: t.uid });
       }
-      if (w.st.salvo >= SALVO_MAX && !w.st.salvoQ) {
+      if (w.st.salvo >= RULES.SALVO_MAX && !w.st.salvoQ) {
         w.st.salvoQ = 1;
         queueFU(s, w.uid, 'salvo', t.uid);
       }
@@ -10182,7 +10255,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       effAtk(srcU) *
         RULES.BREAK_MUL *
         ((t.toughMax || RULES.BREAK_TOUGH_REF) / RULES.BREAK_TOUGH_REF) *
-        (1 + (sc.breakDmg || 0) + BRKUP * srcU.st.brkup_n),
+        (1 + (sc.breakDmg || 0) + RULES.BRKUP * srcU.st.brkup_n),
       ev,
       { attack: false, kind: 'break', noMark: true },
     ); // 실드가 컸을수록 크게 다침
@@ -10211,9 +10284,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   /** 서리 쌓기. 5가 되면 얼어붙고 서리는 0. 이미 얼어 있으면 쌓이지 않는다. */
   function addFrost(s, u, n, ev) {
     if (!u || u.st.frozen) return;
-    u.st.frost = Math.min(FROST_MAX, u.st.frost + n);
+    u.st.frost = Math.min(RULES.FROST_MAX, u.st.frost + n);
     ev.push({ t: 'status', uid: u.uid, key: 'frost', n, total: u.st.frost });
-    if (u.st.frost >= FROST_MAX) {
+    if (u.st.frost >= RULES.FROST_MAX) {
       u.st.frost = 0;
       u.st.frozen = 1;
       ev.push({ t: 'freeze', uid: u.uid });
@@ -10364,9 +10437,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
               s.units[src.uid] &&
               tu &&
               tu.side !== src.side &&
-              unitSpeed(tu) <= unitSpeed(src) - PURSUIT_GAP
+              unitSpeed(tu) <= unitSpeed(src) - RULES.PURSUIT_GAP
             ) {
-              const h2 = dealHit(s, src.uid, t, effAtk(src) * PURSUIT_MUL * (ctx.mul || 1), ev, {
+              const h2 = dealHit(s, src.uid, t, effAtk(src) * RULES.PURSUIT_MUL * (ctx.mul || 1), ev, {
                 attack: true,
                 kind: ctx.kind,
                 hitIndex: h,
@@ -10381,7 +10454,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           }
           if (s.phase === 'over' || !s.units[src.uid]) return;
           if (ctx.volley && fx[1] === 'enemies' && hits === 1)
-            volleyExtra(s, src, tg.length, raw0 => effAtk(src) * mult * VOLLEY_MUL * (ctx.mul || 1) + ctx.bonus, ev, ctx);
+            volleyExtra(s, src, tg.length, raw0 => effAtk(src) * mult * RULES.VOLLEY_MUL * (ctx.mul || 1) + ctx.bonus, ev, ctx);
         }
         return;
       }
@@ -10530,7 +10603,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           card: up ? 2 : 1,
         });
         if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
-        if (up && src.st.luck >= LUCK_MAX && s.phase !== 'over' && s.units[src.uid]) jackpot(s, src, t, ev, ctx);
+        if (up && src.st.luck >= RULES.LUCK_MAX && s.phase !== 'over' && s.units[src.uid]) jackpot(s, src, t, ev, ctx);
         return;
       }
       case 'allin': {
@@ -10544,7 +10617,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           const t = s.evalMode ? es.slice().sort((a, b) => s.units[a].hp - s.units[b].hp)[i % es.length] : es[Math.floor(rngNext(s) * es.length)];
           ev.push({ t: 'cardThrow', uid: src.uid, target: t, i });
           const up = gambleFlip(s, src, ev, i);
-          dealHit(s, src.uid, t, effAtk(src) * (fx[2] + 0.1 * src.st.luck) * (ctx.mul || 1) + ctx.bonus, ev, {
+          dealHit(s, src.uid, t, effAtk(src) * (fx[2] + fx[3] * src.st.luck) * (ctx.mul || 1) + ctx.bonus, ev, {
             attack: true,
             kind: ctx.kind,
             sel: 'T',
@@ -10553,7 +10626,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
             breakBonus: ctx.breakBonus,
             card: up ? 2 : 1,
           });
-          if (up && src.st.luck >= LUCK_MAX && s.phase !== 'over' && s.units[src.uid]) jackpot(s, src, t, ev, ctx);
+          if (up && src.st.luck >= RULES.LUCK_MAX && s.phase !== 'over' && s.units[src.uid]) jackpot(s, src, t, ev, ctx);
         }
         return;
       }
@@ -10865,7 +10938,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           const el = pickImplant(s, side, u);
           if (!el) continue;
           u.xwEl = el;
-          u.st.xweak = STATUS_CAP.xweak;
+          u.st.xweak = RULES.XWEAK;
           ev.push({ t: 'implant', uid: t, el, n: u.st.xweak, src: ctx.self });
         }
         return;
@@ -11210,7 +11283,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
             // 속도 변화: 남은 행동 값을 속도 비율로 다시 계산
             const e = s.tl[t];
             const before = e.av;
-            e.av = (e.av * u.spd) / (u.spd + 30);
+            e.av = (e.av * u.spd) / (u.spd + RULES.HASTE);
             ev.push({ t: 'tlShift', uid: t, kind: 'speed', before, after: e.av });
           }
           if (SRC_BUFFS.includes(key)) {
@@ -11382,7 +11455,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         const cid = g[ctx.target.grave];
         g.splice(ctx.target.grave, 1);
         const u = spawnUnit(s, side, cid, ctx.target.slot, 'revive');
-        u.hp = Math.ceil(u.maxhp / 2);
+        u.hp = Math.max(1, Math.ceil(u.maxhp * RULES.REVIVE_HP));
         ev.push({ t: 'summon', uid: u.uid, side, slot: u.slot, cid, revive: true, hp: u.hp });
         toBack(s, [u.uid], ev);
         return;
@@ -11396,8 +11469,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     if (u.st.luckForce) {
       u.st.luckForce = 0;
       up = true;
-    } else if (!s.evalMode) up = rngNext(s) < GAMBLE_P;
-    if (up) u.st.luck = Math.min(LUCK_MAX, (u.st.luck || 0) + 1);
+    } else if (!s.evalMode) up = rngNext(s) < RULES.GAMBLE_P;
+    if (up) u.st.luck = Math.min(RULES.LUCK_MAX, (u.st.luck || 0) + 1);
     ev.push({ t: 'cardFlip', uid: u.uid, up, n: u.st.luck || 0, i: i || 0 });
     return up;
   }
@@ -11412,12 +11485,12 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     }
     ev.push({ t: 'jackpot', uid: u.uid, target: t });
     if (s.stats) s.stats.jackpot = (s.stats.jackpot || 0) + 1;
-    if (t != null && s.units[t]) dealHit(s, u.uid, t, effAtk(u) * JACKPOT[0] * (ctx.mul || 1), ev, { attack: true, kind: 'jackpot', sel: 'T' });
+    if (t != null && s.units[t]) dealHit(s, u.uid, t, effAtk(u) * RULES.JACKPOT[0] * (ctx.mul || 1), ev, { attack: true, kind: 'jackpot', sel: 'T' });
     for (const x of s.board[1 - u.side].slice()) {
       if (x == null || x === t) continue;
       if (s.phase === 'over' || !s.units[u.uid]) break;
       if (!s.units[x]) continue;
-      dealHit(s, u.uid, x, effAtk(u) * JACKPOT[1] * (ctx.mul || 1), ev, { attack: true, kind: 'jackpot', sel: 'enemies', aoe: true });
+      dealHit(s, u.uid, x, effAtk(u) * RULES.JACKPOT[1] * (ctx.mul || 1), ev, { attack: true, kind: 'jackpot', sel: 'enemies', aoe: true });
     }
     ev.push({ t: 'jackpotDone', uid: u.uid });
   }
@@ -11435,10 +11508,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       ev.push({ t: 'followUp', uid: p.uid, kind: 'omen', by: u.uid, targets: [u.uid], want, got: code, hit });
       let gain = 0;
       if (hit && s.units[u.uid]) {
-        dealHit(s, p.uid, u.uid, effAtk(p) * OMEN_MUL[want], ev, { attack: true, kind: 'omen', sel: 'T', omen: want });
+        dealHit(s, p.uid, u.uid, effAtk(p) * RULES.OMEN_MUL[want], ev, { attack: true, kind: 'omen', sel: 'T', omen: want });
         if (s.units[p.uid]) {
           const b = p.ult;
-          p.ult = Math.min(ultMaxOf(p), p.ult + OMEN_PTS[want]);
+          p.ult = Math.min(ultMaxOf(p), p.ult + RULES.OMEN_PTS[want]);
           gain = p.ult - b;
         }
       }
@@ -11525,10 +11598,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     let usedPip = false;
     if (d0.reveal) {
       u.ult = 0;
-      if (a.kind === 'basic') gainInk(s, side, 1);
+      if (a.kind === 'basic') gainInk(s, side, RULES.INK_BASIC);
     } // 예언가 운명 기술: 점괘를 모두 씀
     else if (a.kind === 'basic') {
-      gainInk(s, side, 1);
+      gainInk(s, side, RULES.INK_BASIC);
       u.ult = Math.min(ultMaxOf(u), u.ult + Math.round((d0.ultGain != null ? d0.ultGain : RULES.ULT_BASIC) * um));
     } else if (d0.omen) {
       gainInk(s, side, d0.inkGain || 0);
@@ -11566,7 +11639,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       } // 이중 타격: 전투 스킬에만
       // (2026-12) 군공 6칸은 이제 '기본기 2번'이 아니라 곧바로 재행동 — 행동 끝에서 처리
       if (u.st.warcry_n > 0) {
-        bonus = 4 * u.st.warcry_n;
+        bonus = RULES.WARCRY * u.st.warcry_n;
         used.warcry = u.st.warcry_n;
         tickBuff(u, 'warcry');
       }
@@ -11574,7 +11647,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     let mul = 1;
     if (attack && u.st.flip) {
       u.st.flip = 0;
-      mul *= FLIP_MUL;
+      mul *= RULES.FLIP_MUL;
       used.flip = true;
     } // 공중제비: 이번 공격 +40%
     if (d.manaScale && u.st.mana > 0) {
@@ -11649,18 +11722,18 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     }
     // 투신: 팔이 둘 이상 자랐으면 준 피해의 25% 회복
     if (s.units[u.uid] && CHAR[u.cid].trait === 'asura' && u.st.arms >= 2 && ctx.dealt > 0 && s.phase !== 'over') {
-      const amt = Math.min(Math.round(ctx.dealt * ARM_LEECH), u.maxhp - u.hp);
+      const amt = Math.min(Math.round(ctx.dealt * RULES.ARM_LEECH), u.maxhp - u.hp);
       if (amt > 0) {
         u.hp += amt;
         ev.push({ t: 'heal', uid: u.uid, amount: amt, hp: u.hp, leech: true });
       }
     }
     // 피의 갈증이 가득 찬 채 남아 있으면(다운·빙결로 못 터졌던 경우) 행동하면서 터진다
-    if (s.units[u.uid] && CHAR[u.cid].trait === 'thirst' && u.st.thirst >= THIRST_MAX && !u.st.thirstQ && s.phase !== 'over') {
+    if (s.units[u.uid] && CHAR[u.cid].trait === 'thirst' && u.st.thirst >= RULES.THIRST_MAX && !u.st.thirstQ && s.phase !== 'over') {
       u.st.thirstQ = 1;
       queueFU(s, u.uid, 'thirst', u.uid);
     }
-    if (s.units[u.uid] && CHAR[u.cid].trait === 'salvo' && u.st.salvo >= SALVO_MAX && !u.st.salvoQ && s.phase !== 'over') {
+    if (s.units[u.uid] && CHAR[u.cid].trait === 'salvo' && u.st.salvo >= RULES.SALVO_MAX && !u.st.salvoQ && s.phase !== 'over') {
       u.st.salvoQ = 1;
       queueFU(s, u.uid, 'salvo', u.uid);
     } // 막혔던 일제 포격
@@ -11794,7 +11867,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         if (u && u.side !== side && !CHAR[u.cid].passive && !hit.includes(id)) hit.push(id);
       }
     }
-    bloomOn(s, P, hit, PETAL_ACT, ev, 'debuff');
+    bloomOn(s, P, hit, RULES.PETAL_ACT, ev, 'debuff');
   }
   /** 검성 등장: 이미 디버프가 걸려 있던 적마다 꽃이 핀다 */
   function arriveFlowers(s, u, ev) {
@@ -11887,7 +11960,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       if (s.phase !== 'over')
         for (const x of s.board[sd]) {
           const w = x != null && s.units[x];
-          if (w && CHAR[w.cid].trait === 'mana' && w.st.mana < MANA_MAX) {
+          if (w && CHAR[w.cid].trait === 'mana' && w.st.mana < RULES.MANA_MAX) {
             w.st.mana++;
             ev.push({ t: 'mana', uid: w.uid, n: w.st.mana, gain: 1, why: 'spell', card: cid });
           }
@@ -12051,7 +12124,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         (st.arms >= 2 ? off * 0.8 : 0) + // 고통 분담 · 수라의 팔 흡혈
         (st.imbue ? st.imbue * (0.8 + (1 + (CHAR[u.cid].brk || 0)) * 2.6 * imbueGain(s, sd, u)) : 0) -
         (st.press ? 5 + off * 2.6 : 0) -
-        (st.bomb ? Math.min(u.hp + 10, BOMB_DMG) * 0.85 + bombNear(s, u) * BOMB_NEAR * 0.8 : 0) + // 속성 부여 · 짓누르기 · 시한폭탄
+        (st.bomb ? Math.min(u.hp + 10, RULES.BOMB_DMG) * 0.85 + bombNear(s, u) * RULES.BOMB_NEAR * 0.8 : 0) + // 속성 부여 · 짓누르기 · 시한폭탄
         (st.mirror ? 6 : 0) +
         (st.aim ? off * 1.3 + 2 : 0) +
         (st.taunt ? 2 + u.hp * 0.08 + u.def * 12 + (CHAR[u.cid].trait === 'counter' ? 5 : 0) : 0); // 재행동 게이지
@@ -12159,7 +12232,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         if (d && d.omen) {
           const p = omenGuess(s, u.side),
             k = d.omen;
-          return p[k] * (OMEN_MUL[k] * effAtk(u) * 0.85 + OMEN_PTS[k] * 6);
+          return p[k] * (RULES.OMEN_MUL[k] * effAtk(u) * 0.85 + RULES.OMEN_PTS[k] * 6);
         }
         return 0;
       } // 예지: 다음 적이 무엇을 쓸지 어림
@@ -12171,12 +12244,14 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         if (a.kind === 'skill')
           return (
             4 +
-            GAMBLE_P *
-              (step(L) + effAtk(u) * 0.1 * 0.85 + (L === LUCK_MAX - 1 ? effAtk(u) * (JACKPOT[0] + JACKPOT[1] * Math.max(0, nE - 1)) * 0.85 : 0))
+            RULES.GAMBLE_P *
+              (step(L) +
+                effAtk(u) * CHAR[u.cid].skill.fx[0][3] * 0.85 +
+                (L === RULES.LUCK_MAX - 1 ? effAtk(u) * (RULES.JACKPOT[0] + RULES.JACKPOT[1] * Math.max(0, nE - 1)) * 0.85 : 0))
           );
         return (
           2.5 * step(L) * 0.8 +
-          (L >= 2 ? effAtk(u) * (JACKPOT[0] + JACKPOT[1] * Math.max(0, nE - 1)) * 0.85 * (L >= 4 ? 0.9 : L === 3 ? 0.8 : 0.5) : 0)
+          (L >= 2 ? effAtk(u) * (RULES.JACKPOT[0] + RULES.JACKPOT[1] * Math.max(0, nE - 1)) * 0.85 * (L >= 4 ? 0.9 : L === 3 ? 0.8 : 0.5) : 0)
         );
       }
       if (u && u.cid === 'marshal' && a.kind === 'skill') {
@@ -13107,6 +13182,430 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     return s;
   }
 
+  /* ---------------------------------------------------------------
+   14. 밸런스 덮어쓰기
+   바꿀 수 있는 수치를 모두 목록(BALANCE)으로 만들어, 게임과 편집 페이지(balance/)가 같은 목록을 쓴다.
+   덮어쓰기 값은 { 경로: 값 } 꼴이고, 경로 앞 글자가 종류다 — c 인물 · s 마법 · r 규칙 · w 약점 표 · a 모험 · x 설명 글.
+   수치가 바뀌면 설명 글 속의 그 숫자도 함께 바뀐다 (text: 그 수치가 적힌 글).
+   --------------------------------------------------------------- */
+  const asPct = v => Math.round(v * 1000) / 10 + '%',
+    tidy = v => String(Math.round(v * 1000) / 1000);
+  /** 수치 종류별로 글에 적히는 꼴. 앞에 있는 꼴부터 찾는다 */
+  const SAY = {
+    pct: v => [asPct(v)],
+    num: v => [tidy(v)],
+    act: v => [v + '행동', v + '번', v + '라운드', tidy(v)],
+    cnt: v => [v + '번', '×' + v, v + '장', v + '칸', v + '개', tidy(v)],
+    more: v => [tidy(1 + v) + '배', '×' + tidy(1 + v), asPct(v)], // 0.5 → 1.5배 / ×1.5 / 50%
+    mul: v => [tidy(v) + '배', '×' + tidy(v), asPct(v - 1), asPct(v)],
+    hp: v => [tidy(Math.round(v * RULES.HP_MUL))],
+  };
+  const SEL_NAME = {
+    T: '고른 대상',
+    T2: '두 번째 대상',
+    self: '나',
+    enemies: '적 모두',
+    enemyFront: '앞줄 적',
+    rowOthers: '같은 줄 다른 적',
+    behind: '바로 뒤 적',
+    chain2: '다른 적 2명',
+    reach3: '닿는 적 3명',
+    pairOther: '옆 적',
+    slower: '느린 적',
+    allies: '아군 모두',
+    alliesOther: '다른 아군 모두',
+    allyFront: '앞줄 아군',
+  };
+  const STATUS_NAME = {
+    mark: '표식 횟수',
+    expose: '약점 노출 횟수',
+    silence: '침묵 횟수',
+    weaken: '약화 지속',
+    corrode: '부식 지속',
+    burn: '화상 횟수',
+    poison: '독',
+    bounty: '현상금 지속',
+    empower: '강화 지속',
+    focus: '집중 지속',
+    fervor: '기세 지속',
+    haste: '신속 지속',
+    vow: '맞받아치기 지속',
+    brkup: '격파 강화 지속',
+    pierce: '방어 무시 지속',
+    atkup: '공격력 증가 지속',
+    double: '이중 타격 횟수',
+  };
+  /** 효과마다 바꿀 수 있는 값: [자리, 이름, 종류, 최소, 최대] */
+  const FX_ARGS = {
+    dmg: [
+      [2, '피해', 'pct', 0, 10],
+      [3, '공격 횟수', 'cnt', 1, 10],
+    ],
+    fixed: [[2, '피해', 'num', 0, 200]],
+    shield: [[2, '방어막', 'num', 0, 200]],
+    heal: [[2, '회복', 'num', 0, 200]],
+    ward: [
+      [2, '축복 방어막', 'num', 0, 200],
+      [3, '지속 행동', 'act', 1, 9],
+    ],
+    maxhp: [
+      [2, '최대 체력', 'hp', 0, 100],
+      [3, '지속 행동', 'act', 1, 9],
+    ],
+    ult: [[2, '궁극기 게이지', 'num', 0, 200]],
+    ink: [[1, '잉크', 'num', 0, 10]],
+    tempInk: [[1, '임시 잉크', 'num', 0, 10]],
+    maxInk: [[1, '잉크 최대치', 'num', 0, 2]],
+    drain: [[1, '빼앗는 잉크', 'num', 0, 10]],
+    draw: [[1, '뽑는 카드', 'cnt', 0, 8]],
+    discount: [[1, '증원 할인', 'num', 0, 7]],
+    push: [[2, '차례 늦춤', 'pct', 0, 3]],
+    pull: [[2, '차례 당김', 'pct', 0, 1]],
+    vault: [[2, '아군 차례 당김', 'pct', 0, 1]],
+    snipe: [
+      [2, '피해', 'pct', 0, 10],
+      [3, '원거리 인물에게 피해', 'pct', 0, 10],
+    ],
+    leech: [[2, '흡혈', 'pct', 0, 3]],
+    grudge: [[2, '앙갚음 추가 피해', 'pct', 0, 10]],
+    frost: [[2, '서리', 'num', 0, 10]],
+    shatter: [
+      [2, '언 적에게 피해', 'pct', 0, 10],
+      [3, '나머지 적에게 피해', 'pct', 0, 10],
+      [4, '서리', 'num', 0, 10],
+    ],
+    chainMax: [[2, '재행동 게이지', 'cnt', 1, 9]],
+    merit: [[2, '군공', 'num', 0, 6]],
+    bloom: [
+      [1, '첫 적 피해', 'pct', 0, 10],
+      [2, '다른 적 2명 피해', 'pct', 0, 10],
+    ],
+    soulBurst: [[1, '영혼 1개당 피해', 'pct', 0, 5]],
+    gamble: [
+      [2, '피해', 'pct', 0, 10],
+      [3, '행운 카드 1장당 추가', 'pct', 0, 3],
+    ],
+    allin: [
+      [1, '던지는 카드', 'cnt', 1, 10],
+      [2, '한 장 피해', 'pct', 0, 10],
+      [3, '행운 카드 1장당 추가', 'pct', 0, 3],
+    ],
+    release: [[1, '마력 1당 피해', 'pct', 0, 5]],
+    arms: [[1, '한 번 피해', 'pct', 0, 5]],
+    share: [[2, '지속 행동', 'act', 1, 9]],
+    link: [[2, '지속 행동', 'act', 1, 9]],
+    imbue: [[2, '공격 횟수', 'cnt', 1, 9]],
+    field: [[3, '지속 라운드', 'act', 1, 20]],
+  };
+  /** 기술에 붙는 값: [이름, 종류, 최소, 최대] */
+  const DEF_ARGS = {
+    quick: ['내 다음 차례 당김', 'pct', 0, 1],
+    critBonus: ['치명타 확률 추가', 'pct', 0, 1],
+    breakBonus: ['속성 약점 격파 추가', 'pct', -1, 5],
+    superMul: ['다운된 적 초격파 배수', 'mul', 1, 10],
+    soulAdd: ['영혼 1개당 추가 피해', 'pct', 0, 3],
+    manaScale: ['마력 1당 추가 피해', 'pct', 0, 3],
+  };
+  const CHAR_ARGS = {
+    brk: ['속성 약점 격파 추가', 'pct', 0, 5],
+    hunt: ['영웅에게 주는 피해 증가', 'more', 0, 5],
+    critDmg: ['치명타 피해 추가', 'pct', 0, 5],
+    ultMul: ['궁극기 게이지 배속', 'mul', 0.1, 5],
+    breakDmg: ['약점 격파 피해 추가', 'more', 0, 5],
+  };
+  /** 공통 규칙: [묶음, 경로, 이름, 종류, 최소, 최대, 그 수치가 적힌 글] */
+  const RULE_ARGS = [
+    ['판의 흐름', 'HP_MUL', '인물 체력 배수', 'mul', 0.2, 6],
+    ['판의 흐름', 'MAX_ROUNDS', '최대 라운드', 'num', 4, 60, ['kw.이야기의 절정']],
+    ['판의 흐름', 'CLIMAX_ROUND', '절정이 시작되는 라운드', 'num', 2, 60, ['kw.이야기의 절정']],
+    ['판의 흐름', 'CLIMAX_STEP', '절정: 라운드마다 피해 증가', 'pct', 0, 2, ['kw.이야기의 절정']],
+    ['판의 흐름', 'AUTHOR_SPEED', '작가 속도', 'num', 20, 250],
+    ['판의 흐름', 'HAND_START', '시작 손패', 'num', 0, 8],
+    ['판의 흐름', 'HAND_MAX', '손패 최대', 'num', 3, 10],
+    ['잉크·증원', 'INK_START', '시작 잉크', 'num', 0, 10],
+    ['잉크·증원', 'INK_MAX', '잉크 최대', 'num', 1, 8, ['kw.잉크']],
+    ['잉크·증원', 'INK_TURN', '작가 차례마다 얻는 잉크', 'num', 0, 5],
+    ['잉크·증원', 'INK_BASIC', '기본기로 얻는 잉크', 'num', 0, 5],
+    ['잉크·증원', 'LAST_ONE_INK', '홀로 남았을 때 추가 잉크', 'num', 0, 5],
+    ['잉크·증원', 'SUMMON_COST.common.0', '일반 증원 최소 비용', 'num', 0, 9],
+    ['잉크·증원', 'SUMMON_COST.common.1', '일반 증원 최대 비용', 'num', 0, 9],
+    ['잉크·증원', 'SUMMON_COST.rare.0', '희귀 증원 최소 비용', 'num', 0, 9],
+    ['잉크·증원', 'SUMMON_COST.rare.1', '희귀 증원 최대 비용', 'num', 0, 9],
+    ['잉크·증원', 'SUMMON_COST.epic.0', '영웅 증원 최소 비용', 'num', 0, 9],
+    ['잉크·증원', 'SUMMON_COST.epic.1', '영웅 증원 최대 비용', 'num', 0, 9],
+    ['잉크·증원', 'REVIVE_HP', '되살아날 때 체력', 'pct', 0.01, 1, ['sp.revive', 'necromancer.ult']],
+    ['잉크·증원', 'EXECUTE_HP', '처형 기준 체력', 'num', 1, 200, ['sp.execute']],
+    ['궁극기 게이지', 'ULT_MAX', '게이지 최대', 'num', 20, 300],
+    ['궁극기 게이지', 'ULT_BASIC', '기본기로 참', 'num', 0, 200],
+    ['궁극기 게이지', 'ULT_SKILL', '전투 스킬로 참', 'num', 0, 200],
+    ['궁극기 게이지', 'ULT_HIT', '맞을 때 참', 'num', 0, 200],
+    ['궁극기 게이지', 'VOLLEY_MUL', '광역 궁극기 빈칸 몫 피해', 'pct', 0, 3],
+    ['치명타', 'CRIT_RATE', '기본 치명타 확률', 'pct', 0, 1, ['kw.치명타']],
+    ['치명타', 'CRIT_DMG', '기본 치명타 피해', 'pct', 0, 5, ['kw.치명타']],
+    [
+      '치명타',
+      'FOCUS_RATE',
+      '집중: 치명타 확률',
+      'pct',
+      0,
+      1,
+      ['kw.집중', 'scribe.ult', 'strategist.skill', 'strategist.ult', 'astrologer.ult', 'sp.keeneye'],
+    ],
+    ['치명타', 'FERVOR_DMG', '기세: 치명타 피해', 'pct', 0, 5, ['kw.기세', 'strategist.skill', 'strategist.ult']],
+    ['약점 격파', 'BREAK_CUT', '약점 공격 한 번이 깎는 실드', 'num', 0, 100, ['kw.실드', 'blacksmith.skill']],
+    ['약점 격파', 'AOE_CUT', '광역 공격이 실드를 깎는 비율', 'pct', 0, 2],
+    ['약점 격파', 'BREAK_MUL', '격파 피해', 'pct', 0, 10, ['kw.약점 격파']],
+    ['약점 격파', 'BREAK_VULN', '다운 중 받는 피해', 'mul', 1, 5, ['kw.다운']],
+    ['약점 격파', 'DOWN_REF', '한 차례 통째로 밀리는 실드', 'num', 10, 200],
+    ['약점 격파', 'DOWN_MIN', '다운 때 최소로 밀리는 정도', 'pct', 0, 2],
+    ['약점 격파', 'VIG_MAX', '경계 최대 횟수', 'cnt', 0, 3, ['kw.경계']],
+    ['상태 효과', 'MARK_UP', '표식: 받는 피해', 'pct', 0, 5, ['kw.표식']],
+    ['상태 효과', 'EXPOSE_UP', '약점 노출: 받는 피해', 'more', 0, 5, ['kw.약점 노출', 'sp.expose']],
+    ['상태 효과', 'CORRODE_UP', '부식: 받는 피해', 'pct', 0, 5, ['kw.부식', 'alchemist.basic', 'alchemist.ult']],
+    ['상태 효과', 'BOUNTY_UP', '현상금: 받는 피해', 'more', 0, 5, ['kw.현상금']],
+    ['상태 효과', 'EMPOWER', '강화: 공격력', 'num', 0, 50, ['kw.강화', 'alchemist.skill', 'bard.skill', 'bard.ult', 'spiritcaller.skill', 'sp.whet']],
+    ['상태 효과', 'WEAKEN', '약화: 공격력 감소', 'num', 0, 50, ['kw.약화', 'sp.weaken']],
+    ['상태 효과', 'WARCRY', '함성: 다음 공격 피해', 'num', 0, 100, ['kw.함성', 'bard.skill', 'bard.ult', 'sp.warcry']],
+    ['상태 효과', 'HASTE', '신속: 속도', 'num', 0, 200, ['kw.신속', 'hussar.skill', 'sp.swift']],
+    ['상태 효과', 'ATKUP', '공격력 증가', 'pct', 0, 5, ['kw.공격력 증가', 'marshal.ult', 'astrologer.ult']],
+    ['상태 효과', 'BRKUP', '격파 강화 (무녀)', 'pct', 0, 5, ['miko.skill']],
+    ['상태 효과', 'PIERCE', '방어 무시', 'pct', 0, 1, ['miko.ult', 'marshal.ult', 'chrono.skill']],
+    ['상태 효과', 'GUARD_DEF', '방패 들기: 방어율', 'pct', 0, 0.9, ['kw.방패', 'knight.skill']],
+    ['상태 효과', 'BURN_DMG', '화상 피해', 'num', 0, 100, ['kw.화상']],
+    ['상태 효과', 'FROST_MAX', '빙결까지 서리', 'cnt', 2, 10, ['kw.서리']],
+    ['상태 효과', 'XWEAK', '약점 각인 지속', 'act', 1, 9, ['kw.약점 각인']],
+    ['인물 특성', 'REFLECT', '수도승 반탄: 막고 되돌림', 'pct', 0, 1],
+    ['인물 특성', 'COUNTER', '결투가 반격 피해', 'pct', 0, 5, ['duelist.trait']],
+    ['인물 특성', 'VOW_COUNTER', '결투가 맞받아치기 중 반격', 'pct', 0, 5, ['duelist.ult', 'kw.맞받아치기']],
+    ['인물 특성', 'VOW_CUT', '결투가 맞받아치기: 받는 피해 감소', 'pct', 0, 0.9, ['duelist.ult', 'kw.맞받아치기']],
+    ['인물 특성', 'FU_MUL.combo', '검무사 연무 피해', 'pct', 0, 5, ['bladedancer.trait']],
+    ['인물 특성', 'FU_MUL.thirst', '흡혈귀 피의 갈증 피해', 'pct', 0, 5, ['vampire.trait']],
+    ['인물 특성', 'THIRST_MAX', '흡혈귀 갈증 칸', 'cnt', 2, 9, ['vampire.trait', 'kw.피의 갈증']],
+    ['인물 특성', 'FU_MUL.salvo', '투석병 일제 포격 피해', 'pct', 0, 5, ['catapult.trait']],
+    ['인물 특성', 'SALVO_MAX', '투석병 포탄 칸', 'cnt', 1, 6, ['catapult.trait', 'kw.포탄']],
+    ['인물 특성', 'FLAG_ULT', '깃발 기수: 맞을 때 궁극기', 'num', 0, 100, ['bannerman.trait']],
+    ['인물 특성', 'GALLOP_STEP', '돌격 기병 질주: 속도 10마다', 'pct', 0, 1, ['cavalry.trait', 'kw.질주']],
+    ['인물 특성', 'GALLOP_MAX', '돌격 기병 질주: 최대', 'pct', 0, 5, ['cavalry.trait', 'kw.질주']],
+    ['인물 특성', 'PURSUIT_GAP', '경기병 추격: 필요한 속도 차이', 'num', 0, 100, ['hussar.trait', 'kw.추격']],
+    ['인물 특성', 'PURSUIT_MUL', '경기병 추격 피해', 'pct', 0, 5, ['hussar.trait', 'kw.추격']],
+    ['인물 특성', 'FLIP_MUL', '곡예사 공중제비: 다음 공격', 'mul', 1, 5, ['acrobat.trait', 'kw.공중제비']],
+    ['인물 특성', 'SUPER_PER', '대장장이 초격파: 실드 10당', 'pct', 0, 5, ['blacksmith.trait', 'kw.초격파']],
+    ['인물 특성', 'CHAIN_BASE', '닌자 재행동 게이지', 'cnt', 0, 5, ['kw.재행동']],
+    ['인물 특성', 'MERIT_MAX', '지휘관 군공 칸', 'cnt', 2, 6, ['kw.군공']],
+    ['인물 특성', 'ASTRO_MAX', '점성술사 별 최대', 'num', 1, 9, ['kw.별의 가호']],
+    ['인물 특성', 'ASTRO_RATE', '점성술사 별 1개당 치명타 확률', 'pct', 0, 1, ['kw.별의 가호']],
+    ['인물 특성', 'ASTRO_DMG', '점성술사 별 1개당 치명타 피해', 'pct', 0, 3, ['kw.별의 가호']],
+    ['인물 특성', 'LINK_SHARE', '인형술사 운명의 실: 나눠 받는 피해', 'pct', 0, 2, ['puppeteer.skill', 'kw.운명의 실']],
+    ['인물 특성', 'SOUL_MAX', '사령술사 영혼 최대', 'num', 3, 7, ['necromancer.trait', 'kw.영혼']],
+    ['인물 특성', 'MANA_MAX', '마검사 마력 최대', 'num', 1, 8, ['spellblade.trait', 'kw.마력']],
+    ['인물 특성', 'GAMBLE_P', '도박사 앞면 확률', 'pct', 0, 1, ['gambler.trait', 'kw.행운 카드']],
+    ['인물 특성', 'LUCK_MAX', '도박사 잭팟까지 행운 카드', 'cnt', 2, 7, ['gambler.trait', 'kw.행운 카드', 'kw.잭팟']],
+    ['인물 특성', 'JACKPOT.0', '도박사 잭팟: 그 적', 'pct', 0, 10, ['gambler.trait', 'kw.잭팟']],
+    ['인물 특성', 'JACKPOT.1', '도박사 잭팟: 다른 적 모두', 'pct', 0, 10, ['gambler.trait', 'kw.잭팟']],
+    ['인물 특성', 'OMEN_MUL.1', '예언가 적중: 기본기', 'pct', 0, 10, ['prophet.basic']],
+    ['인물 특성', 'OMEN_MUL.2', '예언가 적중: 전투 스킬', 'pct', 0, 10, ['prophet.skill']],
+    ['인물 특성', 'OMEN_MUL.3', '예언가 적중: 궁극기', 'pct', 0, 10, ['prophet.ult']],
+    ['인물 특성', 'SHARE_RATE', '성배 기사: 대신 받는 비율', 'pct', 0, 1, ['grail.skill', 'kw.고통 분담']],
+    ['인물 특성', 'SHARE_CUT', '성배 기사: 대신 받는 피해 감소', 'pct', 0, 1],
+    ['인물 특성', 'ARM_ATK', '투신 1번째 팔: 공격력', 'pct', 0, 3, ['asura.trait']],
+    ['인물 특성', 'ARM_LEECH', '투신 2번째 팔: 흡혈', 'pct', 0, 3, ['asura.trait']],
+    ['인물 특성', 'ARM_SPD', '투신 3번째 팔: 속도', 'num', 0, 150, ['asura.trait']],
+    ['인물 특성', 'PETAL_ACT', '검성: 한 행동에 얻는 꽃잎 최대', 'cnt', 0, 6, ['bladesaint.trait', 'kw.꽃잎']],
+    ['인물 특성', 'BOLT_MUL', '뇌신 번개 구슬 피해', 'pct', 0, 5, ['stormgod.trait']],
+    ['인물 특성', 'BOLT_STEP', '뇌신 구슬이 겹칠 때마다', 'pct', 0, 3, ['stormgod.trait']],
+    ['필드·폭탄', 'FIELD.STORM_P', '낙뢰 확률', 'pct', 0, 1, ['field.storm', 'kw.낙뢰', 'sp.fieldStorm']],
+    ['필드·폭탄', 'FIELD.STORM_DMG', '낙뢰 피해', 'num', 0, 100, ['field.storm', 'kw.낙뢰', 'sp.fieldStorm']],
+    ['필드·폭탄', 'FIELD.BLAZE_DMG', '불길 피해', 'num', 0, 100, ['field.blaze', 'kw.불길', 'sp.fieldBlaze']],
+    ['필드·폭탄', 'FIELD.FOREST_HEAL', '숲 회복', 'num', 0, 100, ['field.forest', 'kw.숲', 'sp.fieldForest']],
+    ['필드·폭탄', 'FIELD.CHILL_DMG', '눈보라 피해', 'num', 0, 100, ['field.blizzard', 'kw.눈보라', 'sp.fieldBlizzard']],
+    ['필드·폭탄', 'FIELD.MOON_CRIT', '핏빛 달: 치명타 확률', 'pct', 0, 1, ['field.moon', 'kw.핏빛 달', 'sp.fieldMoon']],
+    ['필드·폭탄', 'FIELD.MOON_CDMG', '핏빛 달: 치명타 피해', 'pct', 0, 5, ['field.moon', 'kw.핏빛 달', 'sp.fieldMoon']],
+    ['필드·폭탄', 'BOMB_DMG', '시한폭탄 피해', 'num', 0, 200, ['sp.bomb']],
+    ['필드·폭탄', 'BOMB_NEAR', '시한폭탄 옆 피해', 'num', 0, 200, ['sp.bomb']],
+  ];
+  const GAUGE_ULT = c => !OWN_ULT[c.trait] && !c.summon; // 보통 궁극기 게이지를 쓰는 인물
+
+  /** 설명 글 자리: 이름 → [담긴 객체, 속성] */
+  const TEXTS = {};
+  /** 바꿀 수 있는 수치 목록. def: 게임 파일에 적힌 값, base: 값이 비어 있을 때 쓰이는 공통 규칙 값 */
+  const BALANCE = (() => {
+    const L = [],
+      add = (path, o, k, label, f, min, max, more) => {
+        if (typeof o[k] === 'number' || f === 'el' || (more && more.base != null))
+          L.push(Object.assign({ path, o, k, label, f, min, max, def: o[k], text: [] }, more));
+      };
+    const whole = f => f !== 'pct' && f !== 'mul' && f !== 'more';
+    const addFx = (fx, path, sec, text) =>
+      fx.forEach((f, i) => {
+        if (f[0] === 'status' && STATUS_NAME[f[2]]) return add(`${path}.${i}.3`, f, 3, STATUS_NAME[f[2]], 'act', 1, 12, { sec, text, whole: true });
+        for (const [k, name, kind, min, max] of FX_ARGS[f[0]] || [])
+          add(`${path}.${i}.${k}`, f, k, (f[0] === 'dmg' && k === 2 && f[1] !== 'T' ? SEL_NAME[f[1]] + ' ' : '') + name, kind, min, max, {
+            sec,
+            text,
+            whole: whole(kind),
+          });
+      });
+    for (const c of CHARS) {
+      const P = 'c.' + c.id,
+        sec = '능력치',
+        who = c.id === 'skeleton' ? ['kw.해골 병사'] : c.id === 'dummy' ? ['sp.scarecrow'] : [];
+      add(P + '.hp', c, 'hp', '체력', c.summon ? 'num' : 'hp', 1, 400, { sec, text: who, whole: true });
+      if (!c.passive) {
+        add(P + '.atk', c, 'atk', '공격력', 'num', 0, 100, { sec, text: who });
+        add(P + '.spd', c, 'spd', '속도', 'num', 10, 300, { sec, whole: true });
+      }
+      add(P + '.def', c, 'def', '방어율', 'pct', 0, 0.9, { sec });
+      if (c.el) {
+        add(P + '.el', c, 'el', '속성', 'el', 0, 0, { sec });
+        add(P + '.tough', c, 'tough', '실드', 'num', 0, 200, { sec, whole: true });
+      }
+      if (!c.summon) add(P + '.vig', c, 'vig', '경계', 'pct', 0, 0.33, { sec });
+      if (GAUGE_ULT(c))
+        add(P + '.ultMax', c, 'ultMax', '궁극기 게이지 최대', 'num', 10, 300, {
+          sec,
+          whole: true,
+          text: c.ultMax ? [c.id + '.trait'] : [],
+          base: () => RULES.ULT_MAX,
+        });
+      else if (c.trait === 'petal')
+        add(P + '.ultMax', c, 'ultMax', '필요한 꽃잎', 'cnt', 3, 20, { sec, whole: true, text: [c.id + '.trait', 'kw.꽃잎'] });
+      for (const k in CHAR_ARGS) if (c[k]) add(`${P}.${k}`, c, k, ...CHAR_ARGS[k], { sec, text: [c.id + '.trait'] });
+      if (c.traitText) TEXTS[c.id + '.trait'] = [c, 'traitText'];
+      const skill = (d, at, title, kind) => {
+        if (!d || d.text === '없음') return;
+        const key = `${c.id}.${at}`,
+          p = `${P}.${at}`,
+          sec2 = `${title} 「${d.name}」`;
+        TEXTS[key] = [d, 'text'];
+        addFx(d.fx, p + '.fx', sec2, [key]);
+        for (const k in DEF_ARGS) if (d[k]) add(`${p}.${k}`, d, k, ...DEF_ARGS[k], { sec: sec2, text: [key] });
+        if (kind === 'skill' && !d.omen && !d.reveal)
+          add(p + '.ink', d, 'ink', '쓰는 잉크', 'num', 0, 8, { sec: sec2, whole: true, text: [key], base: () => 1, say: v => ['잉크 ' + v] });
+        if ((kind === 'basic' || kind === 'skill') && GAUGE_ULT(c) && !c.auto)
+          add(p + '.ultGain', d, 'ultGain', '차는 궁극기 게이지', 'num', 0, 300, {
+            sec: sec2,
+            whole: true,
+            base: () => (kind === 'basic' ? RULES.ULT_BASIC : RULES.ULT_SKILL),
+          });
+      };
+      if (c.basics) {
+        TEXTS[c.id + '.basic'] = [c.basic, 'text'];
+        c.basics.forEach((d, i) => skill(d, 'basics.' + i, `기본기 ${i}단`, 'basic'));
+      } else skill(c.basic, 'basic', '기본기', 'basic');
+      skill(c.skill, 'skill', '전투 스킬', 'skill');
+      skill(c.skill2, 'skill2', '장전 후', 'skill');
+      skill(c.ult, 'ult', '궁극기');
+      skill(c.ult2, 'ult2', '영혼이 모자랄 때');
+      if (c.reveal) for (const k in c.reveal) skill(c.reveal[k], 'reveal.' + k, '점괘 3개 ·', '');
+      if (c.blossom)
+        c.blossom.forEach((w, i) => {
+          add(`${P}.blossom.${i}.0`, w, 0, `${i + 1}번째 베기 피해`, 'pct', 0, 10, { sec: `궁극기 「${c.ult.name}」` });
+          add(`${P}.blossom.${i}.1`, w, 1, `${i + 1}번째 베기: 꽃 표식 1개당`, 'pct', 0, 5, { sec: `궁극기 「${c.ult.name}」` });
+        });
+    }
+    for (const sp of SPELLS) {
+      const key = 'sp.' + sp.id;
+      TEXTS[key] = [sp, 'text'];
+      add(`s.${sp.id}.cost`, sp, 'cost', '비용', 'num', 0, 10, { whole: true });
+      addFx(sp.fx, `s.${sp.id}.fx`, '', [key]);
+    }
+    for (const k in KEYWORDS) TEXTS['kw.' + k] = [KEYWORDS, k];
+    for (const k in FIELDS) TEXTS['field.' + k] = [FIELDS[k], 'text'];
+    for (const [sec, at, label, f, min, max, text] of RULE_ARGS) {
+      const p = at.split('.'),
+        k = p.pop(),
+        o = p.reduce((x, y) => x[y], RULES);
+      add('r.' + at, o, k, label, f, min, max, { sec, text: text || [], whole: whole(f) });
+    }
+    for (const el in WEAK) [0, 1].forEach(i => add(`w.${el}.${i}`, WEAK[el], i, `${EL_NAME[el]}의 약점 ${i + 1}`, 'el', 0, 0, {}));
+    for (const st of ADV_STAGES) {
+      add(`a.${st.id}.hp`, st, 'hp', '적 체력 배수', 'mul', 0.1, 5, { base: () => 1 });
+      add(`a.${st.id}.level`, st, 'level', 'AI 수준', 'num', 1, AI_LEVELS.length - 1, { whole: true });
+    }
+    for (const b of L) b.say0 = b.f === 'el' ? [] : (b.say || SAY[b.f])(b.def != null ? b.def : b.base());
+    return L;
+  })();
+  const BALANCE_AT = new Map(BALANCE.map(b => [b.path, b])),
+    BALANCE_IN = {},
+    TEXT0 = {},
+    CAP0 = Object.assign({}, STATUS_CAP);
+  for (const k in TEXTS) {
+    TEXT0[k] = TEXTS[k][0][TEXTS[k][1]];
+    BALANCE_IN[k] = BALANCE.filter(b => b.text.includes(k));
+  }
+
+  /** 쓸 수 있는 값으로 다듬는다. 쓸 수 없으면 undefined */
+  function balanceValue(b, v) {
+    if (b.f === 'el') return WEAK[v] ? v : undefined;
+    if (typeof v !== 'number' || !isFinite(v)) return undefined;
+    if (b.whole && b.f !== 'hp') v = Math.round(v);
+    return Math.min(b.max, Math.max(b.min, Math.round(v * 1e6) / 1e6));
+  }
+  /** 설명 글 속의 숫자를 지금 수치로 바꾼다. 같은 숫자가 여럿이면 적힌 순서대로 짝짓고, 하나로 묶어 적혀 있으면 「75%·80%」처럼 나눠 적는다 */
+  function balanceText(key, str) {
+    const groups = new Map(),
+      cuts = [];
+    for (const b of BALANCE_IN[key] || []) {
+      const now = (b.say || SAY[b.f])(b.o[b.k] != null ? b.o[b.k] : b.base());
+      const i = b.say0.findIndex(t => hits(str, t).length);
+      if (i < 0) continue;
+      const g = groups.get(b.say0[i]) || [];
+      g.push(now[i]);
+      groups.set(b.say0[i], g);
+    }
+    [...groups]
+      .sort((a, b) => b[0].length - a[0].length)
+      .forEach(([old, now]) => {
+        // 긴 꼴(3행동)부터 자리를 잡아 짧은 꼴(3)과 겹치지 않게 한다
+        const at = hits(str, old).filter(i => !cuts.some(([j, n]) => i < j + n && j < i + old.length));
+        if (!at.length) return;
+        if (at.length >= now.length) now.forEach((t, i) => cuts.push([at[i], old.length, t]));
+        else cuts.push([at[0], old.length, [...new Set(now)].join('·')]);
+      });
+    return cuts.sort((a, b) => b[0] - a[0]).reduce((s, [i, n, t]) => s.slice(0, i) + t + josa(t, s.slice(i + n)), str);
+  }
+  /** 숫자 바로 뒤의 조사를 읽는 소리에 맞춘다 (6을 · 9를) */
+  function josa(num, rest) {
+    if (!/\d$/.test(num)) return rest;
+    const b = /[013678]$/.test(num);
+    return rest.replace(/^(을|를|이|가)(?=\s)/, j => (j === '을' || j === '를' ? (b ? '을' : '를') : b ? '이' : '가'));
+  }
+  function hits(str, token) {
+    const out = [],
+      re = new RegExp('(?<![\\d.])' + token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/\d$/.test(token) ? '(?![.]?\\d|%|명|번째|배|단)' : ''), 'g');
+    for (let m; (m = re.exec(str)); ) out.push(m.index);
+    return out;
+  }
+  /** 덮어쓰기 값을 적용한다 (없으면 게임 파일의 값으로 되돌림). 모르는 경로·이상한 값은 무시하고, 실제로 적용한 것만 돌려준다 */
+  function applyBalance(patch) {
+    const on = {},
+      words = {};
+    for (const b of BALANCE)
+      if (b.def === undefined) delete b.o[b.k];
+      else b.o[b.k] = b.def;
+    for (const path in patch || {}) {
+      if (path.startsWith('x.')) {
+        const k = path.slice(2),
+          t = patch[path];
+        if (TEXTS[k] && typeof t === 'string' && t.trim()) on[path] = words[k] = t.replace(/[<>&]/g, '').slice(0, 400);
+        continue;
+      }
+      const b = BALANCE_AT.get(path),
+        v = b && balanceValue(b, patch[path]);
+      if (v !== undefined && b) on[path] = b.o[b.k] = v;
+    }
+    Object.assign(STATUS_CAP, CAP0); // 지속을 늘렸으면 그 효과의 상한도 함께 올린다
+    const cap = fx =>
+      fx.forEach(f => {
+        if (f[0] === 'status' && STATUS_CAP[f[2]]) STATUS_CAP[f[2]] = Math.max(STATUS_CAP[f[2]], f[3]);
+      });
+    for (const c of CHARS) for (const d of [c.basic, c.skill, c.skill2, c.ult]) if (d) cap(d.fx);
+    for (const sp of SPELLS) cap(sp.fx);
+    for (const k in TEXTS) TEXTS[k][0][TEXTS[k][1]] = words[k] || balanceText(k, TEXT0[k]);
+    for (const k in MIMIC_DEF) delete MIMIC_DEF[k];
+    return on;
+  }
+
   /* 화면 쪽에서 쓰는 것만 내보낸다 */
   const API = {
     RULES,
@@ -13114,7 +13613,6 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     SPELLS,
     CHAR,
     SPELL,
-    FROST_MAX,
     ultMaxOf,
     EL_NAME,
     WEAK,
@@ -13130,20 +13628,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     FIELDS,
     STAGE_FIELD,
     fogPick,
-    THIRST_MAX,
-    SOUL_MAX,
-    SALVO_MAX,
-    LUCK_MAX,
     playInfo,
     ghostOf,
-    BOMB_DMG,
-    BOMB_NEAR,
-    SHARE_RATE,
     ARM_MAX,
-    ARM_ATK,
-    ARM_SPD,
     oracleFull,
-    MANA_MAX,
     validLayout,
     layoutKey,
     newGame,
@@ -13187,6 +13675,13 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     aliveUnits,
     unitSpeed,
     effAtk,
+    BALANCE,
+    TEXTS,
+    TEXT0,
+    balanceValue,
+    balanceText,
+    applyBalance,
+    asPct,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.TLEngine = API;
@@ -13208,6 +13703,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 const E = window.TLEngine;
+const BAL = await Balance.ready;
+E.applyBalance(BAL.data);
+const RU = E.RULES,
+  pct = (v, n = 1) => E.asPct(v * n);
 const FONT = '"Noto Serif KR","Nanum Myeongjo","NanumMyeongjo","Batang","AppleMyungjo","Malgun Gothic",serif';
 const FONT_SANS = '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
 const SETTINGS = { low: false, mute: false, speed: 1, simple: false };
@@ -13297,6 +13796,8 @@ const SHORT_DESC = {
   'sp.fieldBlizzard': '상대 편 눈보라 · 행동 시 2 피해 + 서리 1', 'sp.fieldMoon': '상대 편 핏빛 달 · 받는 치명 확률 +30%', 'sp.clearSky': '내 편 필드 걷기', 'sp.fieldBreak': '상대 편 필드 걷기', 'sp.fieldSwap': '양쪽 필드 맞바꿈',
 };
 
+for (const k in SHORT_DESC) SHORT_DESC[k] = E.balanceText(k, SHORT_DESC[k]);
+
 /** 간단히 보기: 원문은 _full 에 보관하고, 켜져 있으면 짧은 설명으로 바꿔 끼운다 (모든 화면이 같은 text 를 읽으므로 한 번에 바뀜) */
 function descTargets() {
   const out = [];
@@ -13317,6 +13818,14 @@ function applyDescMode() {
     o[p] = SETTINGS.simple && SHORT_DESC[key] ? SHORT_DESC[key] : o[fk];
   }
   document.body.classList.toggle('simple', !!SETTINGS.simple);
+}
+/** 튜토리얼은 각본이 정해진 판이라 게임 파일의 수치로 한다 */
+let balOn = true;
+function useBalance(on) {
+  if (on === balOn) return;
+  balOn = on;
+  E.applyBalance(on ? BAL.data : {});
+  applyDescMode();
 }
 const FT = o => (o ? o._full || o.text || '' : '');
 applyDescMode();
@@ -34033,10 +34542,10 @@ class UnitView {
     return 214 + i * 45;
   }
   manaPipWorld(i) {
-    return this.hudWorld(this.manaPipX(Math.max(0, Math.min(E.MANA_MAX - 1, i))), HUD_ROW3);
+    return this.hudWorld(this.manaPipX(Math.max(0, Math.min(E.RULES.MANA_MAX - 1, i))), HUD_ROW3);
   }
   drawMana(c) {
-    const max = E.MANA_MAX,
+    const max = E.RULES.MANA_MAX,
       n = Math.min(max, this.v.st.mana || 0),
       y = HUD_ROW3,
       full = n >= max;
@@ -34103,10 +34612,10 @@ class UnitView {
     return 208 + i * 56;
   }
   luckPipWorld(i) {
-    return this.hudWorld(this.luckPipX(Math.max(0, Math.min(E.LUCK_MAX - 1, i))), HUD_ROW3);
+    return this.hudWorld(this.luckPipX(Math.max(0, Math.min(E.RULES.LUCK_MAX - 1, i))), HUD_ROW3);
   }
   drawLuck(c) {
-    const max = E.LUCK_MAX,
+    const max = E.RULES.LUCK_MAX,
       n = Math.min(max, this.v.st.luck || 0),
       y = HUD_ROW3,
       hot = n >= max - 1;
@@ -34232,10 +34741,10 @@ class UnitView {
     return 214 + i * 54;
   }
   soulPipWorld(i) {
-    return this.hudWorld(this.soulPipX(Math.max(0, Math.min(E.SOUL_MAX - 1, i))), HUD_ROW3);
+    return this.hudWorld(this.soulPipX(Math.max(0, Math.min(E.RULES.SOUL_MAX - 1, i))), HUD_ROW3);
   }
   drawSouls(c) {
-    const max = E.SOUL_MAX,
+    const max = E.RULES.SOUL_MAX,
       n = Math.min(max, this.v.st.soul || 0),
       y = HUD_ROW3,
       ready = n >= 3;
@@ -34309,10 +34818,10 @@ class UnitView {
     return 232 + i * 64;
   }
   salvoPipWorld(i) {
-    return this.hudWorld(this.salvoPipX(Math.max(0, Math.min(E.SALVO_MAX - 1, i))), HUD_ROW3);
+    return this.hudWorld(this.salvoPipX(Math.max(0, Math.min(E.RULES.SALVO_MAX - 1, i))), HUD_ROW3);
   }
   drawSalvo(c) {
-    const max = E.SALVO_MAX,
+    const max = E.RULES.SALVO_MAX,
       n = Math.min(max, this.v.st.salvo || 0),
       y = HUD_ROW3,
       full = n >= max;
@@ -34674,13 +35183,13 @@ class UnitView {
   }
   /** 흡혈귀 피의 갈증: 체력 바 아래 핏방울 7칸 */
   thirstPipX(i) {
-    return 280 + (i - (E.THIRST_MAX - 1) / 2) * 40;
+    return 280 + (i - (E.RULES.THIRST_MAX - 1) / 2) * 40;
   }
   thirstPipWorld(i) {
-    return this.hudWorld(this.thirstPipX(Math.max(0, Math.min(E.THIRST_MAX - 1, i))), HUD_ROW3);
+    return this.hudWorld(this.thirstPipX(Math.max(0, Math.min(E.RULES.THIRST_MAX - 1, i))), HUD_ROW3);
   }
   drawThirst(c) {
-    const max = E.THIRST_MAX,
+    const max = E.RULES.THIRST_MAX,
       n = Math.min(max, this.v.st.thirst || 0),
       y = HUD_ROW3,
       full = n >= max;
@@ -34867,7 +35376,7 @@ class UnitView {
       }
     }
     {
-      const mf = this.manaU && (st.mana || 0) >= E.MANA_MAX;
+      const mf = this.manaU && (st.mana || 0) >= E.RULES.MANA_MAX;
       if (mf && !this.manaFx && this.alive) this.manaFx = manaAura(this);
       else if (!mf && this.manaFx) {
         this.manaFx.stop();
@@ -37260,7 +37769,7 @@ function cardTipHTML0(cardId) {
     h += `<div class="tt-stats">체력 ${c.summon ? c.hp : Math.round(c.hp * (E.RULES.HP_MUL || 1))} · 공격 ${c.atk} · 방어율 ${Math.round(c.def * 100)}% · 속도 ${c.spd}</div>`;
     h += elLineHTML(c);
     const inkTag = d => (E.inkCost(d) ? `잉크 -${E.inkCost(d)}` : '잉크 쓰지 않음');
-    h += `<div class="tt-line"><b>기본기</b> ${c.basic.name}: ${c.basic.text} <em>잉크 +1</em></div><div class="tt-line"><b>전투 스킬</b> ${c.skill.name}: ${c.skill.text} <em>${inkTag(c.skill)}</em></div>${c.skill2 ? `<div class="tt-line"><b>장전 후 전투 스킬</b> ${c.skill2.name}: ${c.skill2.text} <em>${inkTag(c.skill2)}</em></div>` : ''}<div class="tt-line"><b>궁극기</b> ${c.ult.name}: ${c.ult.text}${c.ult.omen ? ' <em>게이지 쓰지 않음 · 잉크 +1</em>' : ''}</div>${c.ult2 ? `<div class="tt-line"><b>궁극기 (영혼 부족·부활할 수 없을 때)</b> ${c.ult2.name}: ${c.ult2.text}</div>` : ''}${c.reveal ? `<div class="tt-line" style="color:#ffe6a0"><b>점괘 3개 — 운명</b> 기본기 「${c.reveal.basic.name}」 ${c.reveal.basic.text.replace('점괘 3개를 모두 써서 ', '')} · 전투 스킬 「${c.reveal.skill.name}」 ${c.reveal.skill.text.replace('점괘 3개를 모두 써서 ', '')} · 궁극기 「${c.reveal.ult.name}」 ${c.reveal.ult.text.replace('점괘 3개를 모두 써서 ', '')}</div>` : ''}`;
+    h += `<div class="tt-line"><b>기본기</b> ${c.basic.name}: ${c.basic.text} <em>잉크 +${RU.INK_BASIC}</em></div><div class="tt-line"><b>전투 스킬</b> ${c.skill.name}: ${c.skill.text} <em>${inkTag(c.skill)}</em></div>${c.skill2 ? `<div class="tt-line"><b>장전 후 전투 스킬</b> ${c.skill2.name}: ${c.skill2.text} <em>${inkTag(c.skill2)}</em></div>` : ''}<div class="tt-line"><b>궁극기</b> ${c.ult.name}: ${c.ult.text}${c.ult.omen ? ' <em>게이지 쓰지 않음 · 잉크 +1</em>' : ''}</div>${c.ult2 ? `<div class="tt-line"><b>궁극기 (영혼 부족·부활할 수 없을 때)</b> ${c.ult2.name}: ${c.ult2.text}</div>` : ''}${c.reveal ? `<div class="tt-line" style="color:#ffe6a0"><b>점괘 3개 — 운명</b> 기본기 「${c.reveal.basic.name}」 ${c.reveal.basic.text.replace('점괘 3개를 모두 써서 ', '')} · 전투 스킬 「${c.reveal.skill.name}」 ${c.reveal.skill.text.replace('점괘 3개를 모두 써서 ', '')} · 궁극기 「${c.reveal.ult.name}」 ${c.reveal.ult.text.replace('점괘 3개를 모두 써서 ', '')}</div>` : ''}`;
     if (c.trait) h += `<div class="tt-line"><b>특성</b> ${c.traitName}: ${c.traitText}</div>`;
   } else {
     h += `<div class="tt-sub">마법 · ${ci.spell.cat} · <b style="color:${{ common: '#d8c8a8', rare: '#c8d8f0', epic: '#ffd86a', legend: '#e0a8ff' }[ci.rar]}">${RAR_NAME[ci.rar]}</b></div><div class="tt-line">${ci.text}</div>`;
@@ -37402,24 +37911,32 @@ function unitEffects(u) {
       '#cfe2ff',
     );
   if (u.deflect) add(good, '반탄 자세', K['반탄 자세'], '다음 차례까지', '', '#cfd8e8');
-  if (n('empower')) add(good, '강화' + stk('empower'), `공격력 +${3 * n('empower')}`, `${u.st.empower}행동`, srcs('empower'), '#ffb04a');
-  if (n('atkup')) add(good, '공격력 증가' + stk('atkup'), `공격력 +${30 * n('atkup')}%`, `${u.st.atkup}행동`, srcs('atkup'), '#ffb04a');
-  if (n('focus')) add(good, '집중' + stk('focus'), `치명타 확률 +${50 * n('focus')}%`, `${u.st.focus}행동`, srcs('focus'), '#ffd84a');
-  if (n('fervor')) add(good, '기세' + stk('fervor'), `치명타 피해 +${100 * n('fervor')}%`, `${u.st.fervor}행동`, srcs('fervor'), '#ffd84a');
-  if (n('warcry')) add(good, '함성' + stk('warcry'), `다음 공격 피해 +${4 * n('warcry')}`, '다음 공격', srcs('warcry'), '#ff9a4a');
+  if (n('empower')) add(good, '강화' + stk('empower'), `공격력 +${RU.EMPOWER * n('empower')}`, `${u.st.empower}행동`, srcs('empower'), '#ffb04a');
+  if (n('atkup')) add(good, '공격력 증가' + stk('atkup'), `공격력 +${pct(RU.ATKUP, n('atkup'))}`, `${u.st.atkup}행동`, srcs('atkup'), '#ffb04a');
+  if (n('focus')) add(good, '집중' + stk('focus'), `치명타 확률 +${pct(RU.FOCUS_RATE, n('focus'))}`, `${u.st.focus}행동`, srcs('focus'), '#ffd84a');
+  if (n('fervor'))
+    add(good, '기세' + stk('fervor'), `치명타 피해 +${pct(RU.FERVOR_DMG, n('fervor'))}`, `${u.st.fervor}행동`, srcs('fervor'), '#ffd84a');
+  if (n('warcry')) add(good, '함성' + stk('warcry'), `다음 공격 피해 +${RU.WARCRY * n('warcry')}`, '다음 공격', srcs('warcry'), '#ff9a4a');
   if (n('pierce'))
-    add(good, '방어 무시' + stk('pierce'), `적 방어율을 ${Math.min(100, 60 * n('pierce'))}% 무시`, `${u.st.pierce}행동`, srcs('pierce'), '#ff8a6a');
+    add(
+      good,
+      '방어 무시' + stk('pierce'),
+      `적 방어율을 ${pct(Math.min(1, RU.PIERCE * n('pierce')))} 무시`,
+      `${u.st.pierce}행동`,
+      srcs('pierce'),
+      '#ff8a6a',
+    );
   if (n('brkup'))
     add(
       good,
       '연꽃 결계' + stk('brkup'),
-      `속성 약점 격파 +${50 * n('brkup')}%, 약점 격파 피해 +${50 * n('brkup')}%`,
+      `속성 약점 격파 +${pct(RU.BRKUP, n('brkup'))}, 약점 격파 피해 +${pct(RU.BRKUP, n('brkup'))}`,
       `${u.st.brkup}행동`,
       srcs('brkup'),
       '#8aff9a',
     );
   if (u.st.double) add(good, '이중 타격', '다음 전투 스킬 공격이 2번 나감', `${u.st.double}회`, '', '#ffd070');
-  if (u.st.haste) add(good, '신속', '속도 +30', `${u.st.haste}행동`, '', '#9ad8ff');
+  if (u.st.haste) add(good, '신속', `속도 +${RU.HASTE}`, `${u.st.haste}행동`, '', '#9ad8ff');
   if (u.st.imbue) add(good, '속성 부여', '어떤 적을 쳐도 약점으로 맞아 실드가 깎임', `다음 공격 ${u.st.imbue}번`, '', EL_HEX[c.el]);
   if (u.st.mirror) add(good, '반사의 거울', K['반사'], '다음 공격 1번', '', '#bfe8ff');
   if (u.st.aim) add(good, '정조준', K['정조준'], '다음 공격', '', '#ff9a7a');
@@ -37429,7 +37946,7 @@ function unitEffects(u) {
     add(
       good,
       `군공 ${u.st.merit}/${E.RULES.MERIT_MAX}`,
-      u.st.merit >= E.RULES.MERIT_MAX ? '가득 참 — 곧바로 한 번 더 행동' : '3칸이 차면 곧바로 한 번 더 행동',
+      u.st.merit >= E.RULES.MERIT_MAX ? '가득 참 — 곧바로 한 번 더 행동' : `${RU.MERIT_MAX}칸이 차면 곧바로 한 번 더 행동`,
       '',
       who(u.st.meritSrc),
       '#ffd24a',
@@ -37446,30 +37963,38 @@ function unitEffects(u) {
   if (u.st.share) add(good, '고통 분담', K['고통 분담'], `${u.st.share}행동`, '', '#7af0e8');
   if (u.st.vow) add(good, '맞받아치기', K['맞받아치기'], `${u.st.vow}행동`, '', '#ff9a6a');
   if (u.stealth && E.isHidden(s, u)) add(good, '투명', K['투명'], '', '', '#c8b8ff');
-  if (u.st.flip) add(good, '공중제비', '다음 공격 피해 +40%', '다음 공격', '', '#7ae8ff');
+  if (u.st.flip) add(good, '공중제비', `다음 공격 피해 +${pct(RU.FLIP_MUL - 1)}`, '다음 공격', '', '#7ae8ff');
   if ((s.sides[u.side].engrave || []).includes(u.uid))
     add(good, '주문 각인', `다음 피해 마법 피해 +${Math.round(E.effAtk(u))}`, '다음 피해 마법', '', '#a8ecff');
   if (u.st.loaded) add(good, '장전됨', `다음 전투 스킬이 「${c.skill2.name}」 — ${c.skill2.text}`, '다음 차례', '', '#ffd86a');
   // ---- 해로운 효과
   if (u.st.broken) add(bad, '다운', K['다운'], '다음 차례까지', '', '#ff8a6a');
   if (u.st.press) add(bad, '짓눌림', '다음 차례가 와도 일어나지 못하고 쉼', '다음 차례', '', '#d8b060');
-  if (u.st.bomb) add(bad, '시한폭탄', `차례가 끝나면 터짐 — 이 인물 ${E.BOMB_DMG}, 옆 인물 ${E.BOMB_NEAR} 피해`, '다음 차례 끝', '', '#ff8a3a');
+  if (u.st.bomb)
+    add(bad, '시한폭탄', `차례가 끝나면 터짐 — 이 인물 ${E.RULES.BOMB_DMG}, 옆 인물 ${E.RULES.BOMB_NEAR} 피해`, '다음 차례 끝', '', '#ff8a3a');
   if (u.st.frozen) add(bad, '빙결', K['빙결'], '다음 차례', '', '#a8ecff');
-  else if (u.st.frost) add(bad, `서리 ${u.st.frost}/${E.FROST_MAX}`, K['서리'], '', '', '#a8ecff');
-  if (u.st.burn) add(bad, `화상 ${u.st.burn}`, '차례를 시작할 때마다 4 피해', '', '', '#ff7a3a');
+  else if (u.st.frost) add(bad, `서리 ${u.st.frost}/${E.RULES.FROST_MAX}`, K['서리'], '', '', '#a8ecff');
+  if (u.st.burn) add(bad, `화상 ${u.st.burn}`, `차례를 시작할 때마다 ${RU.BURN_DMG} 피해`, '', '', '#ff7a3a');
   if (u.st.poison) add(bad, `독 ${u.st.poison}`, K['독'], '', '', '#9ae86a');
-  if (u.st.bounty) add(bad, '현상금', '받는 모든 피해 2배', `${u.st.bounty}행동`, '', '#ff6a5a');
-  if (u.st.expose) add(bad, '약점 노출', '받는 피해 ×1.5', `${u.st.expose}회`, '', '#ff6a5a');
-  if (u.st.mark) add(bad, '표식', '받는 피해 +25%', `${u.st.mark}회`, '', '#ffd23a');
-  if (u.st.corrode) add(bad, '부식', '받는 피해 +30%', `${u.st.corrode}행동`, '', '#b8e86a');
-  if (u.st.weaken) add(bad, '약화', '공격력 -3', `${u.st.weaken}행동`, '', '#c08aff');
+  if (u.st.bounty) add(bad, '현상금', K['현상금'], `${u.st.bounty}행동`, '', '#ff6a5a');
+  if (u.st.expose) add(bad, '약점 노출', `받는 피해 ×${1 + RU.EXPOSE_UP}`, `${u.st.expose}회`, '', '#ff6a5a');
+  if (u.st.mark) add(bad, '표식', `받는 피해 +${pct(RU.MARK_UP)}`, `${u.st.mark}회`, '', '#ffd23a');
+  if (u.st.corrode) add(bad, '부식', `받는 피해 +${pct(RU.CORRODE_UP)}`, `${u.st.corrode}행동`, '', '#b8e86a');
+  if (u.st.weaken) add(bad, '약화', `공격력 -${RU.WEAKEN}`, `${u.st.weaken}행동`, '', '#c08aff');
   if (u.st.silence) add(bad, '침묵', '다음 행동 때 기본기만 쓸 수 있음', '다음 행동', '', '#d08aff');
   if (u.st.xweak && u.xwEl)
     add(bad, `약점 각인 · ${E.EL_NAME[u.xwEl]}`, `${E.EL_NAME[u.xwEl]} 속성 공격에도 실드가 깎임`, `${u.st.xweak}행동`, '', EL_HEX[u.xwEl]);
   if (u.st.flower) add(bad, `꽃 표식 ${u.st.flower}개`, K['꽃 표식'], '', '', '#ff7aa8');
   if (u.st.grudge) add(bad, '앙갚음', K['앙갚음'], '', '', '#ff9a6a');
   if (u.st.link && u.linkTo != null)
-    add(bad, '운명의 실', `${who(u.linkTo)}와(과) 묶임 — 한쪽이 받은 피해의 50%를 다른 쪽도 받음`, `${u.st.link}행동`, '', '#c88aff');
+    add(
+      bad,
+      '운명의 실',
+      `${who(u.linkTo)}와(과) 묶임 — 한쪽이 받은 피해의 ${pct(RU.LINK_SHARE)}를 다른 쪽도 받음`,
+      `${u.st.link}행동`,
+      '',
+      '#c88aff',
+    );
   if (u.st.puppet)
     add(bad, '꼭두각시', `다음 차례에 ${u.puppetT != null ? who(u.puppetT) : '자기 편 인물'}을(를) 공격함`, '다음 차례', '', '#e08aff');
   // ---- 특성·게이지
@@ -37482,14 +38007,14 @@ function unitEffects(u) {
       '',
       '#8ad0ff',
     );
-  if (c.trait === 'thirst') add(info, `피의 갈증 ${u.st.thirst}/${E.THIRST_MAX}`, K['피의 갈증'], '', '', '#ff5a6a');
+  if (c.trait === 'thirst') add(info, `피의 갈증 ${u.st.thirst}/${E.RULES.THIRST_MAX}`, K['피의 갈증'], '', '', '#ff5a6a');
   if (c.trait === 'reaper') add(info, `재행동 게이지 ${u.st.chain}/${u.st.chainMax}`, K['재행동'], '', '', '#8ad0ff');
   if (c.trait === 'petal') add(info, `꽃잎 ${u.ult}/${E.ultMaxOf(u)}`, K['꽃잎'], '', '', '#ff7aa8');
   if (c.trait === 'mana')
     add(
       info,
-      `마력 ${u.st.mana}/${E.MANA_MAX}`,
-      `기본기 피해 +${u.st.mana * 15}% · 궁극기로 ${u.st.mana}번 나눠 침 · ` + K['마력'],
+      `마력 ${u.st.mana}/${E.RULES.MANA_MAX}`,
+      `기본기 피해 +${pct(c.basic.manaScale, u.st.mana)} · 궁극기로 ${u.st.mana}번 나눠 침 · ` + K['마력'],
       '',
       '',
       '#9ad8ff',
@@ -37497,8 +38022,9 @@ function unitEffects(u) {
   if (c.trait === 'soul')
     add(
       info,
-      `영혼 ${u.st.soul}/${E.SOUL_MAX}`,
-      `영혼 창 피해 +${u.st.soul * 25}% · ${u.st.soul >= 3 ? '궁극기로 쓰러진 아군을 되살릴 수 있음' : '영혼 3개면 궁극기로 부활'} · ` + K['영혼'],
+      `영혼 ${u.st.soul}/${E.RULES.SOUL_MAX}`,
+      `영혼 창 피해 +${pct(c.skill.soulAdd, u.st.soul)} · ${u.st.soul >= 3 ? '궁극기로 쓰러진 아군을 되살릴 수 있음' : '영혼 3개면 궁극기로 부활'} · ` +
+        K['영혼'],
       '',
       '',
       '#c89aff',
@@ -37521,15 +38047,22 @@ function unitEffects(u) {
     add(
       info,
       `수라의 팔 ${a + 2}개`,
-      (a ? '얻은 힘: ' + ['공격력 +30%', '준 피해의 25% 회복', '속도 +25', '여섯 팔 완성'].slice(0, a).join(' · ') + ' — ' : '') + K['수라의 팔'],
+      (a ? '얻은 힘: ' + [...ARM_GIFT.slice(1, 4), '여섯 팔 완성'].slice(0, a).join(' · ') + ' — ' : '') + K['수라의 팔'],
       '',
       '',
       '#ff8a5a',
     );
   }
-  if (c.trait === 'salvo') add(info, `포탄 ${u.st.salvo}/${E.SALVO_MAX}`, K['포탄'], '', '', '#ffb36a');
+  if (c.trait === 'salvo') add(info, `포탄 ${u.st.salvo}/${E.RULES.SALVO_MAX}`, K['포탄'], '', '', '#ffb36a');
   if (c.trait === 'luck')
-    add(info, `행운 카드 ${u.st.luck}/${E.LUCK_MAX}`, `운명의 패 피해 +${u.st.luck * 10}% · ` + K['행운 카드'], '', '', '#ffd86a');
+    add(
+      info,
+      `행운 카드 ${u.st.luck}/${E.RULES.LUCK_MAX}`,
+      `운명의 패 피해 +${pct(c.skill.fx[0][3], u.st.luck)} · ` + K['행운 카드'],
+      '',
+      '',
+      '#ffd86a',
+    );
   if (c.trait === 'oracle') {
     add(info, `점괘 ${u.ult}/${E.ultMaxOf(u)}`, K['점괘'], '', '', '#ffd86a');
     if (u.st.omen)
@@ -37576,7 +38109,7 @@ function renderUnitStatus() {
         : `궁극기 ${u.ult}/${E.ultMaxOf(u)}`;
   box.innerHTML = `<div class="us-top"><img src="${portraitURL(u.cid, sideCol)}" alt=""><div class="us-id"><b style="color:${SIDE_COL[u.side]}">${c.name}<small class="job">${c.job || ''}</small></b><small>${u.side === viewSide() ? (isVs() ? '내 인물' : '푸른 작가') : isVs() ? '상대 인물' : '붉은 작가'}${c.rar === 'epic' ? ' · 영웅' : c.rar ? ' · 희귀' : ''}</small>
       <div class="us-hp"><i style="width:${hpPct}%"></i><i class="sh" style="width:${shPct}%"></i><span>${u.hp}/${u.maxhp}${u.shield || u.ward ? ` +${(u.shield || 0) + (u.ward || 0)}` : ''}</span></div></div><button class="us-x" id="ustat-x">✕</button></div>
-    <div class="us-stats">공격 <b>${E.effAtk(u)}</b>${E.effAtk(u) !== u.atk ? `<s>${u.atk}</s>` : ''} · 방어율 <b>${Math.round(u.def * 100)}%</b>${u.guard ? '(+20%)' : ''} · 속도 <b>${E.unitSpeed(u)}</b>${E.unitSpeed(u) !== u.spd ? `<s>${u.spd}</s>` : ''} · ${ultTxt}</div>
+    <div class="us-stats">공격 <b>${E.effAtk(u)}</b>${E.effAtk(u) !== u.atk ? `<s>${u.atk}</s>` : ''} · 방어율 <b>${Math.round(u.def * 100)}%</b>${u.guard ? '(+' + pct(RU.GUARD_DEF) + ')' : ''} · 속도 <b>${E.unitSpeed(u)}</b>${E.unitSpeed(u) !== u.spd ? `<s>${u.spd}</s>` : ''} · ${ultTxt}</div>
     ${fx.good.length ? sec('이로운 효과', fx.good, 'good', '') : ''}${fx.bad.length ? sec('해로운 효과', fx.bad, 'bad', '') : ''}${fx.good.length + fx.bad.length ? '' : '<div class="us-none" style="margin-top:8px">걸린 효과 없음</div>'}${fx.info.length ? sec('특성·게이지', fx.info, 'info', '') : ''}`;
   $('#ustat-x').onclick = () => {
     Sfx.click();
@@ -37630,10 +38163,10 @@ function unitTipHTML0(uid) {
   if (!u) return '';
   if (fogHidden(u.side)) return `<div class="tt-title" style="color:#c8d0e8">안개 속 인물</div><div class="tt-line">정체와 체력을 알 수 없음</div>`;
   const c = E.CHAR[u.cid];
-  let h = `<div class="tt-title" style="color:${SIDE_COL[u.side]}">${c.name}<small class="job">${c.job || ''}</small></div><div class="tt-stats">체력 ${u.hp}/${u.maxhp} · 공격 ${E.effAtk(u)} · 방어율 ${Math.round(u.def * 100)}%${u.guard ? '(+20%)' : ''} · 속도 ${E.unitSpeed(u)} · ${c.trait === 'petal' ? `꽃잎 ${u.ult}/${E.ultMaxOf(u)}` : c.trait === 'oracle' ? `점괘 ${u.ult}/${E.ultMaxOf(u)}` : `궁극기 ${u.ult}/${E.ultMaxOf(u)}`}</div>`;
+  let h = `<div class="tt-title" style="color:${SIDE_COL[u.side]}">${c.name}<small class="job">${c.job || ''}</small></div><div class="tt-stats">체력 ${u.hp}/${u.maxhp} · 공격 ${E.effAtk(u)} · 방어율 ${Math.round(u.def * 100)}%${u.guard ? '(+' + pct(RU.GUARD_DEF) + ')' : ''} · 속도 ${E.unitSpeed(u)} · ${c.trait === 'petal' ? `꽃잎 ${u.ult}/${E.ultMaxOf(u)}` : c.trait === 'oracle' ? `점괘 ${u.ult}/${E.ultMaxOf(u)}` : `궁극기 ${u.ult}/${E.ultMaxOf(u)}`}</div>`;
   h += elLineHTML(c, u.tough, u.st.broken > 0);
   const st = [];
-  if (u.st.broken) st.push(`<b style="color:#ff8a6a">다운</b>: 받는 피해 +20%`);
+  if (u.st.broken) st.push(`<b style="color:#ff8a6a">다운</b>: 받는 피해 ×${RU.BREAK_VULN}`);
   if (u.st.vigN && c.vig && !u.st.broken)
     st.push(
       `<b style="color:#cfe2ff">경계 ${u.st.vigN}번</b>: 다음에 받는 피해 -${Math.round(c.vig * Math.min(E.RULES.VIG_MAX, u.st.vigN) * 100)}% (제 차례가 오면 0)`,
@@ -37651,10 +38184,12 @@ function unitTipHTML0(uid) {
   if (u.guard) st.push(`방패: 뒤 아군 대신 맞음`);
   const stk = key => (u.st[key + '_n'] > 1 ? ` <b style="color:#ffd070">${u.st[key + '_n']}중첩</b>` : '');
   if (u.st.brkup_n)
-    st.push(`연꽃 결계${stk('brkup')} ${u.st.brkup}행동: 속성 약점 격파 +${50 * u.st.brkup_n}%, 약점 격파 피해 +${50 * u.st.brkup_n}%`);
+    st.push(
+      `연꽃 결계${stk('brkup')} ${u.st.brkup}행동: 속성 약점 격파 +${pct(RU.BRKUP, u.st.brkup_n)}, 약점 격파 피해 +${pct(RU.BRKUP, u.st.brkup_n)}`,
+    );
   if (u.st.flower) st.push(`<b style="color:#ff7aa8">꽃 표식 ${u.st.flower}개</b>`);
   if (u.st.encore) st.push(`<b style="color:#8ad0ff">되감기</b>: 한 번 더 행동`);
-  if (u.st.atkup_n) st.push(`공격력 증가${stk('atkup')} ${u.st.atkup}행동: 공격력 +${30 * u.st.atkup_n}%`);
+  if (u.st.atkup_n) st.push(`공격력 증가${stk('atkup')} ${u.st.atkup}행동: 공격력 +${pct(RU.ATKUP, u.st.atkup_n)}`);
   if (u.st.meritSrc)
     st.push(
       `<b style="color:#ffd24a">군공 ${u.st.merit}/${E.RULES.MERIT_MAX}</b>${u.st.merit >= E.RULES.MERIT_MAX ? ' — <b style="color:#fff0a0">곧바로 한 번 더 행동!</b>' : ''} <span style="opacity:.7">(${G.state.units[u.st.meritSrc] ? E.CHAR[G.state.units[u.st.meritSrc].cid].name : '?'})</span>`,
@@ -37663,38 +38198,38 @@ function unitTipHTML0(uid) {
     st.push(
       `<b style="color:#9ad8ff">별의 가호</b> ${u.st.astroArm ? '다음 제 차례에 사라짐' : ''} · 별 <b style="color:#cfeeff">${u.st.astroN}/${E.RULES.ASTRO_MAX}</b> (치명타 확률 +${Math.round(E.RULES.ASTRO_RATE * 100 * u.st.astroN)}%, 치명타 피해 +${Math.round(E.RULES.ASTRO_DMG * 100 * u.st.astroN)}%)`,
     );
-  if (u.st.pierce_n) st.push(`방어 무시${stk('pierce')} ${u.st.pierce}행동: 적 방어율을 ${Math.min(100, 60 * u.st.pierce_n)}% 무시`);
+  if (u.st.pierce_n) st.push(`방어 무시${stk('pierce')} ${u.st.pierce}행동: 적 방어율을 ${pct(Math.min(1, RU.PIERCE * u.st.pierce_n))} 무시`);
   if (u.st.double) st.push(`이중 타격 ×${u.st.double}`);
-  if (u.st.warcry_n) st.push(`함성${stk('warcry')}: 다음 공격 +${4 * u.st.warcry_n}`);
-  if (u.st.mark) st.push(`표식 ${u.st.mark}회: 받는 피해 +25%`);
-  if (u.st.expose) st.push(`약점 ${u.st.expose}회: 받는 피해 ×1.5`);
-  if (u.st.burn) st.push(`화상 ${u.st.burn}: 차례 시작마다 4 피해`);
-  if (u.st.focus_n) st.push(`집중${stk('focus')} ${u.st.focus}행동: 치명타 확률 +${50 * u.st.focus_n}%`);
-  if (u.st.fervor_n) st.push(`기세${stk('fervor')} ${u.st.fervor}행동: 치명타 피해 +${100 * u.st.fervor_n}%`);
-  if (u.st.empower_n) st.push(`강화${stk('empower')} ${u.st.empower}행동: 공격 +${3 * u.st.empower_n}`);
-  if (u.st.corrode) st.push(`부식 ${u.st.corrode}행동: 받는 피해 +30%`);
+  if (u.st.warcry_n) st.push(`함성${stk('warcry')}: 다음 공격 +${RU.WARCRY * u.st.warcry_n}`);
+  if (u.st.mark) st.push(`표식 ${u.st.mark}회: 받는 피해 +${pct(RU.MARK_UP)}`);
+  if (u.st.expose) st.push(`약점 ${u.st.expose}회: 받는 피해 ×${1 + RU.EXPOSE_UP}`);
+  if (u.st.burn) st.push(`화상 ${u.st.burn}: 차례 시작마다 ${RU.BURN_DMG} 피해`);
+  if (u.st.focus_n) st.push(`집중${stk('focus')} ${u.st.focus}행동: 치명타 확률 +${pct(RU.FOCUS_RATE, u.st.focus_n)}`);
+  if (u.st.fervor_n) st.push(`기세${stk('fervor')} ${u.st.fervor}행동: 치명타 피해 +${pct(RU.FERVOR_DMG, u.st.fervor_n)}`);
+  if (u.st.empower_n) st.push(`강화${stk('empower')} ${u.st.empower}행동: 공격 +${RU.EMPOWER * u.st.empower_n}`);
+  if (u.st.corrode) st.push(`부식 ${u.st.corrode}행동: 받는 피해 +${pct(RU.CORRODE_UP)}`);
   if (u.deflect) st.push(`반탄 자세: 아군 대신 원거리 공격을 맞음`);
   if (u.st.silence) st.push('침묵: 다음 행동 기본기만');
-  if (u.st.weaken) st.push(`약화 ${u.st.weaken}행동: 공격 -3`);
-  if (u.st.haste) st.push(`신속 ${u.st.haste}행동: 속도 +30`);
+  if (u.st.weaken) st.push(`약화 ${u.st.weaken}행동: 공격 -${RU.WEAKEN}`);
+  if (u.st.haste) st.push(`신속 ${u.st.haste}행동: 속도 +${RU.HASTE}`);
   if (G.state.pulled[uid]) st.push('이번 작가 차례에 이미 당겨짐');
   if (u.stealth) st.push(E.isHidden(G.state, u) ? `투명` : '투명 — 혼자 남아 통하지 않음');
   if (u.st.poison) st.push(`독 ${u.st.poison}: 차례마다 피해`);
   if (c.summon && c.auto) st.push(`소환물`);
   if (u.st.imbue) st.push(`속성 부여: 다음 공격 ${u.st.imbue}번은 어떤 적에게나 약점`);
   if (u.st.press) st.push(`짓눌림: 다음 차례에도 일어나지 못함`);
-  if (u.st.bomb) st.push(`시한폭탄: 차례가 끝나면 ${E.BOMB_DMG} 피해 (옆 ${E.BOMB_NEAR})`);
+  if (u.st.bomb) st.push(`시한폭탄: 차례가 끝나면 ${E.RULES.BOMB_DMG} 피해 (옆 ${E.RULES.BOMB_NEAR})`);
   if (u.st.mirror) st.push(`반사의 거울: 다음 공격을 되돌림`);
   if (u.st.aim) st.push(`정조준: 다음 공격 확정 치명타`);
   if (u.st.taunt) st.push(`도발: 적이 이 인물만 공격`);
   if (u.st.frozen) st.push(`빙결: 다음 차례 쉼`);
-  else if (u.st.frost) st.push(`서리 ${u.st.frost}/${E.FROST_MAX}`);
+  else if (u.st.frost) st.push(`서리 ${u.st.frost}/${E.RULES.FROST_MAX}`);
   if (u.st.loaded) st.push(`장전됨: 다음 차례 전투 스킬이 「${c.skill2.name}」 — ${c.skill2.text}`);
-  if (u.st.vow) st.push(`맞받아치기 ${u.st.vow}행동: 받는 피해 -30%, 원거리도 반격`);
+  if (u.st.vow) st.push(`맞받아치기 ${u.st.vow}행동: 받는 피해 -${pct(RU.VOW_CUT)}, 원거리도 반격`);
   if (u.st.grudge) st.push(`앙갚음: 결투가의 스킬에 크게 맞음`);
-  if (u.st.bounty) st.push(`<b style="color:#ff8a6a">현상금 ${u.st.bounty}행동</b>: 받는 모든 피해 2배`);
+  if (u.st.bounty) st.push(`<b style="color:#ff8a6a">현상금 ${u.st.bounty}행동</b>: 받는 모든 피해 ${1 + RU.BOUNTY_UP}배`);
   if (u.ward) st.push(`<b style="color:#ffd86a">축복 방어막 ${u.ward}</b> (${u.st.wardT}행동 남음)`);
-  if (c.trait === 'thirst') st.push(`피의 갈증 <b style="color:#ff5a6a">${u.st.thirst}/${E.THIRST_MAX}</b>`);
+  if (c.trait === 'thirst') st.push(`피의 갈증 <b style="color:#ff5a6a">${u.st.thirst}/${E.RULES.THIRST_MAX}</b>`);
   if (c.trait === 'reaper') st.push(`재행동 게이지 <b style="color:#8ad0ff">${u.st.chain}/${u.st.chainMax}</b>`);
   if (st.length) h += st.map(x => `<div class="tt-kw">${x}</div>`).join('');
   const sk = E.skillDef(u, 'skill');
@@ -38921,7 +39456,7 @@ function showActionPanel() {
   (c.trait === 'oracle'
     ? oracleRows(u)
     : [
-        ['basic', c.basics ? `기본기 · 강화 ${u.st.surge}단` : '기본기', '잉크 +1'],
+        ['basic', c.basics ? `기본기 · 강화 ${u.st.surge}단` : '기본기', `잉크 +${RU.INK_BASIC}`],
         ['skill', sk.mimic ? `따라 하기 · ${E.CHAR[sk.mimic].name}` : sk !== c.skill ? '전투 스킬 · 장전됨' : '전투 스킬', skCost],
         ['ult', '궁극기', `${c.trait === 'petal' ? '꽃잎' : '게이지'} ${u.ult}/${E.ultMaxOf(u)}${c.ult.keep ? ' · 차례 유지' : ''}`],
       ]
@@ -39771,6 +40306,7 @@ function showVersus(first) {
 /* ---------- 게임 시작 ---------- */
 async function startGame(mode, opts) {
   opts = opts || {};
+  useBalance(opts.tut == null);
   G.token++;
   const tok = G.token,
     veil = !opts.quick && opts.tut == null;
@@ -40118,7 +40654,9 @@ function renderDeckInfo() {
       head +
       `<div class="dpad"><div class="chips"><span>${c.row === 'front' ? '앞줄' : '뒷줄'}</span><span>${c.reach === 'melee' ? '근거리' : '원거리'}</span>${c.el ? `<span>속성 ${elText(c.el)}</span><span>약점 ${E.WEAK[c.el].map(elText).join(' ')}</span>` : ''}</div>
       <div class="dst"><div><b>${Math.round(c.hp * (E.RULES.HP_MUL || 1))}</b>체력</div><div><b>${c.atk}</b>공격</div><div><b>${c.spd}</b>속도</div><div><b>${Math.round(c.def * 100)}%</b>방어율</div><div><b>${c.tough || 0}</b>실드</div><div><b>${Math.round((c.vig || 0) * 100)}%</b>경계</div></div>
-      ${modeHTML('기술')}${c.trait ? sk('특성', { name: c.traitName, text: c.traitText }) : ''}${sk('기본기', c.basic, '잉크 +1')}${(c.basics || [])
+      ${modeHTML('기술')}${c.trait ? sk('특성', { name: c.traitName, text: c.traitText }) : ''}${sk('기본기', c.basic, `잉크 +${RU.INK_BASIC}`)}${(
+        c.basics || []
+      )
         .slice(1)
         .map((d, i) => sk(`강화 ${i + 1}단`, d, '', true))
         .join(
@@ -40621,11 +41159,11 @@ let advSel = -1;
 /* 모험의 필드는 양쪽에 똑같이 걸린다 */
 const FIELD_BOTH = {
   fog: '서로 상대 인물의 정체와 체력을 볼 수 없다',
-  storm: '인물이 행동할 때마다 25% 확률로 10 피해',
-  blaze: '인물마다 자기 차례에 3 피해',
-  forest: '작가 차례마다 그 편 인물 모두 체력 4 회복',
-  blizzard: '인물이 행동할 때마다 2 피해와 서리 1 (5개면 빙결)',
-  moon: '모든 공격의 치명타 확률 +30%, 치명타 피해 +40%',
+  storm: `인물이 행동할 때마다 ${pct(RU.FIELD.STORM_P)} 확률로 ${RU.FIELD.STORM_DMG} 피해`,
+  blaze: `인물마다 자기 차례에 ${RU.FIELD.BLAZE_DMG} 피해`,
+  forest: `작가 차례마다 그 편 인물 모두 체력 ${RU.FIELD.FOREST_HEAL} 회복`,
+  blizzard: `인물이 행동할 때마다 ${RU.FIELD.CHILL_DMG} 피해와 서리 1 (${RU.FROST_MAX}개면 빙결)`,
+  moon: `모든 공격의 치명타 확률 +${pct(RU.FIELD.MOON_CRIT)}, 치명타 피해 +${pct(RU.FIELD.MOON_CDMG)}`,
 };
 /** 가린 자리 표시 */
 const UNK = '<div class="unk">?</div>';
@@ -41141,7 +41679,7 @@ async function onTurn(ev) {
     const me = ev.side === viewSide();
     banner(`<small>${isVs() ? (me ? '나의' : '상대') : me ? '푸른' : '붉은'}</small> 작가의 차례`, me ? 'blue' : 'red', 1000);
     Sfx.turn();
-    log(`<span style="color:${SIDE_COL[ev.side]}">작가</span> 차례: 1장 뽑기, 잉크 +1`);
+    log(`<span style="color:${SIDE_COL[ev.side]}">작가</span> 차례: 1장 뽑기, 잉크 +${RU.INK_TURN}`);
     await wait(320);
   } else {
     const v = units[ev.uid];
@@ -41428,34 +41966,34 @@ function statusShort(k) {
       bomb: '차례가 끝나면 터짐',
       share: '다른 아군이 받는 피해를 나눠 받음',
       vigil: '다음에 받는 피해 감소',
-      flip: '다음 공격 +40%',
-      link: '받은 피해 50%를 짝도 받음',
+      flip: `다음 공격 +${pct(RU.FLIP_MUL - 1)}`,
+      link: `받은 피해 ${pct(RU.LINK_SHARE)}를 짝도 받음`,
       puppet: '다음 차례에 자기 편 공격',
       haste2: '',
       flower: '검성 궁극기에 더 크게 베임',
       encore: '다음 행동 뒤 한 번 더',
-      atkup: '공격력 +30%',
-      merit: '6칸이면 기본기 2번',
+      atkup: `공격력 +${pct(RU.ATKUP)}`,
+      merit: `${RU.MERIT_MAX}칸이면 한 번 더 행동`,
       astro: '행동마다 치명타 강화',
-      brkup: '격파 +50%',
-      pierce: '60%',
+      brkup: `격파 +${pct(RU.BRKUP)}`,
+      pierce: pct(RU.PIERCE),
       xweak: '약점이 하나 더 생김',
-      broken: '순서가 밀림 · 받는 피해 1.2배',
+      broken: `순서가 밀림 · 받는 피해 ${RU.BREAK_VULN}배`,
       surge: '기본기 강화 중',
-      mark: '받는 피해 +25%',
-      expose: '받는 피해 ×1.5',
+      mark: `받는 피해 +${pct(RU.MARK_UP)}`,
+      expose: `받는 피해 ×${1 + RU.EXPOSE_UP}`,
       silence: '다음엔 기본기만',
-      weaken: '공격력 -3',
-      haste: '속도 +30',
+      weaken: `공격력 -${RU.WEAKEN}`,
+      haste: `속도 +${RU.HASTE}`,
       double: '다음 공격 2번',
-      warcry: '다음 공격 +4',
-      empower: '공격력 +3',
-      corrode: '받는 피해 +30%',
-      focus: '치명타 확률 +50%',
-      fervor: '치명타 피해 +100%',
-      burn: '차례마다 3 피해',
+      warcry: `다음 공격 +${RU.WARCRY}`,
+      empower: `공격력 +${RU.EMPOWER}`,
+      corrode: `받는 피해 +${pct(RU.CORRODE_UP)}`,
+      focus: `치명타 확률 +${pct(RU.FOCUS_RATE)}`,
+      fervor: `치명타 피해 +${pct(RU.FERVOR_DMG)}`,
+      burn: `차례마다 ${RU.BURN_DMG} 피해`,
       poison: '차례마다 피해',
-      frost: '5개면 얼어붙음',
+      frost: `${RU.FROST_MAX}개면 얼어붙음`,
       frozen: '다음 차례 쉼',
       bounty: '받는 모든 피해 2배 (3번 행동하는 동안)',
       mirror: '다음 공격 1번을 되돌림',
@@ -41554,8 +42092,8 @@ async function applyGeneric(ev, o) {
       pulseInk(ev.side);
       if (ev.delta > 0) {
         Sfx.ink();
-        popLabel(deckPos[ev.side].clone().setY(1.2), '홀로 남은 인물 — 잉크 +1', 'buff');
-        log(`<span style="color:${SIDE_COL[ev.side]}">작가</span> 홀로 남은 인물: 잉크 <b class="pos">+1</b>`);
+        popLabel(deckPos[ev.side].clone().setY(1.2), `홀로 남은 인물 — 잉크 +${ev.delta}`, 'buff');
+        log(`<span style="color:${SIDE_COL[ev.side]}">작가</span> 홀로 남은 인물: 잉크 <b class="pos">+${ev.delta}</b>`);
       }
       break;
     }
@@ -41611,7 +42149,7 @@ async function applyGeneric(ev, o) {
           const q = v.salvoPipWorld(ev.n - 1);
           burst(q, { count: 12, speed: 1.4, color: [CATP.fire, CATP.pale], size: 0.03, life: 0.4 });
           Sfx.clink();
-          if (ev.n >= E.SALVO_MAX) popLabel(v.worldTop.clone().add(V3(0, 0.4, 0)), '포탄 4 — 일제 포격!', 'buff');
+          if (ev.n >= E.RULES.SALVO_MAX) popLabel(v.worldTop.clone().add(V3(0, 0.4, 0)), '포탄 4 — 일제 포격!', 'buff');
         }
       }
       break;
@@ -41656,7 +42194,7 @@ async function applyGeneric(ev, o) {
         v.drawStatus();
         popLabel(v.worldTop.clone().add(V3(0, 0.35, 0)), '고통 분담 — 아군의 피해를 나눠 받음', 'guard');
         log(
-          `${nameOfView(v)} <b style="color:#8af0e8">고통 분담</b> (${ev.n}행동) — 다른 아군이 받는 피해의 ${Math.round(E.SHARE_RATE * 100)}%를 대신 받음`,
+          `${nameOfView(v)} <b style="color:#8af0e8">고통 분담</b> (${ev.n}행동) — 다른 아군이 받는 피해의 ${Math.round(E.RULES.SHARE_RATE * 100)}%를 대신 받음`,
         );
       }
       break;
@@ -41683,7 +42221,7 @@ async function applyGeneric(ev, o) {
         v.v.st.luck = ev.n;
         v.drawHud();
         v.syncMarks();
-        popLabel(v.worldTop.clone().add(V3(0, 0.5, 0)), ev.up ? `앞면! 행운 ${ev.n}/${E.LUCK_MAX}` : '뒷면', ev.up ? 'buff' : 'warn');
+        popLabel(v.worldTop.clone().add(V3(0, 0.5, 0)), ev.up ? `앞면! 행운 ${ev.n}/${E.RULES.LUCK_MAX}` : '뒷면', ev.up ? 'buff' : 'warn');
       }
       break;
     case 'cardThrow':
@@ -41845,9 +42383,9 @@ async function applyGeneric(ev, o) {
       if (v) {
         v.v.st.flip = 1;
         v.drawStatus();
-        popLabel(v.worldTop.clone().add(V3(0, 0.62, 0)), '공중제비 — 다음 공격 +40%', 'buff');
+        popLabel(v.worldTop.clone().add(V3(0, 0.62, 0)), `공중제비 — 다음 공격 +${pct(RU.FLIP_MUL - 1)}`, 'buff');
         ringBurst(v.home.clone().setY(0.05), _Y, ACR.aqua.clone(), 1.4, 320);
-        log(`${nameOfView(v)} 공중제비 — 다음 공격 +40%`);
+        log(`${nameOfView(v)} 공중제비 — 다음 공격 +${pct(RU.FLIP_MUL - 1)}`);
       }
       break;
     case 'mana':
@@ -41860,10 +42398,10 @@ async function applyGeneric(ev, o) {
           await manaAbsorb(v, (o && o.manaFrom) || null, ev.n);
           popLabel(
             v.worldTop.clone().add(V3(0, 0.45, 0)),
-            ev.n >= E.MANA_MAX ? `마력 ${ev.n}/${E.MANA_MAX} — 가득!` : `마력 +1 (${ev.n}/${E.MANA_MAX})`,
+            ev.n >= E.RULES.MANA_MAX ? `마력 ${ev.n}/${E.RULES.MANA_MAX} — 가득!` : `마력 +1 (${ev.n}/${E.RULES.MANA_MAX})`,
             'guard',
           );
-          log(`${nameOfView(v)} 마력 ${ev.n}/${E.MANA_MAX}`);
+          log(`${nameOfView(v)} 마력 ${ev.n}/${E.RULES.MANA_MAX}`);
         }
       }
       break;
@@ -42212,7 +42750,7 @@ async function applyGeneric(ev, o) {
           break;
         }
         if (ev.key === 'frost') {
-          popLabel(v.worldTop, `서리 ${ev.total}/${E.FROST_MAX}`, 'debuff');
+          popLabel(v.worldTop, `서리 ${ev.total}/${E.RULES.FROST_MAX}`, 'debuff');
           burst(v.chest, {
             count: 16,
             speed: 1.4,
@@ -42249,7 +42787,7 @@ async function applyGeneric(ev, o) {
         v.barrier = guardBarrier(v, back);
         v.barrier.show();
         Sfx.shield();
-        popLabel(v.worldTop, '방패: 받는 피해 -20% · 뒷줄 보호', 'buff');
+        popLabel(v.worldTop, `방패: 받는 피해 -${pct(RU.GUARD_DEF)} · 뒷줄 보호`, 'buff');
       }
       break;
     case 'cleanse':
@@ -60853,7 +61391,7 @@ CHOREO.acrobat = {
     uv.extraRot.x = 0;
     starFlash(uv.chest.clone(), { size: 1.4, color: ACR.gold.clone(), core: ACR.white.clone(), dur: 200, rays: 6 });
     confetti(uv.chest.clone(), 30, 0.9);
-    if (flip) popLabel(uv.worldTop.clone().add(V3(0, 0.3, 0)), '공중제비 +40%', 'buff');
+    if (flip) popLabel(uv.worldTop.clone().add(V3(0, 0.3, 0)), `공중제비 +${pct(RU.FLIP_MUL - 1)}`, 'buff');
     const hs = c.hits.filter(h => h.uid === tv.uid),
       others = c.hits.filter(h => h.uid !== tv.uid);
     // 세 번 내리꽂기: 차고 → 반동으로 튀어 오르고 → 다시
@@ -61176,7 +61714,7 @@ CHOREO.puppeteer = {
         .add(V3(0, 0.35, 0));
       starFlash(mid, { size: 0.9, color: PUP.violet.clone(), core: PUP.white.clone(), dur: 200, rays: 4, rot: 0.785 });
       ringBurst(mid, camera.position.clone().sub(mid), PUP.pink.clone(), 1.6, 380);
-      popLabel(mid.clone().add(V3(0, 0.4, 0)), '운명의 실 — 받은 피해 50% 공유', 'debuff');
+      popLabel(mid.clone().add(V3(0, 0.4, 0)), `운명의 실 — 받은 피해 ${pct(RU.LINK_SHARE)} 공유`, 'debuff');
       // 실을 홱 당긴다 — 두 적이 서로를 향해 끌려와 부딪치고 보랏빛 초승달이 두 번 그어진다
       await wait(160);
       t1.tight(0.0);
@@ -61497,7 +62035,7 @@ function linkShareFx(h, tv) {
     ).then(() => r.dispose());
   }
   ringFilms(tv.chest.clone(), camera.position.clone().sub(tv.chest).normalize(), PUP.pink.clone(), 2);
-  popLabel(tv.worldTop.clone().add(V3(0.3, 0.75, 0)), '운명의 실 50%', 'debuff');
+  popLabel(tv.worldTop.clone().add(V3(0.3, 0.75, 0)), `운명의 실 ${pct(RU.LINK_SHARE)}`, 'debuff');
 }
 
 /* ---------- 마검사 (얼음, 영웅) ---------- */
@@ -61608,7 +62146,7 @@ CHOREO.spellblade = {
       );
       gm.dispose();
       starFlash(tip, { size: 0.5 + m * 0.12, color: MBL.ice.clone(), core: MBL.white.clone(), dur: 180, rays: 4 + (m >= 4 ? 2 : 0) });
-      popLabel(uv.worldTop.clone().add(V3(0, 0.5, 0)), `마력 ${m} — 피해 +${m * 15}%`, 'guard');
+      popLabel(uv.worldTop.clone().add(V3(0, 0.5, 0)), `마력 ${m} — 피해 +${pct(E.CHAR.spellblade.basic.manaScale, m)}`, 'guard');
     }
     Sfx.whoosh();
     await tween(
@@ -63820,7 +64358,7 @@ function batSwarm(pos, n) {
 function thirstAura(v) {
   return markLoop(v, () => ({
     tick(t, a) {
-      const lv = Math.min(1, (v.v.st.thirst || 0) / E.THIRST_MAX);
+      const lv = Math.min(1, (v.v.st.thirst || 0) / E.RULES.THIRST_MAX);
       if (a > 0.3 && Math.random() < 0.25 * lv) {
         const an = Math.random() * 6.28;
         PN.emit({
@@ -64492,7 +65030,7 @@ const FOLLOW = {
       sgn = uv.side === 0 ? 1 : -1;
     popLabel(uv.worldTop.clone().add(V3(0, 0.55, 0)), '피의 갈증!', 'kill');
     log(`${nameOfView(uv)} <b>피의 갈증</b> — 추가 공격`);
-    for (let i = 0; i < E.THIRST_MAX; i++)
+    for (let i = 0; i < E.RULES.THIRST_MAX; i++)
       burst(uv.thirstPipWorld(i), { count: 10, speed: 1.6, color: [VAMP.red.clone(), C(4.4, 1.4, 1.8)], size: 0.03, life: 0.4 });
     uv.v.st.thirst = 0;
     uv.drawHud();
@@ -65948,7 +66486,7 @@ FOLLOW.salvo = async function (c) {
   if (!foes.length) return;
   popLabel(uv.worldTop.clone().add(V3(0, 0.55, 0)), '일제 포격!', 'critl');
   log(`${nameOfView(uv)} <b>일제 포격</b> — 약점 격파 4번이 쌓여 추가 공격`);
-  for (let i = 0; i < E.SALVO_MAX; i++) {
+  for (let i = 0; i < E.RULES.SALVO_MAX; i++) {
     const q = uv.salvoPipWorld(i);
     burst(q, { count: 12, speed: 1.8, color: [CATP.fire, CATP.pale], size: 0.03, life: 0.4 });
   }
@@ -66186,7 +66724,8 @@ CHOREO.necromancer = {
     const tip = crown.center();
     crown.dispose();
     starFlash(tip, { size: 0.7 + n * 0.12, color: NEC.violet.clone(), core: NEC.white.clone(), dur: 180 });
-    if (n) popLabelHTML(uv.worldTop.clone().add(V3(0, 0.6, 0)), `영혼 ${n} — 피해 +${n * 25}%`, 'buff', '#d8a8ff', 1.0);
+    if (n)
+      popLabelHTML(uv.worldTop.clone().add(V3(0, 0.6, 0)), `영혼 ${n} — 피해 +${pct(E.CHAR.necromancer.skill.soulAdd, n)}`, 'buff', '#d8a8ff', 1.0);
     // 창: 대상 위 비스듬한 하늘에서 내리꽂힘
     const w = 0.08 + n * 0.025,
       top = tv.chest.clone().add(V3(uv.side === 0 ? -1.6 : 1.6, 3.2, uv.side === 0 ? 1.2 : -1.2));
@@ -68013,8 +68552,8 @@ function luckOrbit(v) {
     v.luckPos = cards.map(() => V3(0, 0, 0));
     return {
       tick(t, a) {
-        const n = v.luckHide ? 0 : Math.min(E.LUCK_MAX, v.v.st.luck || 0),
-          hot = n >= E.LUCK_MAX - 1,
+        const n = v.luckHide ? 0 : Math.min(E.RULES.LUCK_MAX, v.v.st.luck || 0),
+          hot = n >= E.RULES.LUCK_MAX - 1,
           c0 = v.root.position;
         cards.forEach((g, i) => {
           k[i] += ((i < n ? 1 : 0) - k[i]) * 0.14;
@@ -68069,7 +68608,7 @@ function revealCard(v, card, ev) {
     });
     ringBurst(card.position.clone(), _Y, GMB.gold.clone().multiplyScalar(0.7), 1.4, 360);
     burst(card.position.clone().add(V3(0, 0.05, 0)), { count: 20, speed: 1.6, color: [GMB.gold, GMB.pale], size: 0.03, life: 0.5, up: 1 });
-    popLabelHTML(card.position.clone().add(V3(0, 0.55, 0)), `앞면! <small>행운 카드 ${ev.n}/${E.LUCK_MAX}</small>`, 'buff', '#ffe08a', 1.1);
+    popLabelHTML(card.position.clone().add(V3(0, 0.55, 0)), `앞면! <small>행운 카드 ${ev.n}/${E.RULES.LUCK_MAX}</small>`, 'buff', '#ffe08a', 1.1);
   } else {
     Sfx.vanish();
     PN.emit({
@@ -68495,7 +69034,7 @@ CHOREO.gambler = {
         uv.drawHud();
         uv.syncMarks();
         luckJoinFx(uv, flip.n);
-        popLabelHTML(uv.worldTop.clone().add(V3(0, 0.5, 0)), `앞면! <small>${flip.n}/${E.LUCK_MAX}</small>`, 'buff', '#ffe08a', 0.8);
+        popLabelHTML(uv.worldTop.clone().add(V3(0, 0.5, 0)), `앞면! <small>${flip.n}/${E.RULES.LUCK_MAX}</small>`, 'buff', '#ffe08a', 0.8);
       }
       const J = flip ? jackpotSeg(c, flip) : null;
       if (J) {
@@ -68564,7 +69103,7 @@ const ASR = {
   blood: C(2.8, 0.06, 0.16),
 };
 const ARM_NAME = ['', '도끼의 팔', '낫의 팔', '창의 팔', '불의 대검'];
-const ARM_GIFT = ['', '공격력 +30%', '준 피해의 25% 회복', '속도 +25', '체력 모두 회복 · 궁극기 준비'];
+const ARM_GIFT = ['', `공격력 +${pct(RU.ARM_ATK)}`, `준 피해의 ${pct(RU.ARM_LEECH)} 회복`, `속도 +${RU.ARM_SPD}`, '체력 모두 회복 · 궁극기 준비'];
 let _asrTex = null;
 /** 팔 여섯 짝(몸 층 · 빛 층), 광배, 거대한 환영 — 처음 쓸 때 한 번만 그린다 */
 function asuraTex() {
@@ -73588,7 +74127,7 @@ async function benchSetup() {
     for (const k in s.units) {
       const u = s.units[k];
       if (u.side === 0 && E.CHAR[u.cid].trait === 'thirst') {
-        u.st.thirst = E.THIRST_MAX - 1;
+        u.st.thirst = E.RULES.THIRST_MAX - 1;
         if (units[k]) {
           units[k].v.st.thirst = u.st.thirst;
           units[k].drawHud();
@@ -73761,17 +74300,17 @@ async function benchUnit(side, slot, kind, preferUid) {
         } else if (!s.sides[side].grave.length) s.sides[side].grave.push('warrior');
       }
       if (tr === 'salvo' && mode === 'salvo') {
-        u.st.salvo = E.SALVO_MAX;
+        u.st.salvo = E.RULES.SALVO_MAX;
         u.st.salvoQ = 0;
       }
       if (tr === 'luck' && mode === 'jackpot') {
-        u.st.luck = E.LUCK_MAX - 1;
+        u.st.luck = E.RULES.LUCK_MAX - 1;
         u.st.luckForce = 1;
       }
       if (tr === 'luck' && mode === 'luck3') u.st.luck = 3;
       if (tr === 'asura' && mode === 'arm6' && u.st.arms < E.ARM_MAX) {
-        u.atk = Math.round(E.CHAR.asura.atk * (1 + E.ARM_ATK) * 10) / 10;
-        u.spd = E.CHAR.asura.spd + E.ARM_SPD;
+        u.atk = Math.round(E.CHAR.asura.atk * (1 + E.RULES.ARM_ATK) * 10) / 10;
+        u.spd = E.CHAR.asura.spd + E.RULES.ARM_SPD;
         u.st.arms = E.ARM_MAX;
       }
       if (tr === 'asura' && mode === 'armkill') {
@@ -73815,7 +74354,7 @@ async function benchUnit(side, slot, kind, preferUid) {
       }
     }
     if (E.CHAR[u.cid].trait === 'mana' && kind === 'ult' && !u.st.mana) {
-      u.st.mana = E.MANA_MAX;
+      u.st.mana = E.RULES.MANA_MAX;
       if (units[uid]) {
         units[uid].v.st.mana = u.st.mana;
         units[uid].drawHud();
@@ -75002,6 +75541,7 @@ function showMenu() {
   resetBoard();
   G.state = null;
   G.mode = 'menu';
+  freshBalance();
   document.body.classList.add('menu');
   document.body.classList.remove('playing');
   $('#menu').classList.add('show');
@@ -76015,8 +76555,13 @@ function onNetData(m) {
 }
 function onHello(m) {
   if (m.v !== NET_PROTO || m.d !== NET_DATA) {
-    onStatus('상대와 게임 파일이 다릅니다. 두 사람 모두 같은 전략.html(같은 버전)로 접속해야 합니다.', 'bad');
-    setTimeout(netReset, 400);
+    const say = () => onStatus('상대와 게임 버전이나 밸런스가 다릅니다. 두 사람 모두 게임을 새로 연 뒤 다시 만나 주세요.', 'bad');
+    say();
+    setTimeout(() => {
+      netReset();
+      say();
+      freshBalance(true);
+    }, 400);
     $('#on-host').disabled = false;
     $('#on-join').disabled = false;
     return;
@@ -76296,6 +76841,7 @@ async function onlineLoop(tok) {
 $('#btn-online').onclick = () => {
   Sfx.init();
   Sfx.click();
+  freshBalance(true);
   $('#online').classList.add('show');
   if (!NET.peer) onStatus('');
 };
@@ -77527,6 +78073,29 @@ $('#spell-clear').onclick = () => {
   renderSpells();
 };
 refreshAdvMenu();
+
+/* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
+let balSeen = Date.now();
+async function freshBalance(now) {
+  if (BAL.test || G.mode !== 'menu' || NET.peer || (!now && Date.now() - balSeen < 60000)) return;
+  balSeen = Date.now();
+  const b = await Balance.latest(6000);
+  if (!b || b.at === BAL.at || G.mode !== 'menu' || NET.conn) return;
+  Balance.keep(b);
+  location.reload();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) freshBalance();
+});
+{
+  const d = new Date(BAL.at);
+  $('#set-bal').textContent = BAL.test
+    ? '편집 중인 수치로 시험'
+    : BAL.at
+      ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')} 게시`
+      : '기본';
+  document.body.classList.toggle('bal-test', !!BAL.test);
+}
 /* =====================================================================
    계정 저장 — 구글로 로그인하면 모험 진행 · 내 덱 · 전적을 계정(Firebase 실시간 데이터베이스 stories/{uid})에 두고 어느 기기에서나 이어 한다.
    · 이 기기에 저장될 때마다(tl-save) 잠시 뒤 계정에도 저장하고, 로비로 돌아오거나 앱을 다시 열면 계정 것을 불러온다

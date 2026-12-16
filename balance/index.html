@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>스토리브레이커 밸런스</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>스토리브레이커 <b>밸런스</b></h1>
+  <nav id="tabs"></nav>
+  <div class="act">
+    <button id="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶</button>
+    <button id="changes">바뀐 값 <b>0</b></button>
+    <button id="try">시험 플레이</button>
+    <button id="publish" class="gold">게시</button>
+  </div>
+</header>
+<div id="bar" hidden></div>
+<main id="view"></main>
+<aside id="drawer" aria-label="바뀐 값"></aside>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="engine.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
