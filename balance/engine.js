@@ -79,6 +79,7 @@
     WARCRY: 4,
     HASTE: 30, // 강화 · 약화 · 함성 · 신속
     BRKUP: 0.5,
+    BRKDMG: 0.5,
     PIERCE: 0.6, // 연꽃 결계(속성 약점 격파·격파 피해) · 방어 무시 (겹치면 더해짐)
     GUARD_DEF: 0.2,
     FROST_MAX: 5,
@@ -301,7 +302,7 @@
   { id:'miko', name:'무녀', row:'back', reach:'ranged', cost:3, hp:30, atk:8, def:0.08, spd:98, trait:'brkpro',
     traitName:'격파 전문', traitText:'모든 공격의 속성 약점 격파 +50% · 경계 무시',
     basic:{ name:'방울 부적',  tgt:'enemy', fx:[['dmg','T',0.6]],                  text:'적 1명에게 공격력 60% 피해' },
-    skill:{ name:'연꽃 결계',  tgt:'none', fx:[['status','allies','brkup',3]],      text:'아군 모두 3행동 동안 속성 약점 격파와 약점 격파 피해 +50%' },
+    skill:{ name:'연꽃 결계',  tgt:'none', fx:[['status','allies','brkup',3]],      text:'아군 모두 3행동 동안 속성 약점 격파 +50%, 약점 격파 피해 +50%' },
     ult:  { name:'파갑 신무',  tgt:'none', fx:[['status','allies','pierce',3]],     text:'아군 모두 3행동 동안 방어 무시 60%' } },
   // 참고: 붕괴 스타레일 은랑(적에게 아군 속성의 약점을 심음) — 초록 빛줄기와 투명한 고리 막, 고리를 두른 나선 빛줄기
   { id:'hexer', name:'주술사', row:'back', reach:'ranged', cost:3, hp:27, atk:9, def:0.05, spd:101, trait:'brkpro',
@@ -2778,7 +2779,7 @@
       effAtk(srcU) *
         RULES.BREAK_MUL *
         ((t.toughMax || RULES.BREAK_TOUGH_REF) / RULES.BREAK_TOUGH_REF) *
-        (1 + (sc.breakDmg || 0) + RULES.BRKUP * srcU.st.brkup_n),
+        (1 + (sc.breakDmg || 0) + RULES.BRKDMG * srcU.st.brkup_n),
       ev,
       { attack: false, kind: 'break', noMark: true },
     ); // 실드가 컸을수록 크게 다침
@@ -5891,7 +5892,8 @@
     ['상태 효과', 'WARCRY', '함성: 다음 공격 피해', 'num', 0, 100, ['kw.함성', 'bard.skill', 'bard.ult', 'sp.warcry']],
     ['상태 효과', 'HASTE', '신속: 속도', 'num', 0, 200, ['kw.신속', 'hussar.skill', 'sp.swift']],
     ['상태 효과', 'ATKUP', '공격력 증가', 'pct', 0, 5, ['kw.공격력 증가', 'marshal.ult', 'astrologer.ult']],
-    ['상태 효과', 'BRKUP', '격파 강화 (무녀)', 'pct', 0, 5, ['miko.skill']],
+    ['상태 효과', 'BRKUP', '격파 강화: 속성 약점 격파', 'pct', 0, 5, ['miko.skill']],
+    ['상태 효과', 'BRKDMG', '격파 강화: 약점 격파 피해', 'pct', 0, 5, ['miko.skill']],
     ['상태 효과', 'PIERCE', '방어 무시', 'pct', 0, 1, ['miko.ult', 'marshal.ult', 'chrono.skill']],
     ['상태 효과', 'GUARD_DEF', '방패 들기: 방어율', 'pct', 0, 0.9, ['kw.방패', 'knight.skill']],
     ['상태 효과', 'BURN_DMG', '화상 피해', 'num', 0, 100, ['kw.화상']],

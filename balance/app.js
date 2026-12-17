@@ -63,7 +63,7 @@ const numBox = b => `<span class="num"><button data-step="-1" data-p="${b.path}"
 const elBox = b => `<select data-p="${b.path}" aria-label="${esc(b.label)}">${Object.entries(E.EL_NAME).map(([k, n]) => `<option value="${k}"${k === raw(b) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
 function field(b, label) {
   const ch = changedAt(b.path), base = BASE.show.get(b.path), now = PUB.show.get(b.path);
-  return `<div class="f${ch ? ' ch' : ''}"><div class="lb"><span>${esc(label || b.label)}</span>${ch ? `<div class="was">게시 중 ${say(b, now)}<button class="plain" data-back="${b.path}">되돌리기</button></div>` : base !== now ? `<small>처음 값 ${say(b, base)}</small>` : ''}</div>${b.f === 'el' ? elBox(b) : numBox(b)}</div>`;
+  return `<div class="f${ch ? ' ch' : ''}"><div class="lb"><span>${esc(label || b.label)}</span>${ch ? `<div class="was">게시 중 ${say(b, now)}<button class="plain" data-back="${b.path}">되돌리기</button></div>` : base !== now ? `<small>처음 값 ${say(b, base)}</small>` : ''}${b.path.startsWith('r.') && tab === 'hero' && shared(b) ? '<small>같은 효과를 쓰는 곳 모두에 적용</small>' : ''}</div>${b.f === 'el' ? elBox(b) : numBox(b)}</div>`;
 }
 const fields = list => (list.length ? `<div class="grid">${list.map(b => field(b)).join('')}</div>` : '');
 /** 설명 글. 게시 중인 글과 다른 숫자는 밝게 */
@@ -77,8 +77,14 @@ const keysOf = id => Object.keys(E.TEXTS).filter(k => k.startsWith(id + '.'));
 
 /* ---------- 인물 ---------- */
 let heroId = 'knight', heroFind = '', heroRar = '', editing = null;
-const trait = c => ITEMS.filter(b => b.path.startsWith('r.') && b.sec === '인물 특성' && b.label.startsWith(c.job + ' '));
-const heroChanged = c => changedIn(b => b.path.startsWith(`c.${c.id}.`), keysOf(c.id)) || trait(c).some(b => changedAt(b.path));
+const RULE = ITEMS.filter(b => b.path.startsWith('r.')), owners = b => b.text.filter(k => !/^(kw|field)\./.test(k)).map(k => (k.startsWith('sp.') ? k : k.split('.')[0]));
+/** 그 글(기술·특성)이 쓰는 공통 규칙 */
+const ruleOf = key => RULE.filter(b => b.text.includes(key));
+const shared = b => new Set(owners(b)).size > 1 || ['r.CRIT_RATE', 'r.CRIT_DMG', 'r.BREAK_CUT'].includes(b.path);
+/** 특성 칸에 둘 규칙: 특성 글에 적힌 것 + 어느 기술 글에도 없는 그 직업의 규칙 */
+const trait = c => RULE.filter(b => b.text.includes(c.id + '.trait') || (b.sec === '인물 특성' && (b.label.startsWith(c.job + ' ') || b.label.startsWith(c.job + ':')) && !owners(b).includes(c.id)));
+const rulesFor = c => [...new Set([...trait(c), ...keysOf(c.id).flatMap(ruleOf)])];
+const heroChanged = c => changedIn(b => b.path.startsWith(`c.${c.id}.`), keysOf(c.id)) || rulesFor(c).some(b => changedAt(b.path));
 function listHTML(list, on, kind) { return list.map(x => `<button class="it${x.id === on ? ' on' : ''}" data-${kind}="${x.id}">${face(x.id)}<span class="nm">${esc(x.name)}<small>${kind === 'hero' ? `${x.job || ''} · ${x.summon ? '소환물' : RAR[x.rar || 'common']}` : `${x.cat} · 잉크 ${x.cost}`}</small></span>${(kind === 'hero' ? heroChanged(x) : spellChanged(x)) ? '<span class="dot" title="바뀐 값 있음"></span>' : ''}</button>`).join(''); }
 const segs = (opts, cur, attr) => `<div class="seg">${opts.map(([v, n]) => `<button data-${attr}="${v}" class="${v === cur ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 function heroes() {
@@ -87,13 +93,13 @@ function heroes() {
   const top = mine.filter(b => b.path.slice(P.length).indexOf('.') < 0), isTrait = b => b.text.includes(c.id + '.trait');
   const skills = keys.filter(k => !k.endsWith('.trait')).map(k => {
     const at = k.slice(c.id.length + 1), its = mine.filter(b => b.path.startsWith(P + at + '.') || (at === 'ult' && b.path.startsWith(P + 'blossom.')));
-    return `<section class="card"><h3>${esc(its.length ? its[0].sec : `기본기 「${c.basic.name}」`)}</h3>${fields(its)}${words(k)}</section>`;
+    return `<section class="card"><h3>${esc(its.length ? its[0].sec : `${{ skill: '전투 스킬', ult: '궁극기' }[at] || '기본기'} 「${(c[at] || c.basic).name}」`)}</h3>${fields([...its, ...ruleOf(k).filter(b => !b.text.includes(c.id + '.trait'))])}${words(k)}</section>`;
   });
   const tr = top.filter(isTrait).concat(trait(c));
   return `<div class="two"><div class="list"><input id="find" type="search" placeholder="이름·직업 찾기" value="${esc(heroFind)}" aria-label="인물 찾기">${segs([['', '전체'], ['common', '일반'], ['rare', '희귀'], ['epic', '영웅']], heroRar, 'rar')}<div class="items">${listHTML(list, heroId, 'hero')}</div></div>
     <div><div class="top">${face(c.id, 'big')}<div><h2>${esc(c.name)}<small>${esc(c.job || '')}</small></h2><div class="chips"><span>${c.summon ? '소환물' : RAR[c.rar || 'common']}</span><span>${c.row === 'front' ? '앞줄' : '뒷줄'}</span><span>${c.reach === 'melee' ? '근거리' : '원거리'}</span></div></div><span class="sp"></span>${c.summon ? '' : `<button data-focus="${c.id}">이 인물 승률 시험</button>`}${heroChanged(c) ? `<button data-backhero="${c.id}">이 인물 되돌리기</button>` : ''}</div>
     <section class="card"><h3>능력치</h3>${fields(top.filter(b => !isTrait(b)))}</section>
-    ${c.traitText && !c.summon ? `<section class="card"><h3>특성 「${esc(c.traitName)}」</h3>${fields(tr)}${words(c.id + '.trait')}</section>` : ''}${skills.join('')}</div></div>`;
+    ${!c.summon && (c.traitText || tr.length) ? `<section class="card"><h3>특성${c.traitText ? ` 「${esc(c.traitName)}」` : ''}</h3>${fields(tr)}${c.traitText ? words(c.id + '.trait') : ''}</section>` : ''}${skills.join('')}</div></div>`;
 }
 
 /* ---------- 한눈에 표 ---------- */
@@ -226,7 +232,7 @@ document.addEventListener('click', e => {
   else if (d.step) { const it = AT.get(d.p), n = round(show(it) + d.step * step(it)), x = { ...draft }; put(x, it, n); setDraft(x); draw(); }
   else if (d.back) { setDraft(back(d.back)); draw(); }
   else if ('backall' in d) { setDraft({ ...pub.data }); draw(); }
-  else if (d.backhero) { const c = E.CHAR[d.backhero], mine = p => p.startsWith(`c.${c.id}.`) || p.startsWith(`x.${c.id}.`) || trait(c).some(t => t.path === p), x = {}; for (const p in draft) if (!mine(p)) x[p] = draft[p]; for (const p in pub.data) if (mine(p)) x[p] = pub.data[p]; setDraft(x); draw(); }
+  else if (d.backhero) { const c = E.CHAR[d.backhero], mine = p => p.startsWith(`c.${c.id}.`) || p.startsWith(`x.${c.id}.`) || rulesFor(c).some(t => t.path === p && !shared(t)), x = {}; for (const p in draft) if (!mine(p)) x[p] = draft[p]; for (const p in pub.data) if (mine(p)) x[p] = pub.data[p]; setDraft(x); draw(); }
   else if (d.hero || d.go) { heroId = d.hero || d.go; if (d.go) openTab('hero'); else { editing = null; scrollTo(0, 0); draw(); } }
   else if (d.spell) { spellId = d.spell; editing = null; draw(); }
   else if ('rar' in d) { heroRar = d.rar; draw(); } else if ('cat' in d) { spellCat = d.cat; draw(); }
