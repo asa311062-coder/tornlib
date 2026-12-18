@@ -52177,76 +52177,6 @@ function heavens(origin,side,mode,charge,tail){
       part(new T.TorusGeometry(.51,.06,10,54),gold,0,s*.87).rotation.x=Math.PI/2;
     }
     spin.push((q,b,t)=>{axis.rotation.y=t*.92;axis.rotation.z=.23*Math.sin(t*3)+Math.PI*sat((q-.5)*2)});
-  }else if(!split){
-    // Opaque sphere occludes the far half of every orbit. The corona is a sphere shell.
-    oval(0,0,0,1.22,1.22,1.22,lit(0x000106));
-    const rim=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-      vertexShader:`varying float edge;void main(){vec4 v=modelViewMatrix*vec4(position,1.);edge=abs(dot(normalize(normalMatrix*normal),normalize(-v.xyz)));gl_Position=projectionMatrix*v;}`,
-      fragmentShader:`varying float edge;void main(){gl_FragColor=vec4(vec3(.34,.73,1.65)*pow(1.-edge,3.)*2.,1.);}`});
-    oval(0,0,0,1.27,1.27,1.27,rim);
-    const disk=new T.Group();axis.add(disk);
-    const n=SETTINGS.low?20:34;
-    const plasma=new T.ShaderMaterial({
-      transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{tm:{value:0}},
-      vertexShader:`varying vec3 local;void main(){local=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:`varying vec3 local;uniform float tm;
-      void main(){
-        float r=length(local.xy),a=atan(local.y,local.x)+tm*3./r;
-        float swirl=sin(42.*r+3.*sin(a*4.+r)+a*6.)*.22+sin(103.*r+4.*a)*.13+.61;
-        float v=exp(-abs(r-1.58)*1.36)*swirl;
-        gl_FragColor=vec4(vec3(.28,.53,1.2)*v,.65);
-      }`
-    });
-    const torus=part(new T.TorusGeometry(2.82,1.46,24,148),plasma,0,0,0,disk);
-    torus.scale.z=.074;torus.rotation.x=Math.PI/2;spin.push((q,b,t)=>plasma.uniforms.tm.value=t);
-    for(let j=0;j<n;j++){
-      const r=1.31+3.74*(j/n)**1.75,a=j*2.4,pts=[];
-      for(let i=0;i<=58;i++){
-        const k=i/58,v=a+k*(3.1+2.8*Math.sin(j*4)**2),d=r+.17*k;
-        pts.push(V3(d*Math.cos(v),.062*Math.sin(3*v+j)+.08*Math.sin(j),d*Math.sin(v)));
-      }
-      const gain=(1-j/n)**2;
-      const strand=arc(pts,.004+.019*gain,lit(C(.08+gain*.63,.16+gain*.8,.36+gain*1.28)),disk);
-      spin.push((q,b,t)=>strand.rotation.y=-t*4.4/Math.pow(r,1.5));
-    }
-    spin.push((q,b,t)=>{disk.rotation.set(.21+.29*Math.sin(t*3),0,-.38+.18*q);axis.rotation.y=q*.86;axis.scale.setScalar(.001+(1-sat((q-.77)/.23))**2)});
-  }else{
-    // A common fracture edge splits into separately tumbling wedges.
-    const stone=alloy(0x130e25,.76,.18),edge=lit(C(2.65,.027,.078));
-    const seam=Array.from({length:41},(_,i)=>V3(.047*Math.sin(i*2.4)+.014*Math.cos(i*7),i*.32-6.4,-.55+.09*Math.sin(i*.94)));
-    for(const sideX of [-1,1]){
-      const lip=arc(seam,.022,edge);
-      spin.push((q,b)=>{lip.position.x=sideX*(.035+.18*q**6+3.4*b)});
-      for(let j=0;j<40;j++){
-        const a=seam[j],c=seam[j+1],d=.42+Math.random()*1.6;
-        const v=V3(sideX*d,a.y+Math.random()*1.8-.72,-.9-3*Math.random());
-        const back=V3(sideX*d*.43,c.y-.25,-2.3-Math.random()*3);
-        const mid=a.clone().add(c).add(v).add(back).multiplyScalar(.25);
-        const geo=new T.BufferGeometry(),points=[];
-        for(const pt of [a,c,v,a,v,back,a,back,c,c,back,v])points.push(...pt.clone().sub(mid).toArray());
-        geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.computeVertexNormals();
-        const rock=part(geo,stone),vein=arc([a.clone().sub(mid),v.clone().sub(mid).lerp(a.clone().sub(mid),.28),v.clone().sub(mid)],.006,edge,rock);
-        const speed=.74+.65*Math.random();
-        spin.push((q,b)=>{
-          const k=sat(b*speed*1.55);
-          rock.position.copy(mid);rock.position.x+=sideX*(.035+.18*q**6+k*(2.6+d));
-          rock.position.z+=k*4.6;rock.rotation.set(k*(j%4),k*sideX*1.9,k*speed);
-          vein.visible=q>.67+(j%8)*.04;
-        });
-      }
-    }
-    const plume=new T.Group();axis.add(plume);plume.position.z=-1.38;
-    const core=part(new T.CylinderGeometry(.028,.028,14,12),lit(C(3.2,.34,.46)),0,0,0,plume);
-    for(let j=1;j<=9;j++){
-      const m=lit(C(1.72,.009,.038));m.transparent=true;m.depthWrite=false;m.blending=T.AdditiveBlending;m.opacity=.17/j;
-      part(new T.CylinderGeometry(.07*j,.07*j,14,16),m,0,0,0,plume);
-    }
-    for(let i=0;i<37;i++){
-      const a=i*2.4,r=.045+.009*i;
-      const trail=arc(Array.from({length:22},(_,k)=>V3(r*Math.sin(a+.23*k),k*.62-6.2,r*Math.cos(a+.23*k))),.004+i%4*.004,lit(C(1.35,.014,.075)),plume);
-    }
-    spin.push((q,b,t)=>{plume.rotation.y=t*2.4;plume.scale.set(.01+q**5+1.15*b,1,.01+q**5+1.15*b)});
-    axis.rotation.z=-.116;
   }
   const n=SETTINGS.low?110:315,rocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),alloy(oracle?0xd4984e:0x22243e,.62,.25),n);
   rocks.frustumCulled=false;root.add(rocks);
@@ -52303,52 +52233,193 @@ function frostVolley(target,zs){
     }
   });
 }
-function dreadKing(g){
-  const T=THREE,king=new T.Group();g.add(king);
-  const {part,alloy,lit,arc,oval,loft}=forge(king);
-  const bronze=alloy(0xb37332,.83,.3),dark=alloy(0x25171c,.75,.31),red=alloy(0x640f0a,.44,.48),light=lit(C(3,.53,.06));
-  bronze.emissive.setRGB(.15,.045,.008);dark.emissive.setRGB(.022,.009,.015);
-  const head=new T.Group();king.add(head);head.position.set(0,.104,.03);
-  const ring=(x,y,z,w,d)=>Array.from({length:28},(_,j)=>{const a=j*Math.PI/14;return V3(x+w*Math.cos(a),y,z+d*Math.sin(a))});
-  loft([[-.39,.086,.055],[-.24,.108,.085],[-.125,.17,.106],[-.046,.24,.106],[.006,.139,.07],[.05,.052,.043]].map(([y,w,d])=>ring(0,y,0,w,d)),dark);
-  loft([[-.104,.019,.031],[-.08,.055,.06],[-.025,.086,.076],[.039,.094,.08],[.09,.062,.064],[.11,.017,.014]].map(([y,w,d])=>ring(0,y,0,w,d)),dark,head);
-  for(const s of [-1,1]){
-    const horn=Array.from({length:21},(_,i)=>{
-      const f=i/20,r=.028*(1-f)**.78+.0002;
-      return ring(s*(.064+.086*Math.sin(f*2.34)),.043+.158*f,-.002-.046*Math.sin(f*3),r,r*.9);
-    });
-    loft(horn,bronze,head);
-    for(let j=2;j<15;j+=3)arc([...horn[j],horn[j][0]],.002,dark,head);
-    const eye=oval(.041*s,-.009,.085,.031,.006,.006,light,head);eye.rotation.z=s*.32;
-    arc([V3(0,-.003,.087),V3(s*.044,.013,.08),V3(s*.096,.049,.036)],.009,bronze,head);
-    arc([V3(s*.088,.007,.043),V3(s*.061,-.044,.067),V3(s*.018,-.091,.047)],.009,bronze,head);
-    arc([V3(s*.074,-.025,.054),V3(s*.055,-.068,.085),V3(s*.041,-.037,.098)],.005,bronze,head);
-    for(let j=0;j<6;j++){
-      const y=-.056-j*.044,w=.205-j*.019;
-      const path=[V3(0,y-.04,.115-j*.007),V3(s*w*.5,y-.012,.104-j*.007),V3(s*w,y+.018,.025)];
-      arc(path,.021,j%2?dark:red);arc(path.map(v=>v.clone().add(V3(0,-.012,.017))),.0037,bronze);
+
+function infernalWeapon(k,ghost=false){
+  const T=THREE,g=new T.Group(),{part,alloy,lit,arc,loft}=forge(g);
+  const dark=alloy(0x260f13,.84,.2),gold=alloy(0xd08b40,.82,.23),fire=lit(C(2.15,.32,.028)),hot=lit(C(1.9,1.01,.27));
+  dark.emissive.setRGB(.084,.006,.003);gold.emissive.setRGB(.32,.059,.012);
+  const big=k===5,spear=k===4,axe=k===2,scythe=k===3;
+  const h=axe||scythe?.76:spear?.64:.29,w=big?.138:spear?.048:.079;
+  const stem=part(new T.CylinderGeometry(.017,.023,h,12),dark,0,h*.5);
+  for(let j=0;j<6;j++)part(new T.CylinderGeometry(.024,.024,.012,12),gold,0,h*(.09+.156*j));
+  part(new T.OctahedronGeometry(.044),fire,0,.02);
+  const blade=(rows)=>{
+    const sections=rows.map(([x,y,b])=>[V3(x-b,y,0),V3(x,y,.033),V3(x+b,y,0),V3(x,y,-.033)]);
+    loft(sections,dark);
+    for(const side of [0,2])arc(sections.map(r=>r[side]),.006,fire);
+    arc(sections.map(r=>r[1]),.004,hot);
+    arc(sections.map(r=>r[3]),.004,hot);
+  };
+  if(axe||scythe){
+    for(const s of scythe?[1]:[-1,1]){
+      const wing=new T.Group();g.add(wing);
+      const rows=Array.from({length:18},(_,i)=>{
+        const t=i/17,x=t*s*(scythe?.49:.27),y=.82+.081*Math.sin(t*3.1)-(scythe?.31:.09)*t*t;
+        const r=scythe?.064*(1-t)+.002:.034+.108*t*t;
+        return [V3(x,y-r,0),V3(x,y,.027),V3(x,y+r,0),V3(x,y,-.027)];
+      });
+      loft(rows,dark,wing);arc(rows.map(a=>a[0]),.009,hot,wing);arc(rows.map(a=>a[2]),.006,fire,wing);
+      arc(rows.map(a=>a[1]),.006,gold,wing);
     }
-    for(let i=0;i<4;i++){
-      const m=oval(s*(.197+i*.014),-.026-i*.029,0,.102,.057,.111,i%2?dark:bronze);
-      m.rotation.z=-s*.27;
-      arc([V3(s*.137,-.028-i*.029,.075),V3(s*.216,-.05-i*.029,.114),V3(s*.325,-.052-i*.029,.006)],.005,bronze);
-    }
-    for(let j=0;j<16;j++){
-      const k=j/16;
-      arc([V3(s*.062,.065,-.033),V3(s*(.086+.054*k),.03,-.082),V3(s*(.106+.078*k),-.052,-.087),V3(s*(.13+.105*k),-.107-.097*k,-.13)],.009,j%5?dark:red,head);
+    blade([[0,.74,.04],[0,.88,.047],[0,1,.001]]);
+  }else{
+    const curve=k===1?.09:0;
+    blade([[0,h,.043],[0,h+.055,w],[curve*.08,h+.12,w*.76],[curve*.48,.83,w*.59],[curve,1,.001]]);
+    for(const s of [-1,1]){
+      arc([V3(0,h,0),V3(s*w*1.34,h+.017,0),V3(s*w*1.97,h+.095,-.025)],.014,gold);
+      arc([V3(0,h,.005),V3(s*w*.84,h-.021,.017),V3(s*w*1.63,h-.045,0)],.006,fire);
     }
   }
-  arc([V3(0,-.055,.078),V3(0,.025,.093),V3(0,.131,.012)],.007,bronze,head);
-  oval(0,.042,.092,.008,.023,.006,light,head);
-  for(let j=0;j<21;j++){const a=j*Math.PI/20;oval(.159*Math.cos(a),-.03-.109*Math.sin(a),.108,.012,.014,.012,bronze)}
-  const key=new T.PointLight(0xff823e,0,9,2);key.position.set(-.25,.26,.39);king.add(key);
-  return (t,alpha,pulse)=>{
-    king.visible=alpha>.015;king.scale.setScalar(Math.max(.001,Math.min(1,alpha*1.8)));
-    king.rotation.y=.23*Math.sin(t*1.38);head.rotation.set(.23*(1-alpha)+.07*Math.sin(t*2.1),-.28*Math.sin(t*1.38),.056*Math.cos(t*2));
-    key.intensity=alpha*(16+pulse*9);
+  part(new T.OctahedronGeometry(.045),hot,0,h,.025);
+  const mats=[dark,gold,fire,hot];for(const m of mats){m.transparent=true;m.depthWrite=!ghost}
+  fxGroup.add(g);g.visible=false;
+  const y=V3(),x=V3(),z=V3(),basis=new T.Matrix4();
+  function point(a,b,width){
+    y.subVectors(b,a);const length=Math.max(.001,y.length());y.normalize();
+    z.subVectors(camera.position,a).normalize();x.crossVectors(y,z).normalize();z.crossVectors(x,y);
+    g.quaternion.setFromRotationMatrix(basis.makeBasis(x,y,z));
+    g.position.copy(a);g.scale.set(length*width,length,length*width);
+  }
+  const dispose=()=>{if(epicStages.delete(dispose))disposeTree(g)};epicStages.add(dispose);
+  return {g,k,dispose,tip(out=V3()){return g.localToWorld(out.set(0,1,0))},
+    place(a,ang,len,s){point(a,a.clone().addScaledVector(_camRight(),-Math.sin(ang)*len).addScaledVector(_camUp(),Math.cos(ang)*len),s);g.rotateY(.2*Math.sin(Clock.t*.002+k))},
+    aim(a,b,s,width){point(a,b,s*width)},
+    alpha(a,gl){const v=ghost?gl*.42:a;g.visible=v>.01;for(const m of mats)m.opacity=Math.min(1,v)}
+  };
+}
+function furnace(group){
+  const T=THREE,{part,alloy,lit,arc}=forge(group),rims=[];
+  const iron=alloy(0x512009,.74,.24),ember=lit(C(1.3,.18,.015));
+  iron.emissive.setRGB(.22,.028,.003);
+  for(let j=0;j<3;j++){
+    const ring=new T.Group();group.add(ring);rims.push(ring);
+    const radius=.25+j*.094;
+    part(new T.TorusGeometry(radius,.009,8,108),iron,0,0,0,ring);
+    part(new T.TorusGeometry(radius-.014,.002,6,108),ember,0,0,0,ring);
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6,tip=V3(radius*Math.cos(a),radius*Math.sin(a),0);
+      const gem=part(new T.OctahedronGeometry(.019),ember,tip.x,tip.y,0,ring);
+      gem.scale.x=2.1;gem.rotation.z=a;
+    }
+  }
+  const core=part(new T.IcosahedronGeometry(.094,1),iron);
+  const l=new T.PointLight(0xff5511,6,7);group.add(l);
+  return (t,pa,pulse)=>{
+    group.visible=pa>.01;
+    for(const [i,m] of rims.entries()){
+      m.rotation.set(.37*Math.sin(t+i),.67*Math.cos(t*.86+i*2),t*(i%2?-.54:.46));
+      m.scale.setScalar(Math.max(.001,pa)*(1+.08*pulse));
+    }
+    core.rotation.set(t,-t,t*.44);core.scale.setScalar(pa*(.85+pulse));
+    l.intensity=pa*(14+12*pulse);
   };
 }
 
+// A single event horizon from arrival through severance. The local cut plane
+// is x=0. Each shell and orbit is constructed as matching half meshes.
+function severableHorizon(fc,zs){
+  const T=THREE,root=new T.Group(),pi=Math.PI,R=3.16;
+  root.position.copy(fc).add(V3(0,3.39,-3.15*zs));root.rotation.y=zs<0?pi:0;
+  fxGroup.add(root);
+  const rig=new T.Group();rig.rotation.z=-.12;root.add(rig);
+  const time={value:0},wound={value:0},parts=[];
+  const orbitMat=new T.ShaderMaterial({
+    uniforms:{time,wound},side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`
+    uniform float time,wound;varying vec3 p;
+    float hash(vec2 p){vec3 v=fract(p.xyx*.1031);v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
+    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+    void main(){
+      float r=length(p.xz),a=atan(p.z,p.x)+time*6./pow(r,.84);
+      vec2 polar=vec2(cos(a),sin(a));
+      float warp=noise(polar*4.+r*2.)*.2+noise(polar*10.+r*5.)*.052;
+      float x=r+warp;
+      float f=noise(vec2(x*9.,polar.x*4.))+noise(vec2(x*29.,polar.y*7.))*.53+noise(vec2(x*66.,polar.x*13.))*.25;
+      float energy=(.09+pow(f*.83,4.))*exp(-max(0.,r-3.25)*.58)*(1.-smoothstep(7.,10.,r));
+      vec3 c=mix(vec3(.33,.61,1.4),vec3(1.9,.055,.11),wound);
+      c+=vec3(.8,.77,.68)*pow(f*.66,6.);
+      gl_FragColor=vec4(c*energy, .93);
+    }`});
+  for(const s of [-1,1]){
+    const g=new T.Group();rig.add(g);
+    const {part,lit,arc}=forge(g);
+    // Three's sphere longitude starts at -X and runs toward +Z.
+    const start=s>0?pi*.5:-pi*.5;
+    const shell=new T.ShaderMaterial({uniforms:{wound,time},
+      vertexShader:`varying vec3 v,n;void main(){vec4 a=modelViewMatrix*vec4(position,1.);v=-a.xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*a;}`,
+      fragmentShader:`varying vec3 v,n;uniform float wound,time;void main(){
+        float mu=max(0.,dot(normalize(v),normalize(n)));
+        vec3 hue=mix(vec3(.26,.49,1.14),vec3(1.7,.015,.065),wound);
+        gl_FragColor=vec4(vec3(.0007,.001,.004)+hue*(.15*exp(-mu*5.)+3.6*exp(-mu*17.)),1.);
+      }`});
+    part(new T.SphereGeometry(R,96,96,start,pi),shell);
+    const cap=part(new T.CircleGeometry(R,128),new T.ShaderMaterial({uniforms:{wound,time},side:T.DoubleSide,
+      vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 p;uniform float time,wound;void main(){
+        float d=length(p)/3.16;
+        float a=atan(p.y,p.x);
+        float streak=pow(.5+.5*sin(a*21.+d*42.-time*9.+sin(9.*a+time)*2.),5.);
+        gl_FragColor=vec4(vec3(2.4,.018,.055)*wound*(.16+.6*streak+pow(d,16.)*2.)+vec3(.96,.56,.42)*pow(d,46.),1.);
+      }`}));
+    cap.rotation.y=-s*pi/2;
+    const disk=new T.Group();g.add(disk);
+    const pos=[],ix=[],cols=110,rows=32;
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const a=(i/cols-.5)*pi,r=R*(.985+2.25*j/rows);
+      pos.push(s*r*Math.cos(a),.065*Math.sin(r*4+a*3)*Math.cos(a),r*Math.sin(a));
+      if(i&&j){const k=j*(cols+1)+i;ix.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1)}
+    }
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(ix);
+    part(geo,orbitMat,0,0,0,disk);
+    const edge=lit(C(.65,1.04,2.15));
+    for(const r of [3.23,3.34,3.69,4.61,5.4]){
+      const pts=Array.from({length:97},(_,i)=>{const a=pi*(i/96-.5);return V3(s*r*Math.cos(a),.03,r*Math.sin(a))});
+      arc(pts,r<3.3?.019:.006,edge,disk);
+    }
+    const corona=new T.ShaderMaterial({uniforms:{wound},transparent:true,side:T.BackSide,depthWrite:false,blending:T.AdditiveBlending,
+      vertexShader:`varying vec3 n,v;void main(){vec4 a=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-a.xyz;gl_Position=projectionMatrix*a;}`,
+      fragmentShader:`varying vec3 n,v;uniform float wound;void main(){
+        float d=abs(dot(normalize(n),normalize(v)));
+        gl_FragColor=vec4(mix(vec3(.18,.46,1.),vec3(1.,.014,.04),wound)*exp(-d*5.),.66);}`});
+    part(new T.SphereGeometry(R*1.07,72,64,start,pi),corona);
+    parts.push({g,disk,s,edge,cap});
+  }
+  const stars=new T.BufferGeometry(),coords=[];
+  for(let i=0;i<2200;i++){
+    const a=i*2.39996,r=3.2+Math.random()**2*7.7;
+    coords.push(Math.cos(a)*r,(Math.random()-.5)*Math.pow(r,1.25)*.39,Math.sin(a)*r);
+  }
+  stars.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+  const dust=new T.Points(stars,new T.PointsMaterial({color:0xb8d5ff,size:.023,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));rig.add(dust);
+  const blade=new T.Group();rig.add(blade);blade.position.z=R+.13;
+  for(let i=0;i<8;i++){
+    const line=new T.Mesh(new T.CylinderGeometry(.014+i*i*.009,.014+i*i*.009,23,12),new T.MeshBasicMaterial({color:i?C(2.3,.004,.03):C(4,2.7,2.1),transparent:true,opacity:i?.22/i:1,blending:T.AdditiveBlending,depthWrite:false}));
+    blade.add(line);
+  }
+  const sat=x=>Math.max(0,Math.min(1,x));
+  let age=0,cut=-1;
+  function draw(){
+    const open=cut<0?0:sat((cut-.14)/.88),e=1-(1-open)**2;
+    const a=sat(age/1.16),fade=cut<0?1:1-sat((cut-1.04)/.5)**2;
+    rig.scale.setScalar(Math.max(.001,(1-(1-a)**3)*fade));
+    time.value=age;wound.value=cut<0?0:sat(cut*6);
+    blade.visible=cut>=0;blade.scale.set(Math.max(.001,1-e),Math.min(1,Math.max(.001,cut*10)),1);
+    dust.rotation.set(.16+.08*Math.sin(age),-age*.22,0);dust.material.opacity=1-e;
+    for(const {g,disk,s,edge,cap} of parts){
+      disk.rotation.x=.19+.12*Math.sin(age*1.28);
+      g.position.set(s*e*3.74,s*e*.81,e*(s*.77+.36));
+      g.rotation.set(.12*s*e,s*e*.69,-s*.19*e);
+      cap.visible=open>0;
+      edge.color.setRGB(.57+wound.value*2,1.02-wound.value,2.1-wound.value*2);
+    }
+  }
+  draw();
+  const stop=liveUpdater((dt)=>{age+=dt;if(cut>=0)cut+=dt;draw()});
+  const dispose=()=>{if(epicStages.delete(dispose)){stop();disposeTree(root)}};
+  epicStages.add(dispose);
+  return {strike(){cut=0;draw()},dispose};
+}
 function lanceWings(origin){
   const T=THREE,group=new T.Group(),{part,lit,alloy,arc,loft}=forge(group);
   fxGroup.add(group);group.position.copy(origin);
@@ -59501,8 +59572,13 @@ CHOREO.bladesaint = {
     CamRig.lambda = 5;
     saintBlink(uv, V3(x0, 0.05, fc.z).sub(home));
     uv.extraRot.set(0, 0, 0.5);
-    heavens(fc.clone().setY(1.35),zs,1,735,520);
-    tween(720,e=>{CamRig.tPos.set(fc.x+zs*(-2.9+5.2*e),1.48+e*.95,fc.z+zs*(6.55-e));},ease.inOutCubic);
+    const horizon=severableHorizon(fc,zs);
+    CamRig.lambda=5.4;
+    tween(1520,e=>{
+      CamRig.tPos.set(fc.x+zs*(-3.6+5.1*e),1.24+e*.55,fc.z+zs*(9.1-2.18*e));
+      CamRig.tLook.set(fc.x,2.34+.39*e,fc.z-zs*2.1);
+      CamRig.tFov=62-13*e;
+    },ease.inOutCubic);
 
     Sfx.gust();
     Sfx.charge();
@@ -59516,7 +59592,7 @@ CHOREO.bladesaint = {
 
 
 
-    await wait(520);
+    await wait(1510);
     Sfx.slash(true);
     Sfx.shing();
     const sweep = makeTrail({ width: 0.5, c1: SAI.white.clone(), c2: SAI.violet.clone(), wave: 0.02, n: 34 });
@@ -59542,10 +59618,10 @@ CHOREO.bladesaint = {
     sweep.fade(320);
     crescent(fc.clone().setY(1.0), {
       roll: 0.05,
-      size: 3.05,
+      size: 2.24,
       sx: 1.6,
       color: C(.48,.16,1.2),
-      rim: SAI.white.clone(),
+      rim: C(.76,.81,1.15),
       ink: SAI.ink.clone(),
       dur: 110,
       fade: 420,
@@ -59558,10 +59634,10 @@ CHOREO.bladesaint = {
     screenFlash(.035,.012,.08,110);
     windStreaks(V3(x0,1.05,fc.z),V3(x1,1.32,fc.z),{n:7,spread:.22,col:C(.38,.09,1.1),core:SAI.white.clone(),dur:115,fade:390,width:.026});
     c.impact(waveHits(1), { hitstop: 40, shake: 0.4, sparks: false, knock: 0.35, heavy: true });
-    await wait(560);
+    await wait(340);
     // ── 3. 정면 위에서: 하늘을 가르는 마지막 일격 ──
-    CamRig.tPos.set(fc.x, 3.6, fc.z + zs * 7.4);
-    CamRig.tLook.set(fc.x, 1.4, fc.z);
+    CamRig.tPos.set(fc.x+1.5*zs,1.79,fc.z+zs*6.92);
+    CamRig.tLook.set(fc.x,2.73,fc.z-zs*2.1);
     CamRig.tFov = 50;
     CamRig.lambda = 3.6;
     saintBlink(
@@ -59575,12 +59651,11 @@ CHOREO.bladesaint = {
     tween(300, e => {
       TINT.ult = 0.85 + 0.15 * e;
     });
-    heavens(fc.clone().setY(1.68),zs,2,1330,1190);
     CamRig.lambda=9;
     tween(1050,e=>{
-      CamRig.tPos.set(fc.x+zs*3.7*(1-e),1.05+1.12*e,fc.z+zs*(5.8-.95*e));
-      CamRig.tLook.set(fc.x,2.1-.45*e,fc.z);
-      CamRig.tFov=64-21*e;
+      CamRig.tPos.set(fc.x+zs*1.5*(1-e),1.79+.25*e,fc.z+zs*(6.92-.49*e));
+      CamRig.tLook.set(fc.x,2.73+.5*e,fc.z-zs*2.1);
+      CamRig.tFov=49-3*e;
       uv.offset.x=fc.x-home.x+zs*(-1.48+.64*e);
       uv.offset.y=3.25+.52*Math.sin(e*Math.PI);
       uv.extraRot.z=zs*(-.58+.22*e);
@@ -59609,25 +59684,25 @@ CHOREO.bladesaint = {
     // 내리베기
     Sfx.slash(true);
     Sfx.shing();
-    const top = fc.clone().add(V3(-.53*zs, 4.4, zs * 0.5)),
+    const top=fc.clone().add(V3(-.82*zs,7.9,zs*.15)),
       bot = fc.clone().setY(0.0);
-    skyLance(top, bot, { w: .16, dur: 170, hold: 300 });
-    crescent(fc.clone().setY(1.5), {
-      roll: Math.PI / 2 + 0.12,
-      size: 4.2,
-      sx: 1.2,
-      color: C(1.5, .02, .12),
-      rim: SAI.white.clone(),
-      ink: SAI.ink.clone(),
-      dur: 90,
-      fade: 500,
-    });
+    skyLance(top,bot,{w:.085,dur:175,hold:125});
+
+
+
+
+
+
+
+
+
+
     await tween(
       170,
       e => {
         uv.extraRot.z=zs*(-.36+1.1*e);
-        CamRig.tFov=43+24*e;
-        CamRig.tPos.z=fc.z+zs*(4.85+4.6*e);
+        CamRig.tFov=46+5*e;
+        CamRig.tPos.z=fc.z+zs*(6.43+1.1*e);
         uv.offset.copy(
           fc
             .clone()
@@ -59638,20 +59713,25 @@ CHOREO.bladesaint = {
       },
       ease.inCubic,
     );
-    hitstop(160);
+    horizon.strike();
+    hitstop(115);
     CamRig.shake(0.5);
     screenFlash(.09,.008,.018,135);
     await wait(120);
     // 화면이 찢어진다
 
-    const sh = wait(1040);
-    CamRig.lambda=12;
-    tween(720,e=>{CamRig.tPos.set(fc.x+zs*(1.85*e),2.17+e*.65,fc.z+zs*(9.45-3.5*e));},ease.outCubic);
+    const sh=wait(1450).then(()=>horizon.dispose());
+    CamRig.lambda=6.8;
+    tween(1240,e=>{
+      CamRig.tPos.set(fc.x+zs*1.41*e,2.04+e*.9,fc.z+zs*(7.53+3.55*e));
+      CamRig.tLook.set(fc.x,3.23-1.78*e,fc.z-zs*2.1*(1-e));
+      CamRig.tFov=51+6*e;
+    },ease.inOutCubic);
 
     Sfx.explode();
     Sfx.glass();
-    CamRig.shake(1.1);
-    flashLight(fc.clone().setY(1), 0xd0a0ff, 18, 600);
+    CamRig.shake(.42);
+    flashLight(fc.clone().setY(1),0xff1640,9,480);
 
     shockwave(fc, SAI.violet.clone(), 6, 700);
     crack(fc, 2.8);
@@ -71547,7 +71627,7 @@ async function asuraUlt(c) {
     F = AUL_FORM[N],
     K = (N - 2) / 4,
     M = aulMats();
-  const T = asuraPhantomTex(),
+  const
     foes = [...new Set(shots)],
     fc = centerOfViews(foes),
     mine = fc.z > 0,
@@ -71658,35 +71738,33 @@ async function asuraUlt(c) {
   if (N >= 4) for (let i = 0; i < 2 + N; i++) wait(300 + i * 420).then(() => aulComet(core, i % 2 ? 1 : -1));
   await wait(380 + 720 * K);
   camMain();
-  // ── 3. 쏟아지는 용암에서 거대한 아수라가 일어선다
+  // Floating arsenal
   const g = new THREE.Group();
   fxGroup.add(g);
-  const pg = new THREE.PlaneGeometry(1, 1);
-  const mkL = (map, col, add, ro) => {
-    const m = new THREE.Mesh(
-      pg,
-      new THREE.MeshBasicMaterial({
-        map,
-        color: col,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        depthTest: false,
-        blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
-      }),
-    );
-    m.renderOrder = ro;
-    g.add(m);
-    return m;
-  };
-  const halo = mkL(T.halo, ASR.ember.clone().multiplyScalar(0.7), true, 20),
-    bodyM = mkL(T.ph, C(1.5, 1.4, 1.4), false, 21),
-    glowM = mkL(T.phGlow, C(2.0, 1.7, 1.5), true, 22),
-    eyeM = mkL(T.phEye, C(4.6, 3.4, 1.6), true, 23);
-  bodyM.visible=glowM.visible=eyeM.visible=false;
-  const animateKing=dreadKing(g);
-  halo.scale.setScalar(1.12);
-  halo.position.y = 0.17;
+  const forgePulse=furnace(g);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   let pa = 0,
     hz = 0,
     ey = 0,
@@ -71697,13 +71775,13 @@ async function asuraUlt(c) {
     breath += dr;
     pulse *= 0.93;
     g.position.copy(P0).add(V3(0, -2.6 * (1 - rise) + Math.sin(breath * 1.6) * 0.04, 0));
-    g.rotation.y=.14*Math.sin(breath*.92);animateKing(breath,pa,pulse);
+    forgePulse(breath,pa,pulse);
     g.scale.setScalar(H * (1 + pulse * 0.02));
-    bodyM.material.opacity = pa * 0.96;
-    glowM.material.opacity = pa * (0.62 + 0.12 * Math.sin(breath * 7) + pulse * 0.5);
-    eyeM.material.opacity = ey * (0.85 + 0.15 * Math.sin(breath * 18));
-    halo.material.opacity = hz;
-    halo.rotation.z -= dr * 0.5;
+
+
+
+
+
   });
   await tween(
     620,
@@ -71736,11 +71814,11 @@ async function asuraUlt(c) {
   const sh = (s, j) =>
     g.position
       .clone()
-      .addScaledVector(_camRight(), s * H * (0.235 + (j === 2 ? 0.01 : 0)))
-      .addScaledVector(_camUp(), H * (-0.045 - j * 0.035))
+      .addScaledVector(_camRight(),s*H*(.13+j*.048))
+      .addScaledVector(_camUp(),H*(.078-j*.13))
       .addScaledVector(toCam(), 0.05);
   const arms = F.arm.map(([k, s, j, a]) => ({
-    m: asuraArm(k, { order: j === 0 ? 24 : 18, depth: false, body: C(1.4, 1.3, 1.3), glow: C(2.6, 2.0, 1.6) }),
+    m: infernalWeapon(k),
     s,
     j,
     k,
@@ -71751,7 +71829,7 @@ async function asuraUlt(c) {
     tk: 0,
     ang: -s * a,
   }));
-  const AL = H * 0.5;
+  const AL=H*.62;
   let sway = 0,
     gone = 0;
   const stopA = liveUpdater((dt, dr) => {
@@ -71814,7 +71892,7 @@ async function asuraUlt(c) {
       await wait(o.hold);
     }
     Sfx.whoosh();
-    const gh = o.ghost ? [0, 1, 2].map(() => asuraArm(q.k, { order: 17, depth: false })) : [];
+    const gh=o.ghost?[0,1,2].map(()=>infernalWeapon(q.k,true)):[];
     await tween(
       o.down || 105,
       e => {
