@@ -52212,13 +52212,13 @@ function heavens(origin,side,mode,charge,tail){
     spin.push((q,b,t)=>{disk.rotation.set(.21+.29*Math.sin(t*3),0,-.38+.18*q);axis.rotation.y=q*.86;axis.scale.setScalar(.001+(1-sat((q-.77)/.23))**2)});
   }else{
     // A common fracture edge splits into separately tumbling wedges.
-    const stone=alloy(0x181326,.71,.26),edge=lit(C(2.65,.027,.078));
+    const stone=alloy(0x130e25,.76,.18),edge=lit(C(2.65,.027,.078));
     const seam=Array.from({length:41},(_,i)=>V3(.047*Math.sin(i*2.4)+.014*Math.cos(i*7),i*.32-6.4,-.55+.09*Math.sin(i*.94)));
     for(const sideX of [-1,1]){
       const lip=arc(seam,.022,edge);
       spin.push((q,b)=>{lip.position.x=sideX*(.035+.18*q**6+3.4*b)});
       for(let j=0;j<40;j++){
-        const a=seam[j],c=seam[j+1],d=.7+Math.random()*3.2;
+        const a=seam[j],c=seam[j+1],d=.42+Math.random()*1.6;
         const v=V3(sideX*d,a.y+Math.random()*1.8-.72,-.9-3*Math.random());
         const back=V3(sideX*d*.43,c.y-.25,-2.3-Math.random()*3);
         const mid=a.clone().add(c).add(v).add(back).multiplyScalar(.25);
@@ -52235,12 +52235,17 @@ function heavens(origin,side,mode,charge,tail){
         });
       }
     }
-    const plume=new T.Group();axis.add(plume);
-    for(let i=0;i<37;i++){
-      const a=i*2.4,r=.15+.019*i;
-      const trail=arc(Array.from({length:22},(_,k)=>V3(r*Math.sin(a+.23*k),k*.62-6.2,-2.3+r*Math.cos(a+.23*k))),.004+i%4*.004,lit(C(1.35,.014,.075)),plume);
+    const plume=new T.Group();axis.add(plume);plume.position.z=-1.38;
+    const core=part(new T.CylinderGeometry(.028,.028,14,12),lit(C(3.2,.34,.46)),0,0,0,plume);
+    for(let j=1;j<=9;j++){
+      const m=lit(C(1.72,.009,.038));m.transparent=true;m.depthWrite=false;m.blending=T.AdditiveBlending;m.opacity=.17/j;
+      part(new T.CylinderGeometry(.07*j,.07*j,14,16),m,0,0,0,plume);
     }
-    spin.push((q,b,t)=>{plume.rotation.y=t*2.4;plume.scale.x=.01+q**6+3*b});
+    for(let i=0;i<37;i++){
+      const a=i*2.4,r=.045+.009*i;
+      const trail=arc(Array.from({length:22},(_,k)=>V3(r*Math.sin(a+.23*k),k*.62-6.2,r*Math.cos(a+.23*k))),.004+i%4*.004,lit(C(1.35,.014,.075)),plume);
+    }
+    spin.push((q,b,t)=>{plume.rotation.y=t*2.4;plume.scale.set(.01+q**5+1.15*b,1,.01+q**5+1.15*b)});
     axis.rotation.z=-.116;
   }
   const n=SETTINGS.low?110:315,rocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),alloy(oracle?0xd4984e:0x22243e,.62,.25),n);
@@ -52252,11 +52257,11 @@ function heavens(origin,side,mode,charge,tail){
     lamp.position.set(Math.sin(t*4)*1.2,1,1.9);lamp.intensity=14*Math.sin(f*Math.PI)+22*q**9*(1-e);
     for(const fn of spin)fn(q,b,t);
     for(let i=0;i<n;i++){
-      const u=(i*.618)%1,v=(i*.389)%1,a=i*2.4+t*(.55+v)+q**4*1.8;
+      const u=(i*.6180339)%1,v=(i*.38971)%1,a=i*2.4+t*(.55+v)+q**4*1.8;
       const r=(1.45+u*3.6)*(1-.91*q**6)+e*(3+v*4);
       if(split)o.position.set((i%2?1:-1)*(.23+u*4+e*3),v*8-4+q,Math.sin(a)*1.5+e*4);
       else o.position.set(r*Math.cos(a),r*(.19*Math.sin(a)-.25*Math.cos(a))+(v-.5)*(.38+e*3),r*Math.sin(a));
-      const size=(oracle?.018:.085)*(.12+u**4);o.scale.set(size,size*(split?4:.74),size*.67);o.rotation.set(a,v*6+t,i+t*2);o.updateMatrix();rocks.setMatrixAt(i,o.matrix);
+      const size=(oracle?.018:split?.125:.052)*(.12+u**4);o.scale.set(size,size*(split?4:.74),size*.67);o.rotation.set(a,v*6+t,i+t*2);o.updateMatrix();rocks.setMatrixAt(i,o.matrix);
     }
     rocks.instanceMatrix.needsUpdate=true;
   });
