@@ -52108,6 +52108,111 @@ async function ninjaFlipHome(uv, dur) {
   Sfx.land();
 }
 
+// Eclipse corona, relativistic disc and a moving sword fissure in battle space.
+function astralScene(origin,side,mode,charge,tail){
+  const T=THREE, cut=mode===2, solar=mode===0;
+  const root=new T.Group();root.position.copy(origin);root.rotation.y=side<0?Math.PI:0;fxGroup.add(root);
+  const uni={phase:{value:0},fall:{value:0},clock:{value:0},styleId:{value:mode}};
+  const sky=new T.Mesh(new T.PlaneGeometry(30,19),new T.ShaderMaterial({
+    uniforms:uni,transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`varying vec2 plane;
+      void main(){plane=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`
+    varying vec2 plane;
+    uniform float phase,fall,clock,styleId;
+    float hash(vec2 p){vec3 p3=fract(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+    float noise(vec2 p){
+      vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+    }
+    float dust(vec2 p){float s=0.;float a=.55;for(int i=0;i<5;i++){s+=a*noise(p);p=mat2(1.61,1.23,-1.23,1.61)*p+13.7;a*=.51;}return s;}
+    void main(){
+      vec2 p=plane*.46;
+      float t=clock,r=length(p),q=phase,b=fall;
+      float cloud=dust(p*1.7+vec2(.12*t,0.));
+      vec3 col=vec3(.002,.003,.012)+vec3(.055,.065,.17)*pow(cloud,3.);
+      vec2 st=p*68.;float h=hash(floor(st));
+      col+=vec3(.45,.64,1.)*smoothstep(.976,1.,h)*exp(-75.*dot(fract(st)-.5,fract(st)-.5));
+      if(styleId>1.5){
+        vec2 z=mat2(.994,.109,-.109,.994)*p;
+        float a=abs(z.x);
+        float n=dust(vec2(z.y*3.-t*2.,a*13.+t));
+        float width=(.008+.23*pow(q,5.)+.34*b)*(.48+n)*max(.13,1.-abs(z.y)*.39);
+        float d=abs(a-width);
+        vec3 fire=mix(vec3(.17,.035,.76),vec3(2.15,.008,.041),smoothstep(.46,.91,q));
+        col+=fire*(.044/(d+.033))*pow(n*1.8,3.);
+        col+=vec3(1.,.8,.94)*(.005/(d+.002))*(.45+n);
+        col*=mix(.03,1.,smoothstep(-.009,.003,a-width));
+        col+=vec3(1.6,.26,.18)*exp(-a*150.)*q;
+        col+=fire*.7*pow(cloud,3.)*exp(-a*.9);
+      }else{
+        float size=.16+.74*(1.-pow(1.-q,3.));
+        size*=max(.055,1.-smoothstep(.82,1.,q)*.94);
+        vec2 v=p/size;
+        float rad=length(v);
+        vec2 dir=v/max(rad,.0001);
+        float ang=atan(v.y,v.x);
+        float rim=abs(rad-1.);
+        float grain=dust(dir*5.+vec2(t*.51,rad*4.-t));
+        vec3 gold=styleId<.5?vec3(1.,.41,.064):vec3(.12,.43,1.);
+        vec3 hot=styleId<.5?vec3(1.,.86,.5):vec3(.59,.91,1.);
+        float plume=pow(grain*1.75,4.)*exp(-rim*4.8);
+        col+=gold*(plume*.64+.08/(rim+.08));
+        col+=hot*(.013/(rim+.004))*(.6+grain);
+        col*=smoothstep(.969,1.002,rad);
+        vec2 disk=vec2(v.x,v.y+.21*v.x);
+        disk.y-=sign(disk.y)*.76*exp(-disk.x*disk.x*1.2)*smoothstep(.025,.45,abs(disk.y));
+        disk.y*=5.8;
+        float rho=length(disk);
+        float streak=dust(vec2(rho*14.-t,atan(disk.y,disk.x)*2.+t*1.7+rho*3.));
+        float band=exp(-abs(disk.y)*1.45)*(.3+pow(streak*1.66,4.))*exp(-abs(disk.x)*.57);
+        col+=(hot*.44+gold)*band*mix(.16,1.,smoothstep(.78,1.,rad))*(.72+.34*dir.x);
+        col+=hot*exp(-abs(v.y+.21*v.x)*126.)*.71;
+      }
+      float shock=abs(r-b*5.);
+      col+=vec3(.64,.77,1.)*exp(-shock*26.)*smoothstep(0.,.14,b)*(1.-b);
+      gl_FragColor=vec4(col,smoothstep(0.,.19,q)*(1.-smoothstep(.18,1.,b))*(1.-smoothstep(3.3,4.3,r)));
+    }`
+  }));
+  sky.position.z=-2.25;sky.renderOrder=-4;root.add(sky);
+  const n=SETTINGS.low?170:460;
+  const geo=new T.IcosahedronGeometry(1,cut?0:1),pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),k=.92+.19*Math.sin(7*x+4*y)*Math.cos(6*z);
+    pos.setXYZ(i,k*x,k*y,k*z);
+  }
+  geo.computeVertexNormals();
+  const debris=new T.InstancedMesh(geo,new T.MeshStandardMaterial({
+    color:cut?0x333451:0x433b34,roughness:cut?.14:.69,metalness:cut?.86:.28,flatShading:true
+  }),n);
+  root.add(debris);debris.frustumCulled=false;
+  const dummy=new T.Object3D(),data=Array.from({length:n},(_,i)=>[i*2.39996,Math.random(),Math.random(),Math.random()]);
+  const lamp=new T.PointLight(solar?0xffaa4a:cut?0xab86ff:0x77c7ff,0,11,2);
+  lamp.position.set(0,.3,.6);root.add(lamp);
+  const free=()=>{if(epicStages.delete(free)){debris.dispose();disposeTree(root)}};
+  epicStages.add(free);
+  tween(charge+tail,f=>{
+    const ms=f*(charge+tail),t=ms*.001,q=Math.min(1,ms/charge),b=Math.max(0,(ms-charge)/tail),e=1-(1-b)**3;
+    uni.phase.value=q;uni.fall.value=b;uni.clock.value=t;
+    lamp.intensity=(solar?17:9)*Math.sin(Math.PI*f)+36*Math.exp(-b*10)*q**8;
+    for(let i=0;i<n;i++){
+      const [a,u,v,w]=data[i],s=(.008+.145*u**6)*Math.min(1,q*4)*(1-b*b);
+      const rot=a+t*(.32+v*.48)+q**5*1.4;
+      const radius=(2.25+3.55*w)*(1-.88*q**6)+e*(4+v*5);
+      if(cut){
+        const sideX=i%2?1:-1;
+        dummy.position.set(sideX*(.37+w*4.45)*(1-.74*q)+sideX*e*(1+5*u),v*8-4+q*.64-e*1.6,Math.sin(a)*1.85+e*5);
+        dummy.scale.set(s*.43,s*(1.2+v*3.1),s*.72);
+      }else{
+        dummy.position.set(radius*Math.cos(rot),radius*(.22*Math.sin(rot)-.2*Math.cos(rot))+(v-.5)*(.4+e*4),radius*Math.sin(rot));
+        dummy.scale.set(s,s*(.47+v),s*.83);
+      }
+      dummy.rotation.set(a+t*v,rot*2+b*6,w*3+t*u);dummy.updateMatrix();debris.setMatrixAt(i,dummy.matrix);
+    }
+    debris.instanceMatrix.needsUpdate=true;
+  },ease.linear).then(free);
+}
+
 // World-space choreography. Local +Z faces the attacking camera.
 const epicStages = new Set();
 function epicStage(kind, center, side, charge, tail, count=6) {
@@ -52225,7 +52330,7 @@ function swordFrame(g,snap,x,y,t){
     g.save();g.rotate(.11943);g.drawImage(snap,-x,-y);g.restore();
     g.fillStyle='rgba(8,2,28,'+(.54*cut)+')';g.fillRect(-r,-r,2*r,2*r);
     const bloom=g.createLinearGradient(0,0,side*133*u,0);
-    bloom.addColorStop(0,'#ffffff');bloom.addColorStop(.027,'#ffcfff');bloom.addColorStop(.05,'#cb64ff');bloom.addColorStop(.18,'#6728ff92');bloom.addColorStop(1,'#26008200');
+    bloom.addColorStop(0,'#ffffff');bloom.addColorStop(.027,'#ffd4cd');bloom.addColorStop(.05,'#ff2149');bloom.addColorStop(.18,'#9c073982');bloom.addColorStop(1,'#26008200');
     g.fillStyle=bloom;g.fillRect(0,-r,side*133*u,2*r*cut);
     g.restore();
   }
@@ -59247,7 +59352,7 @@ CHOREO.bladesaint = {
     shockwave(fc, SAI.violet.clone().multiplyScalar(0.8), 4.6, 560);
     crack(fc, 2.2);
     debris(fc, 30, 1.2);
-    voidSpikes(fc, 1.3);
+
     c.impact(waveHits(0), { hitstop: 40, shake: 0.4, sparks: false, knock: 0.35, heavy: true });
     await wait(520);
     // ── 2. 옆에서: 블랙홀을 가르며 ──
@@ -59260,20 +59365,20 @@ CHOREO.bladesaint = {
     CamRig.lambda = 5;
     saintBlink(uv, V3(x0, 0.05, fc.z).sub(home));
     uv.extraRot.set(0, 0, 0.5);
-    const bh = blackHole(fc.clone().setY(1.0), { r: 0.42 });
-    tween(420, e => bh.set(e, 0.5 + e * 0.6), ease.outCubic);
+    astralScene(fc.clone().setY(1.35),zs,1,735,520);
+
     Sfx.gust();
     Sfx.charge();
-    for (let i = 0; i < 10; i++)
-      wait(i * 30).then(() =>
-        physBit(
-          shardGeo,
-          voidCrystalMat,
-          fc.clone().add(V3((Math.random() - 0.5) * 3, 0.1, (Math.random() - 0.5) * 2)),
-          V3((Math.random() - 0.5) * 1, 2.4 + Math.random() * 1.5, (Math.random() - 0.5) * 1),
-          { life: 0.9, sound: false, spin: 10 },
-        ),
-      );
+
+
+
+
+
+
+
+
+
+
     await wait(520);
     Sfx.slash(true);
     Sfx.shing();
@@ -59287,21 +59392,12 @@ CHOREO.bladesaint = {
       fade: 380,
       width: 0.08,
     });
-    let released=0;
     await tween(
       200,
       e => {
         uv.offset.copy(V3(x0 + (x1 - x0) * e, 0.05, fc.z).sub(home));
         uv.root.position.copy(home).add(uv.offset);
         sweep.push(uv.chest);
-        // Release shards as the leading edge passes each point, independent of fps.
-        const count = SETTINGS.low ? 12 : 32;
-        while (released < count * e) {
-          const a = released++ / count, sign = released%2 ? 1 : -1;
-          physBit(shardGeo, voidCrystalMat, V3(x0+(x1-x0)*a, .93+.12*sign, fc.z),
-            V3(.4+Math.random()*1.8,sign*(1.5+Math.random()*4),zs*(1.2+Math.random()*3)),
-            {life:.77,sound:false,spin:9+Math.random()*6});
-        }
         afterimage(uv, C(1.6, 0.5, 3.2), 240);
       },
       ease.inOutCubic,
@@ -59309,21 +59405,21 @@ CHOREO.bladesaint = {
     sweep.fade(320);
     crescent(fc.clone().setY(1.0), {
       roll: 0.05,
-      size: 3.4,
+      size: 3.05,
       sx: 1.6,
-      color: C(1.8, 0.45, 3.6),
+      color: C(.48,.16,1.2),
       rim: SAI.white.clone(),
       ink: SAI.ink.clone(),
-      dur: 120,
+      dur: 110,
       fade: 420,
     });
-    tween(200, e => bh.set(1 - e, 1.1 + e * 0.8), ease.inCubic).then(() => bh.dispose());
+
     Sfx.explode();
     impactFrame(40);
     hitstop(90);
     CamRig.shake(0.7);
-    screenFlash(0.22, 0.1, 0.3, 200);
-    energyDome(fc, { radius: 1.6, color: C(0.9, 0.3, 2.4), rim: C(3.6, 2.4, 4.8), dur: 700 });
+    screenFlash(.035,.012,.08,110);
+    windStreaks(V3(x0,1.05,fc.z),V3(x1,1.32,fc.z),{n:7,spread:.22,col:C(.38,.09,1.1),core:SAI.white.clone(),dur:115,fade:390,width:.026});
     c.impact(waveHits(1), { hitstop: 40, shake: 0.4, sparks: false, knock: 0.35, heavy: true });
     await wait(560);
     // ── 3. 정면 위에서: 하늘을 가르는 마지막 일격 ──
@@ -59342,9 +59438,9 @@ CHOREO.bladesaint = {
     tween(300, e => {
       TINT.ult = 0.85 + 0.15 * e;
     });
-    epicStage('rift',fc.clone().setY(1.4),zs,1010,1160);
+    astralScene(fc.clone().setY(1.68),zs,2,1330,1190);
     CamRig.lambda=9;
-    tween(850,e=>{
+    tween(1050,e=>{
       CamRig.tPos.set(fc.x+zs*3.7*(1-e),1.05+1.12*e,fc.z+zs*(5.8-.95*e));
       CamRig.tLook.set(fc.x,2.1-.45*e,fc.z);
       CamRig.tFov=64-21*e;
@@ -59353,10 +59449,10 @@ CHOREO.bladesaint = {
       uv.extraRot.z=zs*(-.58+.22*e);
       uv.root.position.copy(home).add(uv.offset);
     },ease.inOutCubic);
-    const eye = voidEye(fc.clone().setY(1.5), 3.4);
+    
     Sfx.charge();
     Sfx.gust();
-    await tween(620, e => eye.set(e, 0.3 + e * 0.75), ease.outCubic);
+    await wait(835);
     for (let i = 0; i < 30; i++) {
       const d = rndDir();
       PA.emit({
@@ -59378,12 +59474,12 @@ CHOREO.bladesaint = {
     Sfx.shing();
     const top = fc.clone().add(V3(-.53*zs, 4.4, zs * 0.5)),
       bot = fc.clone().setY(0.0);
-    skyLance(top, bot, { w: 0.55, dur: 170, hold: 300 });
+    skyLance(top, bot, { w: .16, dur: 170, hold: 300 });
     crescent(fc.clone().setY(1.5), {
       roll: Math.PI / 2 + 0.12,
       size: 4.2,
       sx: 1.2,
-      color: C(1.8, 0.45, 3.6),
+      color: C(1.5, .02, .12),
       rim: SAI.white.clone(),
       ink: SAI.ink.clone(),
       dur: 90,
@@ -59407,42 +59503,42 @@ CHOREO.bladesaint = {
     );
     hitstop(160);
     CamRig.shake(0.5);
-    screenFlash(0.34, 0.06, 0.6, 320);
+    screenFlash(.09,.008,.018,135);
     await wait(120);
     // 화면이 찢어진다
     const sp = toScreen(fc.clone().setY(1.2));
-    const sh = screenShatter(sp.x, sp.y, { dur: 1300, rays: 16, sword: true });
+    const sh = screenShatter(sp.x, sp.y, { dur: 1040, rays: 10, sword: true });
     await new Promise(r => postRenderOnce.push(r)); // 화면을 찍은 뒤에 이어 감 (격파 임팩트 프레임이 찍히지 않게)
-    eye.dispose();
+
     Sfx.explode();
     Sfx.glass();
     CamRig.shake(1.1);
-    flashLight(fc.clone().setY(1), 0xd0a0ff, 60, 600);
-    lightningRing(fc, { r: 3.0, n: 20 });
+    flashLight(fc.clone().setY(1), 0xd0a0ff, 18, 600);
+
     shockwave(fc, SAI.violet.clone(), 6, 700);
     crack(fc, 2.8);
     debris(fc, 46, 1.6);
-    crystalCross(fc, {
-      arms: 8,
-      r: 1.9,
-      n: 5,
-      h: 1.9,
-      mat: voidCrystalMat,
-      glow: voidCrystalGlow,
-      hold: 700,
-      rot: Math.random() * 3,
-      col: C(1.4, 1.0, 4.0),
-      dur: 160,
-      tex: TEX.lily,
-    });
-    for (let i = 0; i < 16; i++)
-      physBit(
-        shardGeo,
-        voidCrystalMat,
-        fc.clone().add(V3((Math.random() - 0.5) * 1.5, 0.6 + Math.random(), (Math.random() - 0.5) * 1.5)),
-        V3((Math.random() - 0.5) * 7, 2 + Math.random() * 4, (Math.random() - 0.5) * 7),
-        { life: 1.2, sound: false, spin: 14 },
-      );
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     // 꽃이 한꺼번에 터짐 (표식이 많을수록 크게)
     foes.forEach(v => {
       if (!v.alive) return;
@@ -67747,10 +67843,18 @@ async function prophetForesee(c) {
   );
   const at = cardTop(uv).add(V3(0, 0.62, 0));
   const orb = omenOrb(at, { r: 0.3 });
-  epicStage('stars',at,1,790,550);
+  const signZ=uv.side===0?1:-1;
+  const focus=at.clone().add(V3(0,.76,-signZ*.85));
+  astralScene(focus,signZ,0,1510,940);
+  CamRig.lambda=7;
+  tween(1190,e=>{
+    CamRig.tLook.copy(focus);
+    CamRig.tPos.set(at.x+signZ*(3.75-4.25*e),1.22+1.35*e,at.z+signZ*(6.8-1.66*e));
+    CamRig.tFov=62-17*e;
+  },ease.inOutCubic);
   Sfx.omen();
   Sfx.magic();
-  await tween(380, e => orb.set(e, 0.3 + 0.7 * ease.outBack(e)), ease.linear);
+  await tween(1080,e=>orb.set(e*.57,.28+.37*e),ease.inOutCubic);
   // 다음에 움직일 적을 비춤 (무엇을 예언했는지는 드러나지 않음)
   const nx = nextFoeView(uv);
   if (nx && nx.alive) {
@@ -67762,7 +67866,15 @@ async function prophetForesee(c) {
   }
   // 공격: 금빛 빛줄기 세 가닥
   if (tv) {
-    await Promise.all([0, 1, 2].map(i => goldRibbon(at, tv.chest.clone(), { dur: 300, w: 0.1, curl: 0.8, delay: i * 50 })));
+    const from=CamRig.tLook.clone(),dest=tv.chest.clone();
+    tween(550,e=>{
+      CamRig.tLook.copy(from).lerp(dest,e);
+      CamRig.tPos.set(at.x-signZ*(.5+2*e),2.57+1.26*e,at.z+signZ*5.14+(dest.z-at.z)*e*.65);
+      CamRig.tFov=45+16*e;
+    },ease.inOutCubic);
+    await Promise.all([0,1,2].map(i=>goldRibbon(focus,dest,{dur:360,w:.065,curl:1.7,delay:i*50})));
+    flashLight(dest,0xffb151,22,410);
+    shockwave(tv.home,PRO.gold.clone(),3.4,520);
     Sfx.shing();
     starFlash(tv.chest, { size: 1.0, color: PRO.gold.clone(), core: PRO.white.clone(), dur: 200, rays: 4, rot: Math.PI / 4 });
     burst(tv.chest, { count: 22, speed: 2.4, color: [PRO.gold, PRO.pale, PRO.violet], size: 0.03, life: 0.45 });
@@ -68214,7 +68326,7 @@ async function prophetHorizon(c) {
   });
   // 빛의 통로: 화면 가장자리에서 구멍으로 빨려 드는 흰 빛줄기 (나선)
   const streaks = [];
-  for (let i = 0; i < 26; i++)
+  for (let i = 0; i < 12; i++)
     streaks.push({
       b: makeBand(C(3.2, 3.8, 5).multiplyScalar(0.6 + Math.random() * 0.6), C(5, 5, 5), true, false),
       a0: Math.random() * 6.28,
@@ -68246,7 +68358,7 @@ async function prophetHorizon(c) {
       s.b.material.uniforms.uA.value = A * Math.sin(k * Math.PI);
     });
   });
-  epicStage('stars',hc,zs,1130,780);
+  astralScene(hc,zs,1,1760,1100);g.visible=false;
   tween(1550,e=>CamRig.tPos.set(fc.x+zs*3.7*Math.cos(1.9*e),1.35+4*e,fc.z+zs*(6.7+1.4*Math.sin(e*3.14))),ease.inOutCubic);
   await tween(
     700,
