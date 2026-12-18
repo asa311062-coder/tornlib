@@ -52108,111 +52108,271 @@ async function ninjaFlipHome(uv, dur) {
   Sfx.land();
 }
 
-// Eclipse corona, relativistic disc and a moving sword fissure in battle space.
-function astralScene(origin,side,mode,charge,tail){
-  const T=THREE, cut=mode===2, solar=mode===0;
-  const root=new T.Group();root.position.copy(origin);root.rotation.y=side<0?Math.PI:0;fxGroup.add(root);
-  const uni={phase:{value:0},fall:{value:0},clock:{value:0},styleId:{value:mode}};
-  const sky=new T.Mesh(new T.PlaneGeometry(30,19),new T.ShaderMaterial({
-    uniforms:uni,transparent:true,depthWrite:false,side:T.DoubleSide,
-    vertexShader:`varying vec2 plane;
-      void main(){plane=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`
-    varying vec2 plane;
-    uniform float phase,fall,clock,styleId;
-    float hash(vec2 p){vec3 p3=fract(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
-    float noise(vec2 p){
-      vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-    }
-    float dust(vec2 p){float s=0.;float a=.55;for(int i=0;i<5;i++){s+=a*noise(p);p=mat2(1.61,1.23,-1.23,1.61)*p+13.7;a*=.51;}return s;}
-    void main(){
-      vec2 p=plane*.46;
-      float t=clock,r=length(p),q=phase,b=fall;
-      float cloud=dust(p*1.7+vec2(.12*t,0.));
-      vec3 col=vec3(.002,.003,.012)+vec3(.055,.065,.17)*pow(cloud,3.);
-      vec2 st=p*68.;float h=hash(floor(st));
-      col+=vec3(.45,.64,1.)*smoothstep(.976,1.,h)*exp(-75.*dot(fract(st)-.5,fract(st)-.5));
-      if(styleId>1.5){
-        vec2 z=mat2(.994,.109,-.109,.994)*p;
-        float a=abs(z.x);
-        float n=dust(vec2(z.y*3.-t*2.,a*13.+t));
-        float width=(.008+.23*pow(q,5.)+.34*b)*(.48+n)*max(.13,1.-abs(z.y)*.39);
-        float d=abs(a-width);
-        vec3 fire=mix(vec3(.17,.035,.76),vec3(2.15,.008,.041),smoothstep(.46,.91,q));
-        col+=fire*(.044/(d+.033))*pow(n*1.8,3.);
-        col+=vec3(1.,.8,.94)*(.005/(d+.002))*(.45+n);
-        col*=mix(.03,1.,smoothstep(-.009,.003,a-width));
-        col+=vec3(1.6,.26,.18)*exp(-a*150.)*q;
-        col+=fire*.7*pow(cloud,3.)*exp(-a*.9);
-      }else{
-        float size=.16+.74*(1.-pow(1.-q,3.));
-        size*=max(.055,1.-smoothstep(.82,1.,q)*.94);
-        vec2 v=p/size;
-        float rad=length(v);
-        vec2 dir=v/max(rad,.0001);
-        float ang=atan(v.y,v.x);
-        float rim=abs(rad-1.);
-        float grain=dust(dir*5.+vec2(t*.51,rad*4.-t));
-        vec3 gold=styleId<.5?vec3(1.,.41,.064):vec3(.12,.43,1.);
-        vec3 hot=styleId<.5?vec3(1.,.86,.5):vec3(.59,.91,1.);
-        float plume=pow(grain*1.75,4.)*exp(-rim*4.8);
-        col+=gold*(plume*.64+.08/(rim+.08));
-        col+=hot*(.013/(rim+.004))*(.6+grain);
-        col*=smoothstep(.969,1.002,rad);
-        vec2 disk=vec2(v.x,v.y+.21*v.x);
-        disk.y-=sign(disk.y)*.76*exp(-disk.x*disk.x*1.2)*smoothstep(.025,.45,abs(disk.y));
-        disk.y*=5.8;
-        float rho=length(disk);
-        float streak=dust(vec2(rho*14.-t,atan(disk.y,disk.x)*2.+t*1.7+rho*3.));
-        float band=exp(-abs(disk.y)*1.45)*(.3+pow(streak*1.66,4.))*exp(-abs(disk.x)*.57);
-        col+=(hot*.44+gold)*band*mix(.16,1.,smoothstep(.78,1.,rad))*(.72+.34*dir.x);
-        col+=hot*exp(-abs(v.y+.21*v.x)*126.)*.71;
-      }
-      float shock=abs(r-b*5.);
-      col+=vec3(.64,.77,1.)*exp(-shock*26.)*smoothstep(0.,.14,b)*(1.-b);
-      gl_FragColor=vec4(col,smoothstep(0.,.19,q)*(1.-smoothstep(.18,1.,b))*(1.-smoothstep(3.3,4.3,r)));
-    }`
-  }));
-  sky.position.z=-2.25;sky.renderOrder=-4;root.add(sky);
-  const n=SETTINGS.low?170:460;
-  const geo=new T.IcosahedronGeometry(1,cut?0:1),pos=geo.attributes.position;
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),k=.92+.19*Math.sin(7*x+4*y)*Math.cos(6*z);
-    pos.setXYZ(i,k*x,k*y,k*z);
+// All dimensions are in the same world units as the card table.
+function forge(parent){
+  const T=THREE;
+  function part(geo,mat,x=0,y=0,z=0,p=parent){
+    const m=new T.Mesh(geo,mat);m.position.set(x,y,z);p.add(m);return m;
   }
-  geo.computeVertexNormals();
-  const debris=new T.InstancedMesh(geo,new T.MeshStandardMaterial({
-    color:cut?0x333451:0x433b34,roughness:cut?.14:.69,metalness:cut?.86:.28,flatShading:true
-  }),n);
-  root.add(debris);debris.frustumCulled=false;
-  const dummy=new T.Object3D(),data=Array.from({length:n},(_,i)=>[i*2.39996,Math.random(),Math.random(),Math.random()]);
-  const lamp=new T.PointLight(solar?0xffaa4a:cut?0xab86ff:0x77c7ff,0,11,2);
-  lamp.position.set(0,.3,.6);root.add(lamp);
-  const free=()=>{if(epicStages.delete(free)){debris.dispose();disposeTree(root)}};
-  epicStages.add(free);
-  tween(charge+tail,f=>{
-    const ms=f*(charge+tail),t=ms*.001,q=Math.min(1,ms/charge),b=Math.max(0,(ms-charge)/tail),e=1-(1-b)**3;
-    uni.phase.value=q;uni.fall.value=b;uni.clock.value=t;
-    lamp.intensity=(solar?17:9)*Math.sin(Math.PI*f)+36*Math.exp(-b*10)*q**8;
-    for(let i=0;i<n;i++){
-      const [a,u,v,w]=data[i],s=(.008+.145*u**6)*Math.min(1,q*4)*(1-b*b);
-      const rot=a+t*(.32+v*.48)+q**5*1.4;
-      const radius=(2.25+3.55*w)*(1-.88*q**6)+e*(4+v*5);
-      if(cut){
-        const sideX=i%2?1:-1;
-        dummy.position.set(sideX*(.37+w*4.45)*(1-.74*q)+sideX*e*(1+5*u),v*8-4+q*.64-e*1.6,Math.sin(a)*1.85+e*5);
-        dummy.scale.set(s*.43,s*(1.2+v*3.1),s*.72);
-      }else{
-        dummy.position.set(radius*Math.cos(rot),radius*(.22*Math.sin(rot)-.2*Math.cos(rot))+(v-.5)*(.4+e*4),radius*Math.sin(rot));
-        dummy.scale.set(s,s*(.47+v),s*.83);
-      }
-      dummy.rotation.set(a+t*v,rot*2+b*6,w*3+t*u);dummy.updateMatrix();debris.setMatrixAt(i,dummy.matrix);
+  function alloy(color,metalness=.72,roughness=.28){
+    return new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide});
+  }
+  function lit(color){return new T.MeshBasicMaterial({color,side:T.DoubleSide})}
+  function arc(pts,r,mat,p=parent){
+    return part(new T.TubeGeometry(new T.CatmullRomCurve3(pts),Math.max(16,pts.length*2),r,6,false),mat,0,0,0,p);
+  }
+  function oval(x,y,z,w,h,d,mat,p=parent){
+    const m=part(new T.SphereGeometry(1,24,16),mat,x,y,z,p);m.scale.set(w,h,d);return m;
+  }
+  // Swept sections. Each section is a closed curve in space.
+  function loft(rows,mat,p=parent){
+    const geo=new T.BufferGeometry(),a=[],ix=[],n=rows[0].length;
+    for(let i=0;i<rows.length;i++)for(let j=0;j<n;j++){
+      const v=rows[i][j],k=i*n+j,b=i*n+(j+1)%n;
+      a.push(v.x,v.y,v.z);if(i)ix.push(k-n,k,b,b,b-n,k-n);
     }
-    debris.instanceMatrix.needsUpdate=true;
-  },ease.linear).then(free);
+    geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.setIndex(ix);geo.computeVertexNormals();
+    return part(geo,mat,0,0,0,p);
+  }
+  return {part,alloy,lit,arc,oval,loft};
+}
+function finiteRig(root,ms,update){
+  fxGroup.add(root);
+  function free(){if(epicStages.delete(free)){
+    root.traverse(o=>{if(o.isInstancedMesh)o.dispose()});disposeTree(root);
+  }}
+  epicStages.add(free);update(0,0);
+  return tween(ms,t=>update(t*ms,t),ease.linear).then(free);
+}
+function heavens(origin,side,mode,charge,tail){
+  const T=THREE,root=new T.Group(),axis=new T.Group(),tau=Math.PI*2;
+  root.position.copy(origin);root.rotation.y=side<0?Math.PI:0;root.add(axis);
+  const {part,alloy,lit,arc,oval,loft}=forge(axis),sat=x=>Math.min(1,Math.max(0,x));
+  const oracle=mode===0,split=mode===2,spin=[];
+  const lamp=new T.PointLight(oracle?0xffbd50:split?0xff1546:0x88bfff,0,12,2);root.add(lamp);
+  if(oracle){
+    // Brass armillary, revolving moons and an illuminated hourglass.
+    const gold=alloy(0xe6ae54,.83,.21),ivory=lit(C(1.32,.81,.27)),jade=alloy(0x0d5963,.54,.21);
+    gold.emissive.setRGB(.23,.088,.012);
+    for(let i=0;i<4;i++){
+      const g=new T.Group();axis.add(g);const R=1.06+i*.52;
+      for(const d of [-.055,.055])part(new T.TorusGeometry(R+d,.022,7,112),gold,0,0,0,g);
+      const ticks=new T.InstancedMesh(new T.BoxGeometry(),ivory,96),o=new T.Object3D();g.add(ticks);
+      for(let j=0;j<96;j++){
+        const a=tau*j/96;o.position.set(R*Math.cos(a),R*Math.sin(a),0);o.rotation.z=a;o.scale.set(j%8?.06:.25,.012,.018);o.updateMatrix();ticks.setMatrixAt(j,o.matrix);
+      }
+      for(let j=0;j<3;j++){
+        const a=tau*j/3+i,d=.11+i*.024;
+        const moon=oval(R*Math.cos(a),R*Math.sin(a),0,d,d,d,j===1?jade:gold,g);
+        part(new T.TorusGeometry(d*1.48,.009,5,42),ivory,0,0,0,moon.parent).position.copy(moon.position);
+      }
+      spin.push((q,b,t)=>{g.rotation.set(.43+i*.69+q*.75,.6*Math.sin(t+i*1.6),i+t*(i%2?1:-1)*(1+i*.16));g.scale.setScalar(.001+sat(q*3-i*.32)*(1-.98*sat((q-.81)*5.3)))});
+    }
+    for(const s of [-1,1]){
+      const bowl=part(new T.CylinderGeometry(s>0?.5:.055,s>0?.055:.5,.86,32,1,true),jade,0,s*.43);
+      for(let j=0;j<8;j++){
+        const a=tau*j/8;
+        arc([V3(0,0,0),V3(.28*Math.cos(a),s*.45,.28*Math.sin(a)),V3(.52*Math.cos(a),s*.86,.52*Math.sin(a))],.015,ivory);
+      }
+      part(new T.TorusGeometry(.51,.06,10,54),gold,0,s*.87).rotation.x=Math.PI/2;
+    }
+    spin.push((q,b,t)=>{axis.rotation.y=t*.92;axis.rotation.z=.23*Math.sin(t*3)+Math.PI*sat((q-.5)*2)});
+  }else if(!split){
+    // Opaque sphere occludes the far half of every orbit. The corona is a sphere shell.
+    oval(0,0,0,1.22,1.22,1.22,lit(0x000106));
+    const rim=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      vertexShader:`varying float edge;void main(){vec4 v=modelViewMatrix*vec4(position,1.);edge=abs(dot(normalize(normalMatrix*normal),normalize(-v.xyz)));gl_Position=projectionMatrix*v;}`,
+      fragmentShader:`varying float edge;void main(){gl_FragColor=vec4(vec3(.34,.73,1.65)*pow(1.-edge,3.)*2.,1.);}`});
+    oval(0,0,0,1.27,1.27,1.27,rim);
+    const disk=new T.Group();axis.add(disk);
+    const n=SETTINGS.low?20:34;
+    const plasma=new T.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{tm:{value:0}},
+      vertexShader:`varying vec3 local;void main(){local=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec3 local;uniform float tm;
+      void main(){
+        float r=length(local.xy),a=atan(local.y,local.x)+tm*3./r;
+        float swirl=sin(42.*r+3.*sin(a*4.+r)+a*6.)*.22+sin(103.*r+4.*a)*.13+.61;
+        float v=exp(-abs(r-1.58)*1.36)*swirl;
+        gl_FragColor=vec4(vec3(.28,.53,1.2)*v,.65);
+      }`
+    });
+    const torus=part(new T.TorusGeometry(2.82,1.46,24,148),plasma,0,0,0,disk);
+    torus.scale.z=.074;torus.rotation.x=Math.PI/2;spin.push((q,b,t)=>plasma.uniforms.tm.value=t);
+    for(let j=0;j<n;j++){
+      const r=1.31+3.74*(j/n)**1.75,a=j*2.4,pts=[];
+      for(let i=0;i<=58;i++){
+        const k=i/58,v=a+k*(3.1+2.8*Math.sin(j*4)**2),d=r+.17*k;
+        pts.push(V3(d*Math.cos(v),.062*Math.sin(3*v+j)+.08*Math.sin(j),d*Math.sin(v)));
+      }
+      const gain=(1-j/n)**2;
+      const strand=arc(pts,.004+.019*gain,lit(C(.08+gain*.63,.16+gain*.8,.36+gain*1.28)),disk);
+      spin.push((q,b,t)=>strand.rotation.y=-t*4.4/Math.pow(r,1.5));
+    }
+    spin.push((q,b,t)=>{disk.rotation.set(.21+.29*Math.sin(t*3),0,-.38+.18*q);axis.rotation.y=q*.86;axis.scale.setScalar(.001+(1-sat((q-.77)/.23))**2)});
+  }else{
+    // A common fracture edge splits into separately tumbling wedges.
+    const stone=alloy(0x181326,.71,.26),edge=lit(C(2.65,.027,.078));
+    const seam=Array.from({length:41},(_,i)=>V3(.047*Math.sin(i*2.4)+.014*Math.cos(i*7),i*.32-6.4,-.55+.09*Math.sin(i*.94)));
+    for(const sideX of [-1,1]){
+      const lip=arc(seam,.022,edge);
+      spin.push((q,b)=>{lip.position.x=sideX*(.035+.18*q**6+3.4*b)});
+      for(let j=0;j<40;j++){
+        const a=seam[j],c=seam[j+1],d=.7+Math.random()*3.2;
+        const v=V3(sideX*d,a.y+Math.random()*1.8-.72,-.9-3*Math.random());
+        const back=V3(sideX*d*.43,c.y-.25,-2.3-Math.random()*3);
+        const mid=a.clone().add(c).add(v).add(back).multiplyScalar(.25);
+        const geo=new T.BufferGeometry(),points=[];
+        for(const pt of [a,c,v,a,v,back,a,back,c,c,back,v])points.push(...pt.clone().sub(mid).toArray());
+        geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.computeVertexNormals();
+        const rock=part(geo,stone),vein=arc([a.clone().sub(mid),v.clone().sub(mid).lerp(a.clone().sub(mid),.28),v.clone().sub(mid)],.006,edge,rock);
+        const speed=.74+.65*Math.random();
+        spin.push((q,b)=>{
+          const k=sat(b*speed*1.55);
+          rock.position.copy(mid);rock.position.x+=sideX*(.035+.18*q**6+k*(2.6+d));
+          rock.position.z+=k*4.6;rock.rotation.set(k*(j%4),k*sideX*1.9,k*speed);
+          vein.visible=q>.67+(j%8)*.04;
+        });
+      }
+    }
+    const plume=new T.Group();axis.add(plume);
+    for(let i=0;i<37;i++){
+      const a=i*2.4,r=.15+.019*i;
+      const trail=arc(Array.from({length:22},(_,k)=>V3(r*Math.sin(a+.23*k),k*.62-6.2,-2.3+r*Math.cos(a+.23*k))),.004+i%4*.004,lit(C(1.35,.014,.075)),plume);
+    }
+    spin.push((q,b,t)=>{plume.rotation.y=t*2.4;plume.scale.x=.01+q**6+3*b});
+    axis.rotation.z=-.116;
+  }
+  const n=SETTINGS.low?110:315,rocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),alloy(oracle?0xd4984e:0x22243e,.62,.25),n);
+  rocks.frustumCulled=false;root.add(rocks);
+  const o=new T.Object3D();
+  finiteRig(root,charge+tail,(ms,f)=>{
+    const q=sat(ms/charge),b=sat((ms-charge)/tail),t=ms*.001,e=1-(1-b)**3;
+    root.scale.setScalar(.001+sat(q*4)*(1-b*b));
+    lamp.position.set(Math.sin(t*4)*1.2,1,1.9);lamp.intensity=14*Math.sin(f*Math.PI)+22*q**9*(1-e);
+    for(const fn of spin)fn(q,b,t);
+    for(let i=0;i<n;i++){
+      const u=(i*.618)%1,v=(i*.389)%1,a=i*2.4+t*(.55+v)+q**4*1.8;
+      const r=(1.45+u*3.6)*(1-.91*q**6)+e*(3+v*4);
+      if(split)o.position.set((i%2?1:-1)*(.23+u*4+e*3),v*8-4+q,Math.sin(a)*1.5+e*4);
+      else o.position.set(r*Math.cos(a),r*(.19*Math.sin(a)-.25*Math.cos(a))+(v-.5)*(.38+e*3),r*Math.sin(a));
+      const size=(oracle?.018:.085)*(.12+u**4);o.scale.set(size,size*(split?4:.74),size*.67);o.rotation.set(a,v*6+t,i+t*2);o.updateMatrix();rocks.setMatrixAt(i,o.matrix);
+    }
+    rocks.instanceMatrix.needsUpdate=true;
+  });
 }
 
+function frostVolley(target,zs){
+  const T=THREE,root=new T.Group(),{part,alloy,lit,arc,oval,loft}=forge(root);
+  root.position.copy(target);root.rotation.y=zs<0?Math.PI:0;
+  const silver=alloy(0x99cfff,.71,.15),blue=alloy(0x123273),gold=alloy(0xeac575);
+  silver.emissive.setRGB(.075,.22,.36);
+  const line=lit(C(.19,1.19,1.66)),swords=[];
+  for(let j=0;j<13;j++){
+    const i=j-6,blade=new T.Group();root.add(blade);
+    const profile=[[0,.002],[.39,.11],[1.54,.13],[1.75,.18],[1.86,.085]];
+    loft(profile.map(([y,w])=>[V3(-w,y,0),V3(0,y,.052),V3(w,y,0),V3(0,y,-.052)]),silver,blade);
+    arc([V3(0,.15,.053),V3(0,1.1,.053),V3(0,1.84,.053)],.015,line,blade);
+    for(const s of [-1,1])arc([V3(0,1.88,0),V3(s*.21,1.82,0),V3(s*.37,1.69,0)],.04,gold,blade);
+    part(new T.CylinderGeometry(.05,.066,.49,10),blue,0,2.1,0,blade);
+    oval(0,2.37,0,.08,.13,.08,gold,blade);
+    part(new T.OctahedronGeometry(.112),line,0,1.87,.06,blade);
+    const hit=V3(i*.49,-.24,1.22*Math.cos(i*1.24)+.3);
+    swords.push({blade,hit,landed:false,i});
+  }
+  finiteRig(root,1960,(ms)=>{
+    for(const item of swords){
+      const {blade,i,hit}=item,a=i*.39,delay=(i+6)*54;
+      const q=Math.max(0,Math.min(1,(ms-120-delay)/330)),s=q*q*q;
+      const u=Math.min(1,ms/380);
+      blade.position.set(hit.x+(1-s)*(Math.sin(a+u)*2.9),hit.y+(1-s)*(2.88+.47*Math.cos(a)),hit.z+(1-s)*(-1.4+Math.cos(a+u)*1.5));
+      blade.rotation.set(.12*Math.cos(a)+.82*(1-s),.16*i+(1-s)*1.1,-i*.048-(1-s)*Math.sin(a)*.96);
+      blade.scale.setScalar(Math.max(.001,Math.min(1,(ms-Math.abs(i)*14)/135,(1960-ms)/390)));
+      if(q===1&&!item.landed){
+        item.landed=true;
+        const p=V3(target.x+zs*hit.x,.05,target.z+zs*hit.z);
+        if(i%3===0){Sfx.shing();CamRig.shake(.065)}
+        iceShards(p,5,.49);ringBurst(p,_Y,C(.25,1.22,2),.69,260);
+        starFlash(p,{size:.45,color:C(.25,1,2),core:C(2,2,2),dur:160});
+      }
+    }
+  });
+}
+function dreadKing(g){
+  const T=THREE,king=new T.Group();g.add(king);
+  const {part,alloy,lit,arc,oval,loft}=forge(king);
+  const bronze=alloy(0xb37332,.83,.3),dark=alloy(0x25171c,.75,.31),red=alloy(0x640f0a,.44,.48),light=lit(C(3,.53,.06));
+  bronze.emissive.setRGB(.15,.045,.008);dark.emissive.setRGB(.022,.009,.015);
+  const head=new T.Group();king.add(head);head.position.set(0,.104,.03);
+  const ring=(x,y,z,w,d)=>Array.from({length:28},(_,j)=>{const a=j*Math.PI/14;return V3(x+w*Math.cos(a),y,z+d*Math.sin(a))});
+  loft([[-.39,.086,.055],[-.24,.108,.085],[-.125,.17,.106],[-.046,.24,.106],[.006,.139,.07],[.05,.052,.043]].map(([y,w,d])=>ring(0,y,0,w,d)),dark);
+  loft([[-.104,.019,.031],[-.08,.055,.06],[-.025,.086,.076],[.039,.094,.08],[.09,.062,.064],[.11,.017,.014]].map(([y,w,d])=>ring(0,y,0,w,d)),dark,head);
+  for(const s of [-1,1]){
+    const horn=Array.from({length:21},(_,i)=>{
+      const f=i/20,r=.028*(1-f)**.78+.0002;
+      return ring(s*(.064+.086*Math.sin(f*2.34)),.043+.158*f,-.002-.046*Math.sin(f*3),r,r*.9);
+    });
+    loft(horn,bronze,head);
+    for(let j=2;j<15;j+=3)arc([...horn[j],horn[j][0]],.002,dark,head);
+    const eye=oval(.041*s,-.009,.085,.031,.006,.006,light,head);eye.rotation.z=s*.32;
+    arc([V3(0,-.003,.087),V3(s*.044,.013,.08),V3(s*.096,.049,.036)],.009,bronze,head);
+    arc([V3(s*.088,.007,.043),V3(s*.061,-.044,.067),V3(s*.018,-.091,.047)],.009,bronze,head);
+    arc([V3(s*.074,-.025,.054),V3(s*.055,-.068,.085),V3(s*.041,-.037,.098)],.005,bronze,head);
+    for(let j=0;j<6;j++){
+      const y=-.056-j*.044,w=.205-j*.019;
+      const path=[V3(0,y-.04,.115-j*.007),V3(s*w*.5,y-.012,.104-j*.007),V3(s*w,y+.018,.025)];
+      arc(path,.021,j%2?dark:red);arc(path.map(v=>v.clone().add(V3(0,-.012,.017))),.0037,bronze);
+    }
+    for(let i=0;i<4;i++){
+      const m=oval(s*(.197+i*.014),-.026-i*.029,0,.102,.057,.111,i%2?dark:bronze);
+      m.rotation.z=-s*.27;
+      arc([V3(s*.137,-.028-i*.029,.075),V3(s*.216,-.05-i*.029,.114),V3(s*.325,-.052-i*.029,.006)],.005,bronze);
+    }
+    for(let j=0;j<16;j++){
+      const k=j/16;
+      arc([V3(s*.062,.065,-.033),V3(s*(.086+.054*k),.03,-.082),V3(s*(.106+.078*k),-.052,-.087),V3(s*(.13+.105*k),-.107-.097*k,-.13)],.009,j%5?dark:red,head);
+    }
+  }
+  arc([V3(0,-.055,.078),V3(0,.025,.093),V3(0,.131,.012)],.007,bronze,head);
+  oval(0,.042,.092,.008,.023,.006,light,head);
+  for(let j=0;j<21;j++){const a=j*Math.PI/20;oval(.159*Math.cos(a),-.03-.109*Math.sin(a),.108,.012,.014,.012,bronze)}
+  const key=new T.PointLight(0xff823e,0,9,2);key.position.set(-.25,.26,.39);king.add(key);
+  return (t,alpha,pulse)=>{
+    king.visible=alpha>.015;king.scale.setScalar(Math.max(.001,Math.min(1,alpha*1.8)));
+    king.rotation.y=.23*Math.sin(t*1.38);head.rotation.set(.23*(1-alpha)+.07*Math.sin(t*2.1),-.28*Math.sin(t*1.38),.056*Math.cos(t*2));
+    key.intensity=alpha*(16+pulse*9);
+  };
+}
+
+function lanceWings(origin){
+  const T=THREE,group=new T.Group(),{part,lit,alloy,arc,loft}=forge(group);
+  fxGroup.add(group);group.position.copy(origin);
+  const metal=alloy(0x34509b,.8,.21),gold=alloy(0xc79a54),shine=lit(C(.19,1.25,1.63));
+  const joints=[];
+  for(const s of [-1,1]){
+    const wing=new T.Group();group.add(wing);
+    arc([V3(0,0,0),V3(s*.8,1,.32),V3(s*2.3,1.33,.06),V3(s*4,2.2,-.5)],.068,gold,wing);
+    for(let j=0;j<11;j++){
+      const k=j/10,pivot=new T.Group();wing.add(pivot);
+      pivot.position.set(s*(.25+2.8*k),.32+1.42*Math.sqrt(k),.17-.32*k);
+      const L=1.35+1.4*k;
+      const rows=[[0,.025],[.38,.195],[.78,.135],[1,.001]].map(([u,w])=>{
+        const x=s*u*L,y=-Math.sin(u*2.7)*.3,z=-.68*u*u;
+        return [V3(x,y-w,z),V3(x,y,z+.11),V3(x,y+w,z),V3(x,y,z-.05)];
+      });
+      loft(rows,metal,pivot);arc(rows.map(row=>row[1]),.013,shine,pivot);
+      joints.push([pivot,s,k]);
+    }
+  }
+  const gem=part(new T.OctahedronGeometry(.45),shine);gem.scale.y=2.1;
+  const clear=()=>{if(epicStages.delete(clear))disposeTree(group)};epicStages.add(clear);
+  return {group,dispose:clear,set(a,size){
+    group.scale.setScalar(Math.max(.001,a*size));gem.rotation.y+=.12;
+    for(const [joint,s,k] of joints){
+      joint.rotation.z=s*(-1.48+1.81*k-(1-a)*.9);joint.rotation.y=s*(.43*(1-k)+1.1*(1-a));
+    }
+  }};
+}
 // World-space choreography. Local +Z faces the attacking camera.
 const epicStages = new Set();
 function epicStage(kind, center, side, charge, tail, count=6) {
@@ -52319,24 +52479,7 @@ function epicStage(kind, center, side, charge, tail, count=6) {
     for(const mat of materials)mat.opacity=(mat.userData.power??1)*sat(q*6)*sat((1-p)*2.6);
   },ease.linear).then(clear);
 }
-function swordFrame(g,snap,x,y,t){
-  const w=snap.width,h=snap.height,r=Math.hypot(w,h),u=Math.min(w,h)/800;
-  const cut=Math.min(1,t/.115),open=1-(1-Math.max(0,Math.min(1,(t-.115)/.29)))**3;
-  g.save();g.translate(x,y);g.rotate(-.11943);
-  g.fillStyle='#060217';g.fillRect(-r,-r,2*r,2*r);
-  for(const side of [-1,1]){
-    g.save();g.translate(side*open*65*u,side*open*80*u);
-    g.beginPath();g.rect(0,-r,side*2*r,2*r);g.clip();
-    g.save();g.rotate(.11943);g.drawImage(snap,-x,-y);g.restore();
-    g.fillStyle='rgba(8,2,28,'+(.54*cut)+')';g.fillRect(-r,-r,2*r,2*r);
-    const bloom=g.createLinearGradient(0,0,side*133*u,0);
-    bloom.addColorStop(0,'#ffffff');bloom.addColorStop(.027,'#ffd4cd');bloom.addColorStop(.05,'#ff2149');bloom.addColorStop(.18,'#9c073982');bloom.addColorStop(1,'#26008200');
-    g.fillStyle=bloom;g.fillRect(0,-r,side*133*u,2*r*cut);
-    g.restore();
-  }
-  g.restore();
-}
-/* ---------- 화면 깨짐: 렌더된 화면을 캡처해 유리 조각처럼 흩뿌린다 ---------- */
+
 function screenShatter(sx, sy, o) {
   o = Object.assign({ dur: 950, rays: 12 }, o);
   return new Promise(res =>
@@ -52457,19 +52600,12 @@ function screenShatter(sx, sy, o) {
         ctx.restore();
       };
       Sfx.glass();
-      const hold = o.sword ? .405 : .16;
+      const hold = 0.16;
       tween(
         o.dur,
         (e, p) => {
           ctx.clearRect(0, 0, W, H);
           const t = (p * o.dur) / 1000;
-          if (o.sword && t < hold + .14) {
-            ctx.save();
-            ctx.globalAlpha = Math.min(1,(hold+.14-t)/.14);
-            swordFrame(ctx,snap,cx,cy,t);
-            ctx.restore();
-            if(t < hold) return;
-          }
           for (const s of shards) {
             const tt = Math.max(0, t - hold - s.delay);
             const x = s.gx + s.vx * tt,
@@ -52478,18 +52614,13 @@ function screenShatter(sx, sy, o) {
               sc = 1 - Math.min(0.5, tt * 0.6);
             ctx.save();
             ctx.globalAlpha = Math.max(0, 1 - Math.pow(Math.max(0, (t - hold) / (o.dur / 1000 - hold)), 1.6));
-            if(o.sword){
-              const side=Math.sign(s.gx-cx-.12*(s.gy-cy)),u=Math.min(W,H)/800;
-              ctx.translate(side*74*u,side*72*u);
-              ctx.globalAlpha*=Math.min(1,tt/.105);
-            }
             ctx.translate(x, y);
             ctx.rotate(rot);
             ctx.scale(sc, sc);
             ctx.drawImage(s.pc, s.x0 - s.gx, s.y0 - s.gy);
             ctx.restore();
           }
-          if (!o.sword && t < hold + 0.08) drawCracks(1 - Math.max(0, t - hold) / 0.08);
+          if (t < hold + 0.08) drawCracks(1 - Math.max(0, t - hold) / 0.08);
         },
         ease.linear,
       ).then(() => {
@@ -55064,10 +55195,10 @@ CHOREO.dragoon = {
       n = sv ? sv.n : 1,
       home = uv.home.clone();
     const above = home.clone().setY(2.4);
-    CamRig.tPos.set(home.x * 0.6, 4.8, home.z + 6.2);
-    CamRig.tLook.set(home.x, 1.4, home.z);
-    CamRig.tFov = 44;
-    CamRig.lambda = 3.6;
+    CamRig.tPos.set(home.x+1.2,3.1,home.z+8.8);
+    CamRig.tLook.set(home.x,2.36,home.z);
+    CamRig.tFov=56;
+    CamRig.lambda=7;
     tween(420, e => {
       TINT.drg = e;
     });
@@ -55082,7 +55213,7 @@ CHOREO.dragoon = {
     Sfx.charge();
     Sfx.gust();
     galaxyFloor(home, { size: 4.4, dur: 2000, spin: 1.6 });
-    const bh = blackHole(above, { r: 0.42 });
+    const bh = lanceWings(above);
     epicStage('gravity',above,1,1080,580);
     await tween(420, e => bh.set(e, 0.3 + 0.7 * e), ease.outBack);
     rainbowStreaks(above, 9, 6);
@@ -55511,7 +55642,7 @@ async function drgStage4(c) {
   uv.extraRot.y = 0;
   // 3) 대상 위로 블랙홀
   const above = tp.clone().setY(3.2);
-  const bh = blackHole(above, { r: 0.55, tilt: 1.25 });
+  const bh = lanceWings(above);
   epicStage('gravity',above,1,1420,940);
   Sfx.magic();
   await tween(480, e => bh.set(e, 0.2 + 0.8 * e), ease.outBack);
@@ -59365,7 +59496,8 @@ CHOREO.bladesaint = {
     CamRig.lambda = 5;
     saintBlink(uv, V3(x0, 0.05, fc.z).sub(home));
     uv.extraRot.set(0, 0, 0.5);
-    astralScene(fc.clone().setY(1.35),zs,1,735,520);
+    heavens(fc.clone().setY(1.35),zs,1,735,520);
+    tween(720,e=>{CamRig.tPos.set(fc.x+zs*(-2.9+5.2*e),1.48+e*.95,fc.z+zs*(6.55-e));},ease.inOutCubic);
 
     Sfx.gust();
     Sfx.charge();
@@ -59438,7 +59570,7 @@ CHOREO.bladesaint = {
     tween(300, e => {
       TINT.ult = 0.85 + 0.15 * e;
     });
-    astralScene(fc.clone().setY(1.68),zs,2,1330,1190);
+    heavens(fc.clone().setY(1.68),zs,2,1330,1190);
     CamRig.lambda=9;
     tween(1050,e=>{
       CamRig.tPos.set(fc.x+zs*3.7*(1-e),1.05+1.12*e,fc.z+zs*(5.8-.95*e));
@@ -59506,9 +59638,10 @@ CHOREO.bladesaint = {
     screenFlash(.09,.008,.018,135);
     await wait(120);
     // 화면이 찢어진다
-    const sp = toScreen(fc.clone().setY(1.2));
-    const sh = screenShatter(sp.x, sp.y, { dur: 1040, rays: 10, sword: true });
-    await new Promise(r => postRenderOnce.push(r)); // 화면을 찍은 뒤에 이어 감 (격파 임팩트 프레임이 찍히지 않게)
+
+    const sh = wait(1040);
+    CamRig.lambda=12;
+    tween(720,e=>{CamRig.tPos.set(fc.x+zs*(1.85*e),2.17+e*.65,fc.z+zs*(9.45-3.5*e));},ease.outCubic);
 
     Sfx.explode();
     Sfx.glass();
@@ -62805,10 +62938,10 @@ CHOREO.spellblade = {
       const orb = arcaneOrb(cardTop(uv).add(V3(0, 0.5, 0)), { r: 0.5, col: MBL.ice, core: MBL.white, alt: MBL.violet, floor: false });
       const vp = portalRing(v.home, { r: 1.2, wall: 0.8 });
       Sfx.charge();
-      epicStage('ice',v.home.clone().setY(1.1),zs,710,820);
-      tween(620,e=>{
-        CamRig.tPos.set(v.home.x+zs*(3.4-3*e),1.15+e,v.home.z+zs*(6.2+e));
-        CamRig.tLook.y=2.45-.98*e;
+      frostVolley(v.home.clone(),zs);
+      tween(1040,e=>{
+        CamRig.tPos.set(v.home.x+zs*(3.4-3*e),1.15+e,v.home.z+zs*(7.5+e));
+        CamRig.tLook.y=2.78-1.17*e;
         uv.extraRot.z=zs*.42*Math.sin(e*Math.PI);
       },ease.inOutCubic);
       await tween(
@@ -62822,12 +62955,12 @@ CHOREO.spellblade = {
       );
       starFlash(orb.g.position, { size: 2.2, color: MBL.ice.clone(), core: MBL.white.clone(), dur: 260, rays: 8 });
       Sfx.ult();
-      await wait(160);
+      await wait(615);
       // 내리꽂기: 겹겹이 퍼지는 고리 빛기둥 + 위에서 아래로 꽂히는 물보라 빛줄기 + 적진을 가로지르는 거대한 빛줄기
       Sfx.slash(true);
       Sfx.shing();
       orb.dispose();
-      ringStackPillar(v.home, { h: 9, w: 0.62, rings: 7, size: 3.8, dur: 1400 });
+
       splashBeam(v.chest.clone().add(V3(0, 6.5, zs * 0.4)), v.home.clone().setY(0.05), { w: 0.42, rings: 5, ringSize: 2.2, dur: 90, hold: 420 });
       await tween(
         90,
@@ -62854,8 +62987,8 @@ CHOREO.spellblade = {
       CamRig.shake(1.05);
       screenFlash(0.12, 0.3, 0.55, 300);
       flashLight(v.chest.clone().setY(1.2), 0x9ae8ff, 60, 600);
-      splashBeam(V3(x0, 0.95, v.home.z), V3(x1, 1.25, v.home.z), { w: 0.5, rings: 6, ringSize: 2.4, dur: 120, hold: 520 });
-      iceSpikes(v.home, { n: 10, r: 0.9, h: 1.7, dur: 140, hold: 700, tilt: 0.7 });
+
+
       shockwave(v.home, MBL.ice.clone(), 5.5, 700);
       crack(v.home, 2.6);
       iceShards(v.chest, 34, 1.6);
@@ -62866,7 +62999,7 @@ CHOREO.spellblade = {
             starFlash(w.chest, { size: 1.0, color: MBL.ice.clone(), core: MBL.white.clone(), dur: 160 });
           });
       c.impact(gr.hits, { hitstop: 70, shake: 0.6, sparks: false, knock: 0.55, heavy: true, big: true });
-      await wait(520);
+      await wait(815);
       tween(320, e => vp.set(1 - e, 1 - e * 0.4)).then(() => vp.dispose());
     }
     gm.dispose();
@@ -67845,7 +67978,7 @@ async function prophetForesee(c) {
   const orb = omenOrb(at, { r: 0.3 });
   const signZ=uv.side===0?1:-1;
   const focus=at.clone().add(V3(0,.76,-signZ*.85));
-  astralScene(focus,signZ,0,1510,940);
+  heavens(focus,signZ,0,1510,940);
   CamRig.lambda=7;
   tween(1190,e=>{
     CamRig.tLook.copy(focus);
@@ -68358,7 +68491,7 @@ async function prophetHorizon(c) {
       s.b.material.uniforms.uA.value = A * Math.sin(k * Math.PI);
     });
   });
-  astralScene(hc,zs,1,1760,1100);g.visible=false;
+  heavens(hc,zs,0,1760,1100);g.visible=false;
   tween(1550,e=>CamRig.tPos.set(fc.x+zs*3.7*Math.cos(1.9*e),1.35+4*e,fc.z+zs*(6.7+1.4*Math.sin(e*3.14))),ease.inOutCubic);
   await tween(
     700,
@@ -71545,6 +71678,8 @@ async function asuraUlt(c) {
     bodyM = mkL(T.ph, C(1.5, 1.4, 1.4), false, 21),
     glowM = mkL(T.phGlow, C(2.0, 1.7, 1.5), true, 22),
     eyeM = mkL(T.phEye, C(4.6, 3.4, 1.6), true, 23);
+  bodyM.visible=glowM.visible=eyeM.visible=false;
+  const animateKing=dreadKing(g);
   halo.scale.setScalar(1.12);
   halo.position.y = 0.17;
   let pa = 0,
@@ -71557,7 +71692,7 @@ async function asuraUlt(c) {
     breath += dr;
     pulse *= 0.93;
     g.position.copy(P0).add(V3(0, -2.6 * (1 - rise) + Math.sin(breath * 1.6) * 0.04, 0));
-    g.quaternion.copy(camera.quaternion);
+    g.rotation.y=.14*Math.sin(breath*.92);animateKing(breath,pa,pulse);
     g.scale.setScalar(H * (1 + pulse * 0.02));
     bodyM.material.opacity = pa * 0.96;
     glowM.material.opacity = pa * (0.62 + 0.12 * Math.sin(breath * 7) + pulse * 0.5);
