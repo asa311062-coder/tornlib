@@ -7632,6 +7632,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     <div class="srow"><span>구글 계정<small id="acct-state"></small></span><button id="acct-go" class="btn">로그인</button></div>
     <label class="srow" id="acct-nick-row" hidden><span>닉네임<small>대전 화면과 상대에게 보이는 이름 (10자까지)</small></span><input id="acct-nick" maxlength="10" placeholder="닉네임을 정해 주세요" autocomplete="off" spellcheck="false"></label>
     <div class="srow"><span>밸런스</span><b id="set-bal"></b></div>
+    <div class="srow"><span>게임 버전<small id="app-version"></small></span><button class="btn" id="app-update" hidden>업데이트 확인</button></div>
     <h4>화면</h4>
     <div class="srow" id="row-full"><span>전체 화면</span><button id="set-full" class="sw"></button></div>
     <div class="srow"><span>저사양 모드</span><button id="btn-low" class="sw"></button></div>
@@ -7657,7 +7658,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       <button class="nv" id="btn-online">온라인 대전</button>
       <button class="nv" id="btn-deck">덱 편성</button>
       <button class="nv" id="btn-lab">연습실</button>
-      <button class="nv" id="btn-set2">설정</button>
+      <button class="nv" id="btn-set2">설정<small id="update-hint"></small></button>
       <div id="author-tools" hidden>
         <button class="nv" id="author-dev">비밀 서랍</button>
         <button class="nv" id="author-sim">밸런스 시뮬레이션</button>
@@ -42435,8 +42436,11 @@ function winStage(i) {
 }
 /* ---------- 비밀 서랍 (테스트용 해금) — 로비의 게임 로고를 쉬지 않고 7번 연달아 누르면 열린다 ---------- */
 {
-  let taps = [];
+  let taps = [], tapAccount = -1;
   $('#menu .mtitle').addEventListener('pointerdown', () => {
+    if (!authorMode) return;
+    if (tapAccount !== accountCheck) taps = [];
+    tapAccount = accountCheck;
     const t = performance.now();
     if (taps.length && t - taps[taps.length - 1] > 1200) taps = [];
     taps.push(t); // 연달아 (간격 1.2초 안) 7번
@@ -42461,7 +42465,7 @@ function renderDev() {
     b.className = (charOpen(c.id) ? 'on' : '') + (base ? ' base' : '');
     b.innerHTML = `<img src="${portraitURL(c.id, 'blue')}" alt=""><span>${c.name}<small style="display:block;font-size:.78em;opacity:.65;line-height:1.1">${c.job}</small></span>`;
     b.onclick = () => {
-      if (base) return;
+      if (!authorMode || base) return;
       Sfx.click();
       const k = ADV.chars.indexOf(c.id);
       if (k >= 0) ADV.chars.splice(k, 1);
@@ -42478,7 +42482,7 @@ function renderDev() {
       b.className = (spellOpen(sp.id) ? 'on' : '') + (base ? ' base' : '');
       b.innerHTML = `<img src="${portraitURL(sp.id, 'blue')}" alt=""><span>${sp.name}</span>`;
       b.onclick = () => {
-        if (base) return;
+        if (!authorMode || base) return;
         Sfx.click();
         const k = ADV.spells.indexOf(sp.id);
         if (k >= 0) ADV.spells.splice(k, 1);
@@ -42498,6 +42502,7 @@ function devChanged() {
   refreshAdvMenu();
 }
 function openDev() {
+  if (!authorMode) return;
   renderDev();
   $('#dev').classList.add('show');
 }
@@ -42506,6 +42511,7 @@ $('#dev-close').onclick = () => {
   $('#dev').classList.remove('show');
 };
 $('#dev-all').onclick = () => {
+  if (!authorMode) return;
   ADV.chars = E.CHARS.filter(c => !c.summon && !BASE_OPEN_C.has(c.id)).map(c => c.id);
   ADV.spells = E.SPELLS.filter(sp => !BASE_OPEN_S.has(sp.id)).map(sp => sp.id);
   Sfx.click();
@@ -42513,17 +42519,20 @@ $('#dev-all').onclick = () => {
   banner('모든 인물·마법 해금', 'blue', 1000);
 };
 $('#dev-stages').onclick = () => {
+  if (!authorMode) return;
   ADV.openAll = !ADV.openAll;
   Sfx.click();
   devChanged();
 };
 $('#dev-clearall').onclick = () => {
+  if (!authorMode) return;
   ADV.cleared = E.ADV_STAGES.map(st => st.id);
   Sfx.click();
   devChanged();
   banner('모든 단계를 클리어한 것으로 처리 (카드는 그대로)', 'blue', 1300);
 };
 $('#dev-reset').onclick = () => {
+  if (!authorMode) return;
   ADV.chars = [];
   ADV.spells = [];
   ADV.cleared = [];
@@ -80671,6 +80680,7 @@ window.addEventListener('pagehide', () => {
 });
 
 $('#dev-sim').onclick = () => {
+  if (!authorMode) return;
   Sfx.click();
   $('#sim').classList.add('show');
 };
@@ -80736,6 +80746,7 @@ function syncSwitches() {
   }
 }
 function openSettings(on) {
+  if (on) refreshUpdateButton();
   $('#settings').classList.toggle('show', on);
   $('#btn-settings').classList.toggle('on', on);
   if (on) {
@@ -81036,6 +81047,8 @@ $('#set-speed').onclick = e => {
 async function updateAuthor(u) {
   const check = ++accountCheck;
   authorMode = false;
+  $('#dev').classList.remove('show');
+  $('#sim').classList.remove('show');
   $('#author-tools').hidden = true;
   if (G.mode !== 'online') resetSpeed();
   if (!u?.emailVerified || !u.email || !globalThis.crypto?.subtle) return;
@@ -81949,6 +81962,59 @@ refreshAdvMenu();
 
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
+// 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
+const APP_VERSION = 55;
+let refreshUpdateButton;
+{
+  const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
+  let next = 0, checking = false, lastCheck = 0;
+  const supported = location.protocol === 'https:';
+  status.textContent = 'v' + APP_VERSION;
+  button.hidden = !supported;
+  function refreshButton() {
+    button.disabled = checking || G.mode !== 'menu' || !!NET.peer || !!NET.conn;
+    button.textContent = checking ? '확인 중…' : next ? '업데이트 적용' : '업데이트 확인';
+  }
+  async function checkUpdate(manual = false) {
+    if (!supported || checking || next || document.hidden) return;
+    if (!manual && Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    checking = true;
+    refreshButton();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const r = await fetch('./sw.js?check=' + lastCheck, { cache: 'no-store', signal: controller.signal });
+      const version = Number((await r.text()).match(/const VERSION = 'tl-(\d+)-/)?.[1]);
+      if (!r.ok || !version || version < APP_VERSION) throw Error();
+      if (version > APP_VERSION) {
+        next = version;
+        hint.textContent = '새 버전 v' + next;
+        status.textContent = 'v' + APP_VERSION + ' → v' + next;
+        navigator.serviceWorker?.getRegistration().then(reg => reg?.update()).catch(() => {});
+      } else status.textContent = 'v' + APP_VERSION + ' · 최신 버전';
+    } catch {
+      status.textContent = 'v' + APP_VERSION + ' · 연결을 확인해 주세요';
+    } finally {
+      clearTimeout(timeout);
+      checking = false;
+      refreshButton();
+    }
+  }
+  button.onclick = () => {
+    if (G.mode !== 'menu' || NET.peer || NET.conn) return;
+    if (!next) return checkUpdate(true);
+    const url = new URL(location.href);
+    url.searchParams.set('appVersion', next);
+    location.replace(url.href);
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+  window.addEventListener('pageshow', () => checkUpdate());
+  window.addEventListener('online', () => checkUpdate(true));
+  refreshUpdateButton = refreshButton;
+  refreshButton();
+  if (navigator.onLine !== false) checkUpdate();
+}
 async function freshBalance(now) {
   if (BAL.test || G.mode !== 'menu' || NET.peer || (!now && Date.now() - balSeen < 60000)) return;
   balSeen = Date.now();
@@ -82718,7 +82784,7 @@ window.__TL = {
   },
 };
 </script>
-<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});</script>
 </body>
 </html>
 
