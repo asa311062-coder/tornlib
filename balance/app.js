@@ -22,9 +22,8 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 /* ---------- 값 ---------- */
 const ITEMS = E.BALANCE, AT = new Map(ITEMS.map(b => [b.path, b]));
 const HEROES = E.CHARS.filter(c => !c.passive), NAMES = Object.fromEntries(E.CHARS.map(c => [c.id, c.name]));
-const tiles = [...E.CHARS, ...E.SPELLS].filter(x => !['heimdall','lumi','orthros','morgana','engineer','cutpurse','conductor','turret','bubble','iceTag'].includes(x.id));
-const FACE = {}; tiles.forEach((x, i) => (FACE[x.id] = i));
-const FACE_ROWS = Math.ceil(tiles.length / 8);
+const CARD_ART = {"knight":"art/knight.webp","rogue":"art/rogue.webp","mage":"art/mage.webp","monk":"art/monk.webp","warrior":"art/warrior.webp","archer":"art/archer.webp","priest":"art/priest.webp","bard":"art/bard.webp","alchemist":"art/alchemist.webp","lancer":"art/lancer.webp","scribe":"art/scribe.webp","pyro":"art/pyro.webp","wind":"art/wind.webp","duelist":"art/duelist.webp","bladedancer":"art/bladedancer.webp","paladin":"art/paladin.webp","bannerman":"art/bannerman.webp","vampire":"art/vampire.webp","cavalry":"art/cavalry.webp","hussar":"art/hussar.webp","blacksmith":"art/blacksmith.webp","miko":"art/miko.webp","hexer":"art/hexer.webp","marshal":"art/marshal.webp","astrologer":"art/astrologer.webp","dummy":"art/dummy.webp","skeleton":"art/skeleton.webp","assassin":"art/assassin.webp","yukionna":"art/yukionna.webp","druid":"art/druid.webp","sniper":"art/sniper.webp","ninja":"art/ninja.webp","berserker":"art/berserker.webp","puppeteer":"art/puppeteer.webp","spiritcaller":"art/spiritcaller.webp","chrono":"art/chrono.webp","necromancer":"art/necromancer.webp","gambler":"art/gambler.webp","grail":"art/grail.webp","mimic":"art/mimic.webp","stormgod":"art/stormgod.webp","dragoon":"art/dragoon.webp","bladesaint":"art/bladesaint.webp","spellblade":"art/spellblade.webp","prophet":"art/prophet.webp","asura":"art/asura.webp","timestop":"art/timestop.webp","cleanrain":"art/cleanrain.webp","blink":"art/blink.webp","rewrite":"art/rewrite.webp","cinders":"art/cinders.webp","renewal":"art/renewal.webp","barrier":"art/barrier.webp","cheer":"art/cheer.webp","clearSky":"art/clearSky.webp","chain":"art/chain.webp","execute":"art/execute.webp","meteor":"art/meteor.webp","gale":"art/gale.webp","swift":"art/swift.webp","expose":"art/expose.webp","inspire":"art/inspire.webp","revelation":"art/revelation.webp","keeneye":"art/keeneye.webp","fog":"art/fog.webp","fieldFog":"art/fieldFog.webp","fieldStorm":"art/fieldStorm.webp","fieldBlaze":"art/fieldBlaze.webp","fieldForest":"art/fieldForest.webp","fieldBlizzard":"art/fieldBlizzard.webp","fieldMoon":"art/fieldMoon.webp","imbue":"art/imbue.webp","press":"art/press.webp","shatter":"art/shatter.webp","revive":"art/revive.webp","awaken":"art/awaken.webp","echo":"art/echo.webp","assault":"art/assault.webp","fieldSwap":"art/fieldSwap.webp","strategist":"art/strategist.webp","acrobat":"art/acrobat.webp","catapult":"art/catapult.webp","storm":"art/storm.webp","inkpot":"art/inkpot.webp","ward":"art/ward.webp","ember":"art/ember.webp","fireball":"art/fireball.webp","heallight":"art/heallight.webp","haste":"art/haste.webp","delay":"art/delay.webp","manuscript":"art/manuscript.webp","double":"art/double.webp","royalty":"art/royalty.webp","invite":"art/invite.webp","scarecrow":"art/scarecrow.webp","bomb":"art/bomb.webp","warcry":"art/warcry.webp","whet":"art/whet.webp","silence":"art/silence.webp","mirror":"art/mirror.webp","recall":"art/recall.webp","shove":"art/shove.webp","siphon":"art/siphon.webp","taunt":"art/taunt.webp","fieldBreak":"art/fieldBreak.webp","wall":"art/wall.webp","aim":"art/aim.webp","swap":"art/swap.webp","ghostwrite":"art/ghostwrite.webp","weaken":"art/weaken.webp"};
+const ART_CENTER = {"assassin":[0.51,0.27],"yukionna":[0.44,0.28],"druid":[0.6,0.3],"sniper":[0.4,0.44],"chrono":[0.43,0.29],"necromancer":[0.49,0.28],"gambler":[0.56,0.28],"grail":[0.43,0.24],"mimic":[0.6,0.31],"stormgod":[0.55,0.24],"dragoon":[0.53,0.29],"bladesaint":[0.53,0.27],"spellblade":[0.59,0.24],"prophet":[0.47,0.3],"asura":[0.52,0.32],"knight":[0.57,0.21],"mage":[0.49,0.3],"rogue":[0.5,0.32],"warrior":[0.56,0.32],"archer":[0.51,0.28],"priest":[0.54,0.29],"bard":[0.48,0.29],"monk":[0.4,0.22],"alchemist":[0.4,0.3],"lancer":[0.55,0.3],"scribe":[0.49,0.32],"strategist":[0.45,0.24],"pyro":[0.49,0.28],"storm":[0.45,0.26],"wind":[0.59,0.25],"duelist":[0.58,0.26],"bladedancer":[0.58,0.28],"paladin":[0.51,0.28],"bannerman":[0.55,0.4],"vampire":[0.55,0.32],"cavalry":[0.52,0.25],"hussar":[0.46,0.29],"acrobat":[0.58,0.55],"blacksmith":[0.52,0.21],"catapult":[0.39,0.36],"miko":[0.48,0.28],"hexer":[0.52,0.28],"marshal":[0.54,0.26],"astrologer":[0.47,0.3],"dummy":[0.47,0.36],"skeleton":[0.46,0.32],"ninja":[0.81,0.34],"berserker":[0.61,0.27],"puppeteer":[0.67,0.3],"spiritcaller":[0.41,0.36]};
 const RAR = { common: '일반', rare: '희귀', epic: '영웅', legend: '전설' }, RANK = { common: 0, rare: 1, epic: 2, legend: 3 };
 
 const raw = b => (b.o[b.k] != null ? b.o[b.k] : b.base ? b.base() : undefined);
@@ -61,7 +60,25 @@ function put(d, b, n) {
 const back = path => { const d = { ...draft }; if (path in pub.data) d[path] = pub.data[path]; else delete d[path]; return d; };
 
 /* ---------- 조각 ---------- */
-const face = (id, cls = '') => { const i = FACE[id]; if (i == null) return `<span class="face ${cls}" style="display:inline-grid;place-items:center;background:#182239;color:#f3dbab">${(E.CHAR[id]||E.SPELL[id]).name[0]}</span>`; return `<span class="face ${cls}" style="background-image:url(faces.webp);background-position:${((i % 8) / 7) * 100}% ${(Math.floor(i / 8) / (FACE_ROWS - 1)) * 100}%"></span>`; };
+const face = (id, cls = '') => {
+  const label = esc((E.CHAR[id] || E.SPELL[id]).name);
+  const url = CARD_ART[id];
+  if (!url) return `<span class="face ${cls}" style="display:inline-grid;place-items:center;background:#182239;color:#f3dbab">${label[0]}</span>`;
+  const [x,y] = ART_CENTER[id] || [.5,.5];
+  const pic = `<img class="face ${cls}" src="../${url}" style="object-fit:cover;object-position:${x*100}% ${y*100}%;display:block" alt="${label}">`;
+  return cls === 'big' ? `<button type="button" data-art="${id}" style="padding:0;border:0;cursor:zoom-in" title="원본 그림 보기">${pic}</button>` : pic;
+};
+document.addEventListener('click', e => {
+  const id = e.target.closest('[data-art]')?.dataset.art;
+  if (!id || !CARD_ART[id]) return;
+  const dialog = document.createElement('dialog');
+  dialog.style.cssText = 'padding:0;border:none;width:fit-content;max-width:94vw;max-height:92vh;cursor:zoom-out';
+  dialog.innerHTML = `<img src="../${CARD_ART[id]}" alt="원본 그림" style="display:block;max-width:94vw;max-height:92vh;object-fit:contain">`;
+  document.body.append(dialog);
+  dialog.onclick = () => dialog.close();
+  dialog.onclose = () => dialog.remove();
+  dialog.showModal();
+});
 const numBox = b => `<span class="num"><button data-step="-1" data-p="${b.path}" tabindex="-1" aria-label="줄이기">−</button><input type="number" step="any" inputmode="decimal" data-p="${b.path}" value="${show(b)}" aria-label="${esc(b.label)}"><i>${unit(b)}</i><button data-step="1" data-p="${b.path}" tabindex="-1" aria-label="늘리기">+</button></span>`;
 const elBox = b => `<select data-p="${b.path}" aria-label="${esc(b.label)}">${Object.entries(E.EL_NAME).map(([k, n]) => `<option value="${k}"${k === raw(b) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
 function field(b, label) {
