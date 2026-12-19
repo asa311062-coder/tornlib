@@ -7517,6 +7517,23 @@ body.compact #decks .dk:has(details[open]) p { display:block; }
 #decks .filters[hidden] { display:none; }
 #adv .tabs { min-width:0; overflow-x:auto; scrollbar-width:thin; }
 #card-view .tt-stats { text-wrap:balance; }
+#author-tools:not([hidden]) {
+  display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; max-width: min(84vw, 460px);
+}
+#author-tools .nv {
+  width: auto; margin: 0; padding: 9px 10px; font: 600 clamp(12px,1.65vh,16px)/1.2 var(--sans);
+  border: 1px solid var(--line); border-radius: 5px; color: var(--gold); background: var(--panel);
+}
+#author-tools .nv::before { display:none }
+#author-tools .nv:is(:hover,:focus) { border-color:var(--gold); background:var(--raise) }
+#settings #set-speed button { padding-inline:clamp(5px,1.6vw,12px) }
+#settings .srow:has(#set-speed) { flex-wrap:wrap; gap:6px }
+#speed-note:empty { display:none }
+@media(max-height:540px) {
+  .scr-home:has(#author-tools:not([hidden])) { overflow-y:auto; justify-content:safe center; }
+  #nav-main:has(#author-tools:not([hidden])) { flex-shrink:0; min-height:auto }
+  #nav-main:has(#author-tools:not([hidden])) > .nv { padding-block:.22em; font-size:clamp(16px,4.4vh,21px) }
+}
 </style>
 </head>
 <body class="menu">
@@ -7604,7 +7621,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   <div class="sethead">설정<button id="set-close" class="xbtn" aria-label="닫기">✕</button></div>
   <div class="setbody">
     <h4>게임</h4>
-    <div class="srow"><span>진행 속도</span><div class="seg" id="set-speed"></div></div>
+    <div class="srow"><span>진행 속도<small id="speed-note"></small></span><div class="seg" id="set-speed"></div></div>
     <div class="srow"><span>기술 설명 짧게</span><button id="btn-simple" class="sw"></button></div>
     <h4>소리</h4>
     <div class="srow"><span>효과음</span><button id="btn-mute" class="sw"></button></div>
@@ -7641,6 +7658,11 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       <button class="nv" id="btn-deck">덱 편성</button>
       <button class="nv" id="btn-lab">연습실</button>
       <button class="nv" id="btn-set2">설정</button>
+      <div id="author-tools" hidden>
+        <button class="nv" id="author-dev">비밀 서랍</button>
+        <button class="nv" id="author-sim">밸런스 시뮬레이션</button>
+        <button class="nv" id="author-edit">밸런스 편집기</button>
+      </div>
     </div>
     <div class="nav" id="nav-lab" hidden>
       <button class="nv" id="btn-tut">튜토리얼</button>
@@ -13512,11 +13534,11 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     '8장 · 거꾸로 도는 시계탑',
     '9장 · 붉은 달과 푸른 달',
   ];
-  /** 1부 = 1~4장, 2부 = 5~7장, 3부 = 8~9장 */
+  /** 각 부는 세 장씩 묶고, 단계 순서와 저장 ID는 유지한다. */
   const ADV_PARTS = [
-    { name: '1부', sub: '찢어진 책', ch: [0, 1, 2, 3] },
-    { name: '2부', sub: '다시 쓰는 이야기', ch: [4, 5, 6] },
-    { name: '3부', sub: '태엽과 쌍월', ch: [7, 8] },
+    { name: '1부', sub: '찢어진 책', ch: [0, 1, 2] },
+    { name: '2부', sub: '다시 쓰는 이야기', ch: [3, 4, 5] },
+    { name: '3부', sub: '태엽과 쌍월', ch: [6, 7, 8] },
   ];
   const advPartOf = i => ADV_PARTS.findIndex(p => p.ch.includes(ADV_STAGES[i].ch));
   // prettier-ignore
@@ -13582,7 +13604,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'s12', hp:0.8, fields:['storm'], ch:2, level:8, boss:true, foe:'용의 군주', name:'용의 군단', desc:'정령사·지휘관·음악가가 받쳐 주는 용기사 — 잉크를 모아 4단 최종형을 노린다',
     chars:['knight','vampire','spiritcaller','marshal','bard','dragoon'],
     spells:['inspire','awaken','heallight','ward','double','scarecrow','haste','haste','warcry','weaken','royalty','manuscript','fieldStorm','delay'] },
-  // 4장
+  // 2부 · 4장
   { id:'s13', hp:0.88, fields:['fog'], ch:3, level:8, foe:'시간의 사서', name:'멈춘 시계', desc:'시간 정지와 질풍으로 순서를 독점하고 바람 방랑자가 진형을 뒤집는다 — 설녀가 얼리고 원고료로 잉크를 불린다',
     chars:['knight','wind','yukionna','scribe','priest','chrono'],
     spells:['timestop','fog','delay','gale','gale','haste','haste','ward','ward','royalty','royalty','fieldFog','manuscript','fireball'] },
@@ -13598,7 +13620,6 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'s15', fields:['storm'], ch:3, level:10, boss:true, foe:'찢어진 책의 주인', name:'마지막 장', desc:'용기사와 검성을 함께 부리는 최강의 작가 — 각성·시간 정지로 한 번에 판을 뒤집는다',
     chars:['paladin','vampire','marshal','bard','dragoon','bladesaint'],
     spells:['invite','invite','awaken','timestop','expose','ward','ward','haste','haste','warcry','double','fireball','fieldSwap','manuscript'] },
-  // ───── 2부: 새로 들어온 인물들이 주인공. 1부를 끝내면 열리고, 1부에서 얻을 수 없던 마법 7장을 보상으로 준다 ─────
   // 5장
   { id:'p1', hp:0.95, fields:[], ch:4, level:8, foe:'깃발 아래의 선봉장', name:'깃발 돌격대', desc:'깃발이 꽂힌 적만 공격할 수 있다 — 깃발을 든 롤랑을 다운시키거나 깃발이 걷힌 차례를 노려라',
     chars:['bannerman','cavalry','spiritcaller','marshal','hussar','bard'],
@@ -13634,7 +13655,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'p10', fields:['blaze'], ch:5, level:9, boss:true, foe:'시체 위의 왕', name:'시체 위의 왕좌', desc:'한 명이 쓰러지면 아수라의 팔과 코셰이의 영혼이 함께 자란다 — 첫 번째 인물을 잃지 마라',
     chars:['warrior','pyro','necromancer','vampire','storm','asura'],
     spells:['invite','revelation','expose','expose','double','haste','haste','execute','execute','fireball','fireball','cinders','ward','manuscript'] },
-  // 7장
+  // 3부 · 7장
   { id:'p11', hp:0.95, fields:['fog'], ch:6, level:9, foe:'두 겹의 예언자', name:'얽힌 운명', desc:'카산드라가 맞힌 피해가 제페토의 실을 타고 둘에게 번진다 — 묶인 인물로는 뻔한 수를 두지 마라',
     chars:['pyro','bannerman','puppeteer','vampire','mage','prophet'],
     spells:['invite','silence','silence','expose','expose','chain','cinders','fireball','fireball','ward','heallight','ghostwrite','recall','manuscript'] },
@@ -13650,7 +13671,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'p14', hp:1.2, fields:['storm','fog'], ch:6, level:10, boss:true, foe:'이야기를 찢은 자', name:'지워진 결말', desc:'투신과 예언자를 함께 부리는 마지막 작가 — 읽히고, 베이고, 되감긴다. 이 이야기의 끝은 네가 써라',
     chars:['paladin','strategist','rogue','bard','prophet','asura'],
     spells:['invite','revelation','timestop','awaken','haste','haste','double','double','expose','silence','execute','ward','fireball','manuscript'] },
-  // 3부 · 추천 덱에서 인물과 마법을 함께 불러온다.
+  // 8~9장 · 추천 덱에서 인물과 마법을 함께 불러온다.
   ...[
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
   {"id":"clock2","hp":1.01,"fields":["storm"],"level":9,"ch":7,"foe":"시계탑의 토끼","name":"열세 시의 추격전","desc":"거꾸로 움직이는 시곗바늘을 따라 루미의 기병대가 달려온다. 속도가 느린 아군에게 가속을 걸어 미샤의 추격을 끊자.","deck":"daybreak"},
@@ -14297,16 +14318,32 @@ const RU = E.RULES,
   pct = (v, n = 1) => E.asPct(v * n);
 const FONT = '"Noto Serif KR","Nanum Myeongjo","NanumMyeongjo","Batang","AppleMyungjo","Malgun Gothic",serif';
 const FONT_SANS = '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
-const SETTINGS = { low: false, mute: false, speed: 1, simple: false };
-try {
-  const sv = JSON.parse(localStorage.getItem('tl_settings') || '{}');
-  Object.assign(SETTINGS, sv);
-} catch (e) {}
+// 이전 버전의 공용 저장은 마지막으로 동기화한 계정에만 연결한다.
+function readLocal(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch (e) {
+    return null;
+  }
+}
+const legacyUid = readLocal('tl_sync')?.uid || '';
+let profileUid = '';
+const profileKey = key => profileUid === legacyUid ? key : key + ':' + (profileUid ? 'user:' + profileUid : 'guest');
+const readProfile = key => readLocal(profileKey(key));
+const deviceKeys = ['low', 'mute', 'speed', 'simple', 'vol', 'bgm', 'noBgm', 'randomDeck'];
+const devicePrefs = s => Object.fromEntries(deviceKeys.filter(k => k in s).map(k => [k, s[k]]));
+const SETTINGS = Object.assign(
+  { low: false, mute: false, speed: 1, simple: false },
+  readProfile('tl_settings'),
+  devicePrefs(readLocal('tl_device') || readLocal('tl_settings') || {}),
+);
+let playSpeed = 1;
 let beforeSave = null; // 저장 직전에 지금 편성을 고른 덱에 옮겨 적는다 (내 덱 부분에서 채움)
 /** 이 기기에 저장하고 알린다 — 로그인해 있으면 계정 저장이 이 알림을 듣고 따라 저장한다 */
 function store(key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(profileKey(key), JSON.stringify(value));
+    if (key === 'tl_settings') localStorage.setItem('tl_device', JSON.stringify(devicePrefs(value)));
   } catch (e) {
     console.warn('저장 실패', e);
   }
@@ -14556,7 +14593,7 @@ const ease = {
 };
 function tween(dur, fn, easing) {
   easing = easing || ease.outCubic;
-  dur = Math.max(1, dur / SETTINGS.speed);
+  dur = Math.max(1, dur / playSpeed);
   return new Promise(res => tweens.push({ start: Clock.t, dur, fn, easing, res }));
 }
 const wait = ms => tween(ms, () => {}, ease.linear);
@@ -38325,8 +38362,8 @@ function flyInk(from, sd, n, cls, delayStep) {
         document.body.appendChild(el);
         const mx = (sx + tx) / 2 + (Math.random() - 0.5) * 160,
           my = Math.min(sy, ty) - 80 - Math.random() * 60;
-        const dur = 620 / SETTINGS.speed,
-          delay = (i * (delayStep || 110)) / SETTINGS.speed;
+        const dur = 620 / playSpeed,
+          delay = (i * (delayStep || 110)) / playSpeed;
         const t0 = performance.now() + delay;
         const stepF = now => {
           const p = clamp((now - t0) / dur, 0, 1);
@@ -38365,7 +38402,7 @@ function panelFloat(sd, text) {
       { transform: 'translate(-50%,-18px)', opacity: 1, offset: 0.2 },
       { transform: 'translate(-50%,-34px)', opacity: 0 },
     ],
-    { duration: 1500 / SETTINGS.speed, easing: 'ease-out' },
+    { duration: 1500 / playSpeed, easing: 'ease-out' },
   ).onfinish = () => el.remove();
 }
 function updatePanels() {
@@ -38426,7 +38463,7 @@ function banner(text, cls, dur) {
     () => {
       b.className = '';
     },
-    (dur || 1100) / SETTINGS.speed,
+    (dur || 1100) / playSpeed,
   );
 }
 function log(html) {
@@ -41187,6 +41224,7 @@ async function startGame(mode, opts) {
   const tok = G.token,
     veil = !opts.quick && opts.tut == null;
   G.mode = mode;
+  resetSpeed();
   G.over = false;
   G.adv = mode === 'pvai' && opts.adv != null ? opts.adv : null;
   G.human = mode === 'pvai' || mode === 'online' ? [true, false] : [false, false];
@@ -42164,9 +42202,7 @@ function removeTeam(id) {
    모험 모드 — 해금 상태(인물·마법·클리어한 단계)는 이 기기에 저장된다 (localStorage 'tl_adv')
    ===================================================================== */
 const ADV = { chars: [], spells: [], cleared: [], fresh: [], openAll: false };
-try {
-  Object.assign(ADV, JSON.parse(localStorage.getItem('tl_adv') || '{}'));
-} catch (e) {}
+Object.assign(ADV, readProfile('tl_adv'));
 function saveAdv() {
   store('tl_adv', ADV);
 }
@@ -42584,8 +42620,8 @@ async function aiPick0() {
     s,
     Math.random,
     L
-      ? { noise: L.noise, smart: L.smart, clock: () => spent, budgetMul: L.budgetMul * (SETTINGS.speed > 1.5 ? 0.7 : 1) }
-      : { noise: 0.3, clock: () => spent, budgetMul: SETTINGS.speed > 1.5 ? 0.7 : 1 },
+      ? { noise: L.noise, smart: L.smart, clock: () => spent, budgetMul: L.budgetMul * (playSpeed > 1.5 ? 0.7 : 1) }
+      : { noise: 0.3, clock: () => spent, budgetMul: playSpeed > 1.5 ? 0.7 : 1 },
   );
   let r;
   for (;;) {
@@ -44353,7 +44389,7 @@ async function ultCutIn(uv, name, tag) {
   const el = $('#cutin');
   const quick = uv.cid === 'cutpurse';
   el.classList.toggle('quick', quick);
-  if(quick) el.style.setProperty('--quick-time', (485 / SETTINGS.speed)+'ms');
+  if(quick) el.style.setProperty('--quick-time', (485 / playSpeed)+'ms');
   if (!cutinArt[uv.cid]) {
     const cv = document.createElement('canvas');
     cv.width = 672;
@@ -52430,7 +52466,7 @@ const Scope = {
         { opacity: 0, transform: 'scale(1.35)' },
         { opacity: 1, transform: 'scale(1)' },
       ],
-      { duration: 320 / SETTINGS.speed, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' },
+      { duration: 320 / playSpeed, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' },
     );
   },
   fire() {
@@ -52443,7 +52479,7 @@ const Scope = {
         { opacity: 1, transform: 'translateY(-5vmin) scale(1.05)', filter: 'brightness(1.4)', offset: 0.25 },
         { opacity: 0, transform: 'translateY(2vmin) scale(1.2)', filter: 'brightness(1)' },
       ],
-      { duration: 420 / SETTINGS.speed, easing: 'ease-out', fill: 'forwards' },
+      { duration: 420 / playSpeed, easing: 'ease-out', fill: 'forwards' },
     ).onfinish = () => el.classList.remove('on');
   },
   hide() {
@@ -75732,7 +75768,7 @@ const RareStage = (() => {
     const dist=wide*(clamp(.94/camera.aspect,1,1.72));
     CamRig.tLook.set(center.x,lift,center.z);
     CamRig.tPos.set(center.x+side, lift+dist*.72,center.z+dist*.78);
-    CamRig.tFov=41;CamRig.lambda=rate*clamp(SETTINGS.speed,.8,2.4);
+    CamRig.tFov=41;CamRig.lambda=rate*clamp(playSpeed,.8,2.4);
   }
   function dim(mode,ms,amount){
     return play(group(),ms,p=>{TINT[mode]=amount*envelope(p,.22,.64);},()=>{TINT[mode]=0;});
@@ -77168,14 +77204,14 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
       cue(1528,()=>{lens(p,5.89,1.07*z,.84,4.8);Sfx.charge();});
       cue(1854,()=>{collapseSun(disk,p);Sfx.pitch(146.8,.53,.15,'steel');});
       cue(2015,()=>{lens(p,4.66,0,.76,9);Sfx.whoosh();});
-      cue(2095,()=>{slowmo(.46,148/SETTINGS.speed);starFlash(p,{size:1.45,dur:193,rays:6,color:pearl,rot:.6});});
+      cue(2095,()=>{slowmo(.46,148/playSpeed);starFlash(p,{size:1.45,dur:193,rays:6,color:pearl,rot:.6});});
       cue(2177,()=>{lens(p,6.92,-.31*z,.72,13);crescents(p,687);});
       cue(2210,()=>{
         Sfx.shatter();Sfx.explode();CamRig.shake(.49);
         shockLens(p);fracture(p,3.86,861);
         spires(point(v,.086),ember,811,-1);spires(point(v,.09),cyan,811,1);
         shockwave(point(v,.09),ember.clone(),5.3,693);
-        slowmo(.62,335/SETTINGS.speed);
+        slowmo(.62,335/playSpeed);
         flashLight(add(p,0,1,0),0xf2cbff,9,380);
         ringBurst(point(v,.16),_Y,cyan,4.71,728);iceShards(p,31,1.03);
         cut(p,2.35,.48,ember,698);cut(p,2.35,-.48,cyan,698,-1);
@@ -77294,14 +77330,14 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
         }
       });
       cue(2201,()=>{lens(V3(0,.33,-1.82*sign),6.86,.69*sign,.71,7.6);Sfx.heartbeat();});
-      cue(2420,()=>{slowmo(.53,151/SETTINGS.speed);Sfx.pitch(116.54,.4,.19);});
+      cue(2420,()=>{slowmo(.53,151/playSpeed);Sfx.pitch(116.54,.4,.19);});
       cue(2534,()=>{
         Sfx.shatter();Sfx.explode();
         const heart=foes.reduce((q,v)=>q.add(point(v,.53)),V3()).multiplyScalar(1/Math.max(1,foes.length));
         lens(heart,8.18,.41*sign,.81,12);
         shockLens(heart,true);fracture(heart,3.68,878,true);
         ringBurst(add(heart,0,-.38,0),_Y,ruby.clone(),5.7,726);
-        slowmo(.69,279/SETTINGS.speed);
+        slowmo(.69,279/playSpeed);
         for(const [j,v] of foes.entries()){
           const q=point(v,.36);
           roseTide(add(q,0,.22,0),619,(foes.length>=4? .54:.68)+.086*power,j*31);
@@ -78828,7 +78864,7 @@ function advResult(win) {
   if (G.adv == null || G.mode !== 'pvai') return;
   const i = G.adv,
     last = i === E.ADV_STAGES.length - 1,
-    partEnd = !last && E.advPartOf(i + 1) !== E.advPartOf(i); // 1부의 마지막 단계
+    partEnd = !last && E.advPartOf(i + 1) !== E.advPartOf(i); // 각 부의 마지막 단계
   $('#r-map').style.display = '';
   const cards = (cs, ss) =>
     cs
@@ -78885,6 +78921,7 @@ function showMenu() {
   resetBoard();
   G.state = null;
   G.mode = 'menu';
+  resetSpeed();
   freshBalance();
   document.body.classList.add('menu');
   document.body.classList.remove('playing');
@@ -79994,6 +80031,7 @@ function wireResume(c, re) {
     NET.conn = c;
     NET.lastRx = Date.now();
     NET.re = null;
+    resetSpeed();
     clearInterval(re.tick); // 다시 만남
     const p = NET.peer;
     if (NET.me === 0)
@@ -80216,6 +80254,9 @@ function onNetData(m) {
       netSend({ t: 'pong' });
       return;
     case 'pong':
+      return;
+    case 'tempo':
+      receiveTempo(m);
       return;
     case 'emo':
       if (!EMO.off) emoShow(1, m.i);
@@ -80917,21 +80958,99 @@ $('#set-bgm').oninput = e => {
 };
 $('#set-bgm').onchange = () => saveSettings();
 syncBgm();
-const SPEEDS = [0.5, 1, 1.5, 2, 3];
-function setSpeed(v) {
-  SETTINGS.speed = v;
-  $('#btn-speed').textContent = '속도 ×' + v;
-  document.querySelectorAll('#set-speed button').forEach(b => b.classList.toggle('on', +b.dataset.v === v));
-  saveSettings();
+const normalSpeeds = [0.5, 1, 1.5, 2], authorSpeeds = [...normalSpeeds, 3, 4];
+let authorMode = false, accountCheck = 0;
+const submittedTempos = new Set();
+let tempoRound = 0, myTempo = 0, peerTempo = 0;
+const speedOptions = () => authorMode && G.mode !== 'online' ? authorSpeeds : normalSpeeds;
+function drawSpeed() {
+  const b = $('#btn-speed');
+  b.textContent = peerTempo ? '×' + peerTempo + ' 수락' : myTempo ? '×' + myTempo + ' 대기' : '속도 ×' + playSpeed;
+  b.classList.toggle('on', !!peerTempo);
+  b.title = G.mode === 'online' ? '현재 ×' + playSpeed + ' · 두 사람이 같은 속도를 선택하면 적용됩니다' : '진행 속도';
+  $('#set-speed').innerHTML = speedOptions().map(v =>
+    `<button data-v="${v}" class="${playSpeed === v ? 'on' : ''}">×${v}</button>`).join('');
+  $('#speed-note').textContent = G.mode !== 'online' ? '' :
+    peerTempo ? '상대가 ×' + peerTempo + ' 요청' : myTempo ? '×' + myTempo + ' 동의 대기 중' : '두 사람의 동의 필요';
 }
-$('#btn-speed').onclick = () => setSpeed(SPEEDS[(SPEEDS.indexOf(SETTINGS.speed) + 1) % SPEEDS.length]);
-$('#set-speed').innerHTML = SPEEDS.map(v => `<button data-v="${v}">×${v}</button>`).join('');
+function resetSpeed() {
+  submittedTempos.clear();
+  myTempo = peerTempo = tempoRound = 0;
+  playSpeed = G.mode === 'online' ? 1 : speedOptions().includes(SETTINGS.speed) ? SETTINGS.speed : 1;
+  drawSpeed();
+}
+function applyTempo(v) {
+  playSpeed = v;
+  submittedTempos.clear();
+  tempoRound++;
+  myTempo = peerTempo = 0;
+  drawSpeed();
+  banner('진행 속도 ×' + v, 'blue', 1000);
+}
+// 방장이 일치한 두 표를 한 번만 확정한다. 지난 판과 이전 투표의 메시지는 무시한다.
+function checkTempo() {
+  if (NET.me === 0 && myTempo && myTempo === peerTempo) {
+    netSend({t:'tempo', mid:NET.mid, round:tempoRound, v:myTempo, commit:true});
+    applyTempo(myTempo);
+  } else drawSpeed();
+}
+function receiveTempo(m) {
+  if (!inNetGame() || NET.re || G.over || m.mid !== NET.mid || m.round !== tempoRound || !normalSpeeds.includes(m.v)) return;
+  if (m.commit) {
+    if (NET.me === 1 && submittedTempos.has(m.v)) applyTempo(m.v);
+    return;
+  }
+  peerTempo = m.v === playSpeed ? 0 : m.v;
+  checkTempo();
+}
+function setSpeed(v) {
+  if (!speedOptions().includes(v)) return;
+  if (G.mode !== 'online') {
+    SETTINGS.speed = playSpeed = v;
+    drawSpeed();
+    saveSettings();
+    return;
+  }
+  if (!inNetGame() || NET.re || G.over || !NET.conn?.open) return;
+  if (NET.bot) {
+    banner('두 플레이어가 연결된 대전에서만 속도를 바꿀 수 있습니다', 'warn', 1700);
+    return;
+  }
+  if (NET.me === 1 && myTempo && myTempo === peerTempo) return;
+  myTempo = v === playSpeed ? 0 : v;
+  submittedTempos.add(v);
+  netSend({t:'tempo', mid:NET.mid, round:tempoRound, v});
+  checkTempo();
+}
+$('#btn-speed').onclick = () => {
+  const speeds = speedOptions();
+  setSpeed(peerTempo || speeds[(speeds.indexOf(myTempo || playSpeed) + 1) % speeds.length]);
+};
 $('#set-speed').onclick = e => {
   const b = e.target.closest('button');
   if (b) {
     Sfx.click();
     setSpeed(+b.dataset.v);
   }
+};
+async function updateAuthor(u) {
+  const check = ++accountCheck;
+  authorMode = false;
+  $('#author-tools').hidden = true;
+  if (G.mode !== 'online') resetSpeed();
+  if (!u?.emailVerified || !u.email || !globalThis.crypto?.subtle) return;
+  const bytes = new TextEncoder().encode(u.email.trim().toLowerCase());
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const id = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
+  if (check !== accountCheck || id !== '0be2e8e072bee5fb66339ff20ca7435fc245471042e8bdf6474774f9cfbda02e') return;
+  authorMode = true;
+  $('#author-tools').hidden = false;
+  if (G.mode !== 'online') resetSpeed();
+}
+$('#author-dev').onclick = () => { if (authorMode) { Sfx.click(); openDev(); } };
+$('#author-sim').onclick = () => { if (authorMode) $('#dev-sim').click(); };
+$('#author-edit').onclick = () => {
+  if (authorMode) window.open('./balance/index.html', '_blank', 'noopener');
 };
 const syncVol = () => {
   const v = Math.round(100 * (SETTINGS.vol == null ? 1 : SETTINGS.vol));
@@ -81327,7 +81446,7 @@ function frame(now) {
 applyQuality();
 syncSwitches();
 $('#btn-mute').classList.toggle('off', SETTINGS.mute);
-setSpeed(SETTINGS.speed);
+resetSpeed();
 syncVol();
 $('#chk-random').checked = !!SETTINGS.randomDeck;
 /* ---------- 내 덱 ----------
@@ -81519,7 +81638,7 @@ const DECK_OPS = {
 const REC = (() => {
   let L = [];
   try {
-    const v = JSON.parse(localStorage.getItem('tl_rec') || '[]');
+    const v = readProfile('tl_rec');
     if (Array.isArray(v)) L = v;
   } catch (e) {}
   let cur = null;
@@ -81863,23 +81982,17 @@ const Cloud = (() => {
   let askNick = false,
     fb = null,
     user = null,
-    busy = false,
+    pending = null,
+    applying = false,
+    loggingOut = false,
+    guest = null,
+    meta = { rev: 0, dirty: false },
     timer = 0,
     last = '',
     note = '';
-  const meta = Object.assign(
-    { uid: '', rev: 0, dirty: false },
-    (() => {
-      try {
-        return JSON.parse(localStorage.getItem('tl_sync'));
-      } catch (e) {
-        return null;
-      }
-    })(),
-  );
   const saveMeta = () => {
     try {
-      localStorage.setItem('tl_sync', JSON.stringify(meta));
+      localStorage.setItem(profileKey('tl_sync'), JSON.stringify(meta));
     } catch (e) {}
   };
   const ADV_LISTS = ['chars', 'spells', 'cleared', 'fresh', 'tutDone'],
@@ -81919,6 +82032,15 @@ const Cloud = (() => {
   }
   /** 불러온 것을 지금 게임에 넣는다 */
   function apply(d) {
+    applying = true;
+    try {
+      restore(d);
+      last = JSON.stringify(snapshot());
+    } finally {
+      applying = false;
+    }
+  }
+  function restore(d) {
     ADV_LISTS.forEach(k => {
       ADV[k] = (d.adv[k] || []).slice();
     });
@@ -81930,50 +82052,60 @@ const Cloud = (() => {
     if (!SETTINGS.decks.length) deckNew('덱 1', { team: DEFAULT_TEAM.slice(), starters: DEFAULT_TEAM.slice(0, 3), spells: E.BASE_SPELLS.slice() });
     SETTINGS.nick = cleanNick(d.nick);
     padDecks();
+    REC.replace(d.rec.slice());
     deckUse(deckCur() || SETTINGS.decks[0]);
-    REC.replace(d.rec);
     refreshAdvMenu();
+    if (shown('#rec')) REC.draw();
+    if (shown('#adv')) renderAdv();
   }
-  async function sync() {
-    if (!user || busy) return;
-    busy = true;
+  function sync() {
+    if (!user) return;
+    if (!pending) {
+      const session = meta;
+      pending = syncProfile(session).finally(() => {
+        if (session === meta) pending = null;
+      });
+    }
+    return pending;
+  }
+  async function syncProfile(session) {
     clearTimeout(timer);
     say('저장하는 중');
     const F = fb.store,
-      ref = F.ref(fb.db, 'stories/' + user.uid),
-      mine = meta.uid === '' || meta.uid === user.uid; // 다른 계정이 쓰던 기기면 이 기기 것은 섞지 않는다
+      ref = F.ref(fb.db, 'stories/' + session.uid),
+      rev = session.rev,
+      changed = session.dirty;
     try {
-      const near = JSON.parse(JSON.stringify(mine ? snapshot() : BLANK)),
-        changed = meta.dirty || meta.uid !== user.uid;
-      meta.dirty = false;
+      const near = JSON.parse(JSON.stringify(snapshot()));
+      // 저장 중에도 기기에는 미전송 상태를 유지한다.
+      session.dirty = false;
       const seen = changed ? null : (await F.get(ref)).val();
+      if (session !== meta) return;
       let r;
-      if (seen) r = seen.rev === meta.rev ? { rev: seen.rev } : { rev: seen.rev, data: JSON.parse(seen.data) };
-      else
+      if (seen) r = seen.rev === rev ? { rev } : { rev: seen.rev, data: JSON.parse(seen.data) };
+      else {
+        // 새 계정을 처음 만들 때만 게스트 진행을 복사한다. 기존 계정은 그대로 불러온다.
+        const initial = !rev && !changed ? guest : near;
         await F.runTransaction(ref, far => {
-          // 다른 기기와 겹치면 새 값으로 다시 불린다
-          const data = far && (far.rev !== meta.rev || meta.uid !== user.uid) ? merge(JSON.parse(far.data), JSON.parse(JSON.stringify(near))) : near,
-            rev = (far ? far.rev : 0) + 1;
-          r = { rev, data: data === near && mine ? null : data };
-          return { rev, data: JSON.stringify(data), at: F.serverTimestamp() };
+          if (session !== meta) return;
+          const data = !far ? initial : !changed ? JSON.parse(far.data)
+            : far.rev !== rev ? merge(JSON.parse(far.data), JSON.parse(JSON.stringify(near))) : near;
+          const next = (far ? far.rev : 0) + 1;
+          r = { rev: next, data: data === near ? null : data };
+          return { rev: next, data: JSON.stringify(data), at: F.serverTimestamp() };
         });
-      if (r.data) {
-        if (meta.dirty) {
-          meta.rev = 0;
-        } else {
-          apply(r.data);
-          meta.rev = r.rev;
-          meta.dirty = false;
-        }
-      } else meta.rev = r.rev; // 불러오는 사이에 또 바뀌었으면 다음 번에 합친다
-      meta.uid = user.uid;
-      last = JSON.stringify(snapshot());
+        if (session !== meta) return;
+      }
+      if (r.data && !meta.dirty) apply(r.data);
+      meta.rev = r.data && meta.dirty ? 0 : r.rev;
       saveMeta();
       const t = new Date();
       say(`${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}에 저장됨`);
     } catch (e) {
+      if (session !== meta) return;
       console.warn('cloud', e);
-      meta.dirty = true;
+      // 읽기 실패를 로컬 수정으로 표시하면 다음 접속 때 빈 덱이 서버에 올라간다.
+      meta.dirty ||= changed;
       saveMeta();
       say(
         navigator.onLine === false
@@ -81982,9 +82114,9 @@ const Cloud = (() => {
             ? '저장 권한이 없습니다. Firebase 규칙을 확인해 주세요'
             : '저장하지 못했습니다. 잠시 뒤 다시 합니다',
       );
-      timer = setTimeout(sync, 30000);
+      later(30000);
+      return;
     }
-    busy = false;
     if (meta.dirty) later(2500);
     if (askNick) {
       askNick = false;
@@ -81999,12 +82131,13 @@ const Cloud = (() => {
     timer = setTimeout(sync, ms);
   };
   function touched() {
+    if (applying || !user) return;
     const now = JSON.stringify(snapshot());
     if (now === last) return;
     last = now;
     meta.dirty = true;
     saveMeta();
-    if (user) later(2500);
+    later(2500);
   }
   function say(t) {
     note = t;
@@ -82015,7 +82148,7 @@ const Cloud = (() => {
       name = user ? cleanNick(SETTINGS.nick) || user.displayName || user.email || '로그인됨' : '',
       box = $('#acct-nick');
     $('#acct-nick-row').hidden = !user;
-    if (document.activeElement !== box) box.value = SETTINGS.nick || '';
+    if (!user || document.activeElement !== box) box.value = user ? SETTINGS.nick || '' : '';
     document.body.classList.toggle('acct', !!CFG);
     b.textContent = user ? name : '구글 로그인';
     $('#acct-state').textContent = !usable
@@ -82024,21 +82157,62 @@ const Cloud = (() => {
         ? `${user.email || user.displayName || ''} · ${note}`
         : note || '로그인하면 어느 기기에서나 이어서 할 수 있습니다';
     $('#acct-go').textContent = user ? '로그아웃' : '로그인';
-    $('#acct-go').disabled = !usable;
+    $('#acct-go').disabled = !usable || loggingOut;
+  }
+  function changeUser(u) {
+    updateAuthor(u).catch(e => console.warn('author', e));
+    const uid = u?.uid || '';
+    if (uid === profileUid) {
+      user = u;
+      draw();
+      return;
+    }
+    const leaving = !!user;
+    if (leaving) {
+      // 한 판의 결과나 이어하기 정보가 다음 사용자에게 넘어가지 않게 한다.
+      if (G.mode !== 'menu' || NET.peer || NET.conn || NET.live) {
+        netLeave();
+        REC.end('stop');
+      }
+      openSettings(false);
+      for (const id of ['adv', 'rec', 'decks', 'online', 'dev', 'sim']) document.getElementById(id)?.classList.remove('show');
+      advSel = -1;
+      picks = [];
+      askNick = false;
+    } else {
+      guest = JSON.parse(JSON.stringify(snapshot()));
+    }
+    clearTimeout(timer);
+    pending = null;
+    profileUid = uid;
+    user = u;
+    note = '';
+    meta = { rev: 0, dirty: false, ...(u && readProfile('tl_sync')), uid };
+    const settings = readProfile('tl_settings');
+    const local = settings?.decks?.length ? {
+      adv: readProfile('tl_adv') || {},
+      decks: settings.decks,
+      deckCur: settings.deckCur,
+      nick: settings.nick || '',
+      rec: readProfile('tl_rec') || [],
+    } : null;
+    if (u && !local) {
+      meta.rev = 0;
+      meta.dirty = false;
+    }
+    apply(local || (u ? BLANK : guest));
+    draw();
+    if (leaving) showMenu();
+    if (u) sync();
   }
   async function load() {
     const [app, auth, store] = await Promise.all(['app', 'auth', 'database'].map(m => import(`${SDK}firebase-${m}.js`)));
     const a = app.initializeApp(CFG);
     fb = { auth, store, at: auth.getAuth(a), db: store.getDatabase(a) };
-    auth.onAuthStateChanged(fb.at, u => {
-      const was = user;
-      user = u;
-      note = '';
-      draw();
-      if (u && !was) sync();
-    });
+    auth.onAuthStateChanged(fb.at, changeUser);
   }
   async function login() {
+    if (loggingOut) return;
     if (!fb) {
       say('로그인 준비 중입니다. 잠시 뒤 다시 눌러 주세요');
       return;
@@ -82060,9 +82234,24 @@ const Cloud = (() => {
     }
   }
   async function logout() {
-    if (meta.dirty) await sync();
-    clearTimeout(timer);
-    await fb.auth.signOut(fb.at);
+    if (loggingOut || !user) return;
+    if (G.mode !== 'menu' && !G.over && !confirm('로그아웃하면 진행 중인 대전이 종료됩니다. 로그아웃할까요?')) return;
+    const session = meta;
+    loggingOut = true;
+    draw();
+    try {
+      // 네트워크가 느리면 계정별 기기 저장본으로 다음 로그인 때 이어서 동기화한다.
+      if (meta.dirty || pending) await Promise.race([sync(), new Promise(resolve => setTimeout(resolve, 2000))]);
+      if (session !== meta) return;
+      await fb.auth.signOut(fb.at);
+      if (session === meta) changeUser(null);
+    } catch (e) {
+      console.warn('logout', e);
+      if (session === meta) say('로그아웃하지 못했습니다. 다시 시도해 주세요');
+    } finally {
+      loggingOut = false;
+      draw();
+    }
   }
   if (usable) {
     load().catch(e => {
@@ -82080,13 +82269,14 @@ const Cloud = (() => {
     if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
   };
   $('#acct-nick').onchange = e => {
+    if (!user) return;
     SETTINGS.nick = e.target.value = cleanNick(e.target.value);
     saveSettings();
     draw();
   };
   $('#acct-go').onclick = () => {
     Sfx.click();
-    (user ? logout : login)();
+    return (user ? logout : login)();
   };
   $('#btn-acct').onclick = () => {
     Sfx.init();
