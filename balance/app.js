@@ -1,3 +1,5 @@
+(function () {
+'use strict';
 /* =====================================================================
    스토리브레이커 밸런스 — 게임과 같은 규칙 엔진(engine.js)을 불러 수치를 고치고, 시험하고, 게시한다.
    · 편집 중인 값은 { 경로: 값 } 하나(draft)뿐이고 이 브라우저에 바로 저장된다
@@ -20,8 +22,9 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 /* ---------- 값 ---------- */
 const ITEMS = E.BALANCE, AT = new Map(ITEMS.map(b => [b.path, b]));
 const HEROES = E.CHARS.filter(c => !c.passive), NAMES = Object.fromEntries(E.CHARS.map(c => [c.id, c.name]));
-const FACE = {}; [...E.CHARS, ...E.SPELLS].forEach((x, i) => (FACE[x.id] = i));
-const FACE_ROWS = Math.ceil((E.CHARS.length + E.SPELLS.length) / 8);
+const tiles = [...E.CHARS, ...E.SPELLS].filter(x => !['heimdall','lumi','orthros','morgana','engineer','cutpurse','conductor','turret','bubble','iceTag'].includes(x.id));
+const FACE = {}; tiles.forEach((x, i) => (FACE[x.id] = i));
+const FACE_ROWS = Math.ceil(tiles.length / 8);
 const RAR = { common: '일반', rare: '희귀', epic: '영웅', legend: '전설' }, RANK = { common: 0, rare: 1, epic: 2, legend: 3 };
 
 const raw = b => (b.o[b.k] != null ? b.o[b.k] : b.base ? b.base() : undefined);
@@ -58,7 +61,7 @@ function put(d, b, n) {
 const back = path => { const d = { ...draft }; if (path in pub.data) d[path] = pub.data[path]; else delete d[path]; return d; };
 
 /* ---------- 조각 ---------- */
-const face = (id, cls = '') => { const i = FACE[id]; return `<span class="face ${cls}" style="background-image:url(faces.webp);background-position:${((i % 8) / 7) * 100}% ${(Math.floor(i / 8) / (FACE_ROWS - 1)) * 100}%"></span>`; };
+const face = (id, cls = '') => { const i = FACE[id]; if (i == null) return `<span class="face ${cls}" style="display:inline-grid;place-items:center;background:#182239;color:#f3dbab">${(E.CHAR[id]||E.SPELL[id]).name[0]}</span>`; return `<span class="face ${cls}" style="background-image:url(faces.webp);background-position:${((i % 8) / 7) * 100}% ${(Math.floor(i / 8) / (FACE_ROWS - 1)) * 100}%"></span>`; };
 const numBox = b => `<span class="num"><button data-step="-1" data-p="${b.path}" tabindex="-1" aria-label="줄이기">−</button><input type="number" step="any" inputmode="decimal" data-p="${b.path}" value="${show(b)}" aria-label="${esc(b.label)}"><i>${unit(b)}</i><button data-step="1" data-p="${b.path}" tabindex="-1" aria-label="늘리기">+</button></span>`;
 const elBox = b => `<select data-p="${b.path}" aria-label="${esc(b.label)}">${Object.entries(E.EL_NAME).map(([k, n]) => `<option value="${k}"${k === raw(b) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
 function field(b, label) {
@@ -149,7 +152,14 @@ function simStart() {
   const add = (o, k, g, won) => { const r = o[k] || (o[k] = { n: 0, w: [0, 0] }); r.n++; won.forEach((x, i) => (r.w[i] += x)); };
   const size = 10; let next = 0; const jobs = w => { if (next >= n) { w.terminate(); SIM.workers = SIM.workers.filter(x => x !== w); if (!SIM.workers.length) { SIM.run = 0; draw(); } return; } w.postMessage({ patches, from: next, to: (next = Math.min(n, next + size)), mode: SIM.focus ? 'random' : SIM.mode, focus: SIM.focus }); };
   for (let k = 0; k < cores; k++) {
-    const w = new Worker('sim.js'); SIM.workers.push(w);
+    let url = 'sim.js';
+    if (location.protocol === 'file:') {
+      const source = '(' + window.localBattleEngine + ')(self);(' + window.localBattleWorker + ')();';
+      url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
+    }
+    const w = new Worker(url);
+    if (url !== 'sim.js') URL.revokeObjectURL(url);
+    SIM.workers.push(w);
     w.onerror = () => { simStop(); SIM.run = 0; toast('시험을 돌리지 못했습니다. 새로고침한 뒤 다시 해 주세요'); draw(); };
     w.onmessage = ({ data: d }) => {
       if (d.done) return jobs(w);
@@ -173,11 +183,28 @@ function simRows() {
     ${Object.keys(R.deck).length ? `<section class="card"><h3>AI 덱별 승률</h3><div class="wr">${ent(R.deck).map(([k, r]) => row(`<span style="text-align:left">${esc(k)}<small class="mute"> ${r.n}판</small></span>`, r)).join('')}</div></section>` : ''}`;
 }
 const simDraw = () => { const x = $('#sim-res'); if (x) x.innerHTML = simRows(); };
+const DECK_TRIAL = {"games":268,"results":{"bulwark":[65,71,0],"breaker":[65,67,0],"siege":[72,79,0],"spirit":[52,56,0],"gale":[60,71,0],"shadow":[70,74,0],"deadeye":[47,66,0],"blight":[65,64,0],"dragon":[69,79,0],"petal":[55,61,0],"riposte":[68,73,0],"storm":[58,68,0],"cavalry":[62,69,0],"puppet":[80,85,0],"spellblade":[56,67,0],"fogblade":[50,58,0],"fortress":[66,75,0],"thunder":[58,66,0],"frostlock":[74,77,0],"bloodmoon":[62,70,0],"inkflood":[57,60,0],"inferno":[70,78,0],"circus":[54,60,0],"legion":[71,81,0],"mirrorwall":[55,72,0],"forge":[68,74,0],"necro":[63,71,0],"casino":[52,57,0],"oracle":[71,65,0],"roundtable":[61,85,0],"asuraroad":[68,67,0],"gravethrone":[68,58,0],"sixblades":[56,68,0],"martyr":[69,69,0],"graildragon":[72,71,0],"vanguard":[69,73,0],"highroller":[50,63,0],"twinfate":[56,72,0],"soulbarrage":[61,66,0],"shackle":[70,71,0],"countdown":[69,74,0],"unison":[67,70,0],"thunderlaw":[61,79,0],"echochamber":[71,77,0],"clockwork":[65,68,0],"quickmint":[58,63,0],"alleyshot":[58,55,0],"frostfang":[57,66,0],"bloodoath":[64,60,0],"daybreak":[61,65,0],"watchtower":[88,82,0],"ransom":[73,93,0],"echoart":[64,74,0],"belltower":[71,69,0],"vigil":[60,70,0],"firstsnow":[75,71,0],"reprise":[68,74,0],"finale":[49,68,0],"cadence":[71,73,0],"pursuit":[68,72,0],"crimson":[57,65,0],"winterink":[66,72,0],"thaw":[60,76,0],"crescendo":[68,85,0],"seedstorm":[60,67,0],"crossfire":[62,63,0],"sundial":[54,57,0],"chainmail":[83,84,0]}};
+function deckArchive() {
+  const n = DECK_TRIAL.games;
+  const pct = wins => (100 * wins / n).toFixed(1) + '%';
+  const rows = E.AI_DECKS.filter(d => DECK_TRIAL.results[d.id]).map(d => {
+    const [first, second, draws] = DECK_TRIAL.results[d.id];
+    return { d, first, second, draws, wins: first + second };
+  }).sort((a,b) => b.wins - a.wins);
+  return `<details class="card" style="margin:12px 0">
+    <summary style="cursor:pointer;font-weight:700">기본 밸런스 · 추천 덱 68개 승률 기록 (9,112판)</summary>
+    <p class="note">각 덱이 다른 67개 덱과 선공 2판, 후공 2판씩 총 268판을 치른 기록입니다. 편집 중인 수치나 새 시험 결과는 이 표에 반영되지 않습니다.</p>
+    <div class="tbl" style="max-height:55vh;overflow:auto"><table><thead><tr><th>추천 덱</th><th>유형</th><th>승</th><th>패</th><th>무</th><th>전체 승률</th><th>선공</th><th>후공</th></tr></thead><tbody>
+    ${rows.map(({d,first,second,draws,wins}) => `<tr><td>${esc(d.name)}</td><td>${esc(d.kind)}</td><td>${wins}</td><td>${n-wins-draws}</td><td>${draws}</td><td>${pct(wins)}</td><td>${pct(first*2)}</td><td>${pct(second*2)}</td></tr>`).join('')}
+    </tbody></table></div></details>`;
+}
+
 function simulate() {
   const on = SIM.run > 0, dif = diffs().length;
   return `<div class="tools">${SIM.focus ? `<span class="it" style="width:auto;pointer-events:none">${face(SIM.focus)}<span class="nm">${esc(NAMES[SIM.focus])}<small>한쪽 편성에 늘 넣고 시험</small></span></span><button data-focus="">모든 인물로</button>` : segs([['random', '무작위 편성끼리'], ['decks', 'AI 덱끼리']], SIM.mode, 'mode')}${segs([[300, '빠르게 300판'], [1000, '1000판'], [4000, '꼼꼼히 4000판']].map(([v, n]) => [String(v), n]), String(SIM.n), 'games')}<span class="sp"></span>${on ? '<button id="sim-stop">멈춤</button>' : '<button id="sim-go" class="gold">시험 시작</button>'}</div>
     ${on ? `<div class="prog"><i style="width:${(SIM.done / SIM.run) * 100}%"></i></div><p class="note" id="sim-n">${SIM.done} / ${SIM.run}판</p>` : ''}
-    ${!SIM.res ? `<section class="card"><h3>컴퓨터끼리 붙여 승률을 잽니다</h3><p class="note">${dif ? `게시 중인 수치와 편집 중인 수치(${dif}곳 바뀜)를 똑같은 판으로 붙여 견줍니다.` : '아직 바뀐 값이 없어 지금 수치의 승률만 잽니다. 값을 바꾸고 시작하면 전후를 견줍니다.'} 게임과 같은 규칙을 쓰고, AI는 한 수 앞만 보는 빠른 AI입니다.</p></section>` : ''}<div id="sim-res">${simRows()}</div>`;
+    ${!SIM.res ? `<section class="card"><h3>컴퓨터끼리 붙여 승률을 잽니다</h3><p class="note">${dif ? `게시 중인 수치와 편집 중인 수치(${dif}곳 바뀜)를 똑같은 판으로 붙여 견줍니다.` : '아직 바뀐 값이 없어 지금 수치의 승률만 잽니다. 값을 바꾸고 시작하면 전후를 견줍니다.'} 게임과 같은 규칙을 쓰고, AI는 한 수 앞만 보는 빠른 AI입니다.</p></section>` : ''}<div id="sim-res">${simRows()}</div>
+    ${deckArchive()}`;
 }
 
 /* ---------- 게시 기록 ---------- */
@@ -248,7 +275,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'sim-go') simStart(); else if (b.id === 'sim-stop') { simStop(); SIM.run = 0; draw(); }
   else if (b.id === 'undo') stepBack();
   else if (b.id === 'changes' || b.id === 'publish') { $('#drawer').classList.add('on'); drawer(); if (b.id === 'publish') $('#memo').focus(); }
-  else if (b.id === 'try') { save('tl_balance_draft', draft); open('../?balance=test', 'storybreaker-test'); }
+  else if (b.id === 'try') { save('tl_balance_draft', draft); open('../index.html?balance=test', 'storybreaker-test'); }
   else if (b.id === 'go-pub') publish();
 });
 document.addEventListener('change', e => {
@@ -328,3 +355,5 @@ async function start() {
   draw();
 }
 start();
+
+})();

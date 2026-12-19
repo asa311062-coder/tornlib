@@ -1,5 +1,10 @@
+(function runBalanceWorker() {
+  if (typeof window !== 'undefined') {
+    if (location.protocol === 'file:') window.localBattleWorker = runBalanceWorker;
+    return;
+  }
 /* 승률 시험 — 일꾼(Worker) 하나가 맡은 판을 게임과 같은 규칙·AI로 끝까지 둔다 */
-importScripts('engine.js');
+if (!self.TLEngine) importScripts('engine.js');
 const E = TLEngine;
 
 /** 한 판의 양쪽 편성. 같은 번호면 언제나 같은 편성이라 '게시 중'과 '편집 중'을 같은 판으로 견줄 수 있다 */
@@ -32,3 +37,5 @@ onmessage = ({ data }) => {
   }
   postMessage({ done: true });
 };
+
+})();
