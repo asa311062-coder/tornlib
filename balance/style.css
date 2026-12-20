@@ -69,3 +69,65 @@ pre { background:#0b0e16; border:1px solid var(--line); border-radius:8px; paddi
   .grid, .wr { grid-template-columns:1fr; } .wr .r { grid-template-columns:minmax(0,1fr) 70px 46px 52px; gap:8px; } .card { padding:12px 14px; } .top { flex-wrap:wrap; }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+/* 파티별 밸런스 시험 */
+.lab { max-width:1140px; margin:auto; line-height:1.55; word-break:keep-all; font-variant-numeric:tabular-nums }
+.lab .card { margin-top:14px; padding:19px 22px }
+.lab .lab-controls { margin-top:0; border-top:2px solid var(--gold); background:linear-gradient(115deg,#1b2131,var(--panel) 62%) }
+.lab h2 { font-size:21px; margin:0; letter-spacing:-.7px }
+.lab h4 { margin:14px 0 5px; color:var(--blue); font-size:14px }
+.lab .tools { gap:6px }
+.lab .tools button.on { border-color:var(--gold); color:var(--gold) }
+.lab-tag { display:inline-block; padding:3px 9px; border-radius:6px; background:#252f43; font-size:12px; font-weight:600; white-space:nowrap }
+.lab h2+.lab-tag { margin-left:7px; color:#bfcdeb }
+.lab fieldset { margin:0; padding:0; border:0; min-width:0 }
+.lab-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr)); gap:12px }
+.lab label { display:grid; gap:5px; min-width:0; font-size:13px; color:#bac8dc }
+.lab label select,.lab label input { min-width:0; width:100%; font-size:15px; color:var(--text); height:40px }
+.lab-inputs,.lab-run,.lab-stats { display:flex; align-items:center; gap:12px; margin-top:14px; flex-wrap:wrap }
+.lab-inputs label { width:116px }
+.lab-inputs p { flex:1 1 245px; margin-top:18px }
+.lab-run { padding-top:14px; border-top:1px solid var(--line); justify-content:space-between }
+.lab-run .note { margin:0 }
+.lab-run button { min-width:138px; min-height:41px }
+.lab .prog { margin:12px 0 0 }
+.lab summary { cursor:pointer; color:#c9d8ef; padding:10px 0; font-weight:600 }
+.lab .lab-preview, #lab-edit { margin-top:10px; border-bottom:1px solid var(--line) }
+#lab-edit summary { color:var(--gold) }
+.lab-preview>div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr)); gap:12px; padding:0 0 16px; font-size:14px }
+.lab-preview small,.lab-party small,.lab-stats small { display:block; color:#a5b3c9; font-size:13px; font-weight:400 }
+.lab-stats { display:grid; grid-template-columns:repeat(4,1fr) }
+.lab-stats>div { background:#181f2d; border:1px solid var(--line); border-radius:12px; padding:15px 19px }
+.lab-stats strong { display:block; font-size:26px; letter-spacing:-.6px; color:#f5f7ff }
+.lab-stats>div:first-child strong,.lab-insight b span { color:var(--gold) }
+.lab-insight p,.lab-body p,.lab-intro p { margin:7px 0 12px; color:#c0cbde; font-size:14px }
+.lab-insight h3 { color:var(--blue) }
+.lab-party { border-top:1px solid var(--line) }
+.lab-party summary { display:grid; grid-template-columns:1fr 115px 94px 105px; align-items:center; gap:8px; padding:13px 3px }
+.lab-party summary:hover { background:#1b2435 }
+.lab-party summary span:first-child::before { content:'▸ '; color:var(--gold) }
+.lab-party[open] summary span:first-child::before { content:'▾ ' }
+.lab-party summary>*:not(:first-child) { text-align:right; justify-self:end }
+.lab-body { background:#0e1421; border-radius:10px; padding:16px }
+.lab .tbl { max-height:425px; background:#101521 }
+.lab th,.lab td { padding:9px 13px; font-size:14px }
+.lab th { cursor:default }
+.lab tbody tr:hover { background:var(--raise) }
+.lab .lab-link { background:transparent; color:#aacdff; border-color:#324669; padding:4px 9px }
+.lab-pair { display:grid; grid-template-columns:1fr 1fr; gap:14px }
+.lab-pair .card { min-width:0; margin-top:0 }
+.lab-warn { color:var(--gold); background:#332916; padding:10px; border-radius:8px }
+@media(max-width:800px) {
+ .lab .card { padding:13px }
+ .lab-pair { grid-template-columns:1fr }
+ .lab-stats { grid-template-columns:1fr 1fr; gap:7px }
+ .lab-stats>div { padding:10px }
+ .lab-stats strong { font-size:21px }
+ .lab .tools .sp { flex-basis:100% }
+ .lab-party summary { grid-template-columns:1fr auto; font-size:14px }
+ .lab-party summary>strong { justify-self:start!important }
+ .lab .grid { grid-template-columns:minmax(0,1fr) }
+ .lab .lb { font-size:13px; overflow-wrap:anywhere }
+ .lab-inputs p { margin:0 }
+ .lab .lab-run button { width:100% }
+}

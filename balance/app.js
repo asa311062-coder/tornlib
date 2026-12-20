@@ -43,7 +43,7 @@ const BASE = snapshot();
 let pub = { at: 0, data: {}, note: '' }, PUB = BASE, draft = {}, undo = [], ready = false;
 
 const same = (a, b) => a === b || (typeof a === 'number' && Math.abs(a - b) < 1e-6);
-const changedAt = path => (path.startsWith('x.') ? draft[path] !== pub.data[path] : !same(raw(AT.get(path)), PUB.raw.get(path)));
+const changedAt = path => (path.startsWith('x.') ? draft[path] !== pub.data[path] : AT.has(path) && !same(raw(AT.get(path)), PUB.raw.get(path)));
 /** 게시 중인 것과 다른 값의 경로들 */
 const diffs = () => [...new Set([...Object.keys(draft), ...Object.keys(pub.data)])].filter(changedAt);
 
@@ -63,7 +63,7 @@ const back = path => { const d = { ...draft }; if (path in pub.data) d[path] = p
 const face = (id, cls = '') => {
   const label = esc((E.CHAR[id] || E.SPELL[id]).name);
   const url = CARD_ART[id];
-  if (!url) return `<span class="face ${cls}" style="display:inline-grid;place-items:center;background:#182239;color:#f3dbab">${label[0]}</span>`;
+  if (!url || window.offlineLab) return `<span class="face ${cls}" style="display:inline-grid;place-items:center;background:#182239;color:#f3dbab">${label[0]}</span>`;
   const [x,y] = ART_CENTER[id] || [.5,.5];
   const pic = `<img class="face ${cls}" src="../${url}" style="object-fit:cover;object-position:${x*100}% ${y*100}%;display:block" alt="${label}">`;
   return cls === 'big' ? `<button type="button" data-art="${id}" style="padding:0;border:0;cursor:zoom-in" title="원본 그림 보기">${pic}</button>` : pic;
@@ -143,7 +143,7 @@ function spells() {
   const q = spellFind.trim(), cats = [...new Set(E.SPELLS.map(s => s.cat))], list = E.SPELLS.filter(s => (!spellCat || s.cat === spellCat) && (!q || s.name.includes(q)));
   const s = E.SPELL[spellId], mine = ITEMS.filter(b => b.path.startsWith(`s.${s.id}.`)), more = (SPELL_RULES[s.id] || []).map(p => AT.get(p));
   return `<div class="two"><div class="list"><input id="find" type="search" placeholder="마법 찾기" value="${esc(spellFind)}" aria-label="마법 찾기">${segs([['', '전체'], ...cats.map(c => [c, c])], spellCat, 'cat')}<div class="items">${listHTML(list, spellId, 'spell')}</div></div>
-    <div><div class="top">${face(s.id, 'big')}<div><h2>${esc(s.name)}</h2><div class="chips"><span>${s.cat}</span><span>${RAR[s.rar]}</span></div></div></div>
+    <div><div class="top">${face(s.id, 'big')}<div><h2>${esc(s.name)}</h2><div class="chips"><span>${s.cat}</span><span>${RAR[s.rar]}</span></div></div><span class="sp"></span><button data-focus="${s.id}">이 마법 승률 시험</button></div>
     <section class="card"><h3>이 카드</h3>${fields(mine)}${words('sp.' + s.id)}</section>${more.length ? `<section class="card"><h3>이 카드가 쓰는 규칙</h3>${fields(more)}<p class="note">같은 효과를 쓰는 다른 카드·인물에도 함께 적용됩니다.</p></section>` : ''}</div></div>`;
 }
 
@@ -160,46 +160,269 @@ function adventure() {
   return `<p class="note" style="margin:0 0 12px">적 체력은 배수입니다. 0.8이면 적 인물 체력이 80%가 됩니다. AI 수준은 1(${E.AI_LEVELS[1].name})부터 ${E.AI_LEVELS.length - 1}(${E.AI_LEVELS.at(-1).name})까지입니다.</p><div class="tbl"><table><thead><tr><th>단계</th><th>적 체력 배수</th><th>AI 수준</th><th style="text-align:left"></th></tr></thead><tbody>${E.ADV_STAGES.map((st, i) => `<tr><td><button class="it" style="pointer-events:none">${face(st.chars.slice().sort((a, b) => RANK[E.CHAR[b].rar || 'common'] - RANK[E.CHAR[a].rar || 'common'])[0])}<span class="nm">${i + 1}. ${esc(st.foe)}<small>${esc(E.ADV_CHAPTERS[st.ch])}</small></span></button></td>${box(AT.get(`a.${st.id}.hp`))}${box(AT.get(`a.${st.id}.level`))}<td style="text-align:left" class="mute">${E.AI_LEVELS[st.level].name}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
-/* ---------- 승률 시험 ---------- */
-const SIM = { mode: 'random', n: 1000, focus: '', run: 0, done: 0, workers: [], res: null };
-function simStop() { SIM.workers.forEach(w => w.terminate()); SIM.workers = []; }
-function simStart() {
-  simStop(); const n = SIM.n, cores = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1)), patches = diffs().length ? [pub.data, draft] : [draft];
-  Object.assign(SIM, { run: n, done: 0, bad: 0, two: patches.length > 1, res: { ch: {}, deck: {}, rounds: [0, 0], n: 0 } });
-  const add = (o, k, g, won) => { const r = o[k] || (o[k] = { n: 0, w: [0, 0] }); r.n++; won.forEach((x, i) => (r.w[i] += x)); };
-  const size = 10; let next = 0; const jobs = w => { if (next >= n) { w.terminate(); SIM.workers = SIM.workers.filter(x => x !== w); if (!SIM.workers.length) { SIM.run = 0; draw(); } return; } w.postMessage({ patches, from: next, to: (next = Math.min(n, next + size)), mode: SIM.focus ? 'random' : SIM.mode, focus: SIM.focus }); };
-  for (let k = 0; k < cores; k++) {
-    let url = 'sim.js';
-    if (location.protocol === 'file:') {
-      const source = '(' + window.localBattleEngine + ')(self);(' + window.localBattleWorker + ')();';
-      url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
-    }
-    const w = new Worker(url);
-    if (url !== 'sim.js') URL.revokeObjectURL(url);
-    SIM.workers.push(w);
-    w.onerror = () => { simStop(); SIM.run = 0; toast('시험을 돌리지 못했습니다. 새로고침한 뒤 다시 해 주세요'); draw(); };
-    w.onmessage = ({ data: d }) => {
-      if (d.done) return jobs(w);
-      SIM.done++; const bar = $('.prog i'); if (bar) { bar.style.width = (SIM.done / n) * 100 + '%'; $('#sim-n').textContent = `${SIM.done} / ${n}판`; }
-      if (d.games.some(g => !g)) { SIM.bad++; return; }
-      const R = SIM.res; R.n++; d.games.forEach((g, i) => (R.rounds[i] += g.rounds));
-      [0, 1].forEach(sd => { const won = d.games.map(g => (g.win < 0 ? 0.5 : g.win === sd ? 1 : 0)); if (!SIM.focus || sd === 0) d.chars[sd].forEach(c => add(R.ch, c, d, won)); if (d.decks[sd]) add(R.deck, d.decks[sd], d, won); });
-      if (SIM.done % 50 === 0 && tab === 'sim') simDraw();
-    };
-    jobs(w);
+/* 승률 시험. 설정 스냅샷과 결과를 묶어, 편집 도중 서로 다른 실험이 섞이지 않게 한다. */
+const SIM = { mode:'random', n:300, seed:317, focus:'', party:'', enemy:'', alt:'', run:0, workers:[], res:null, error:'', expand:false };
+const testHeroes=HEROES.filter(c=>!c.summon);
+const targetName=id=>(E.CHAR[id]||E.SPELL[id]).name;
+const pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'–';
+const avg=(n,d)=>d?(n/d).toFixed(2):'–';
+const delta=x=>(x>0?'+':'')+x.toFixed(1)+'%p';
+const cell=(r,k)=>r[k]||(r[k]={n:0,w:0,draws:0,prev:0,other:0,up:0,down:0,used:0,uw:0,rounds:0,
+  all:{},wins:{},loss:{},replacement:{},prior:{},wN:0,lN:0});
+const rate=r=>100*r.w/r.n, lift=r=>100*(r.w-r.other)/r.n;
+function accumulate(r,d,side=0,used=false){
+  const w=+(d.cur.win===side);
+  r.n++; r.w+=w; r.draws+=+(d.cur.win===-1); r.rounds+=d.cur.rounds;
+  if(used){r.used++;r.uw+=w;}
+  if(d.baseline)r.prev+=+(d.baseline.win===side);
+  if(!d.control)return;
+  for(const [key,game] of [['replacement',d.control],['prior',d.baseline]])if(game){
+    for(const [k,v] of Object.entries(game.metrics))r[key][k]=(r[key][k]||0)+v;
   }
+  const other=+(d.control.win===side);
+  r.other+=other;
+  if(w>other)r.up++; if(w<other)r.down++;
+  const win=d.cur.win===0, lose=d.cur.win===1;
+  if(win)r.wN++; if(lose)r.lN++;
+  for(const [k,v] of Object.entries(d.cur.metrics)){
+    for(const bag of [r.all,...(win?[r.wins]:lose?[r.loss]:[])]) bag[k]=(bag[k]||0)+v;
+  }
+}
+function record(R,d){
+  if(d.error){R.bad++;R.error ||= d.error;return;}
+  R.n++; R.rounds+=d.cur.rounds;
+  if(R.config.focus){
+    accumulate(cell(R,'total'),d);
+    accumulate(cell(R.parties,d.j),d);
+    accumulate(cell(R.enemies,d.enemy),d);
+    accumulate(cell(R.order,d.first?'선공':'후공'),d);
+    return;
+  }
+  d.teams.forEach((t,sd)=>{
+    for(const id of t.chars)accumulate(cell(R.heroes,id),d,sd);
+    for(const id of t.spells)accumulate(cell(R.cards,id),d,sd,d.cur.used[sd].includes(id));
+    if(t.name)accumulate(cell(R.decks,t.name),d,sd);
+  });
+}
+function simStop(){
+  for(const w of SIM.workers)w.terminate();
+  SIM.workers=[]; SIM.run=0;
+}
+function clearTrial(){
+  simStop(); SIM.res=null; SIM.error='';
+}
+function simFocus(id){
+  clearTrial();
+  Object.assign(SIM,{focus:id,party:'',alt:'',enemy:'',expand:false});
+  openTab('sim');
+}
+function simStart(probe){
+  clearTrial();
+  const {focus,party,alt,enemy,mode,n,seed}=SIM;
+  const config={focus,party,alt,enemy,mode,n,seed,patches:structuredClone(diffs().length?[pub.data,draft]:[draft])};
+  if(probe)config.patches=structuredClone([draft,probe.patch]);
+  let tests;
+  try{tests=window.balanceParties(config);}catch(e){SIM.error=e.message;draw();return;}
+  const R=SIM.res={config,tests,n:0,done:0,bad:0,rounds:0,parties:{},enemies:{},order:{},heroes:{},cards:{},decks:{},
+    snapshot:JSON.stringify([draft,pub.data]),probe:probe?.title,ref:probe?'원래 초안':ready?'게시본':'기본값'};
+  SIM.run=n; SIM.expand=false;
+  let next=0, stamp=0;
+  const fail=e=>{
+    if(SIM.res!==R)return;
+    simStop(); SIM.error='시험 중단 · '+(e.message||'전투 엔진을 불러오지 못했어요.');
+    if(tab==='sim')draw();
+  };
+  function jobs(w){
+    if(next>=n){
+      w.terminate(); SIM.workers=SIM.workers.filter(x=>x!==w);
+      if(!SIM.workers.length){SIM.run=0;if(tab==='sim')draw();}
+      return;
+    }
+    const from=next; next=Math.min(n,next+4);
+    w.postMessage({config,from,to:next});
+  }
+  try{
+    const count=Math.min(6,Math.max(1,(navigator.hardwareConcurrency||4)-1),Math.ceil(n/4));
+    for(let i=0;i<count;i++){
+      let url='sim.js?v=57';
+      if(location.protocol==='file:'||window.offlineLab){
+        const source='('+window.localBattleEngine+')(self);('+window.localBattleWorker+')();';
+        url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+      }
+      const w=new Worker(url);if(url.startsWith('blob:'))URL.revokeObjectURL(url);
+      SIM.workers.push(w); w.onerror=fail;
+      w.onmessage=({data})=>{
+        if(SIM.res!==R || !SIM.run)return;
+        for(const d of data)record(R,d);
+        R.done+=data.length;
+        if(tab==='sim' && $('#sim-n')){
+          $('#sim-n').textContent=progress(R); $('.prog i').style.width=(100*R.done/n)+'%';
+          if(performance.now()-stamp>1000){ stamp=performance.now(); $('#sim-res').innerHTML=simRows(); }
+        }
+        jobs(w);
+      };
+      jobs(w);
+    }
+  }catch(e){fail(e);return;}
   draw();
 }
-function simRows() {
-  const R = SIM.res; if (!R || !R.n) return ''; const last = SIM.two ? 1 : 0;
-  const err = r => round(98 / Math.sqrt(r.n), 10);
-  const row = (html, r) => { const p = r.w[last] / r.n, o = r.w[0] / r.n, d = (p - o) * 100, a = Math.min(0.5, p), z = Math.max(0.5, p), at = x => Math.max(0, Math.min(100, (x - 0.2) / 0.6 * 100)); return `<div class="r">${html}<span class="trk"><i style="left:${at(a)}%;width:${at(z) - at(a)}%;background:${p >= 0.5 ? 'var(--up)' : 'var(--down)'}"></i>${SIM.two ? `<u style="left:${at(o)}%" title="게시 중 ${round(o * 100, 10)}%"></u>` : ''}</span><b>${(p * 100).toFixed(1)}%</b><span class="${!SIM.two || Math.abs(d) < err(r) ? 'mute' : d > 0 ? 'plus' : 'minus'}">${SIM.two ? (d > 0 ? '+' : '') + d.toFixed(1) : r.n + '판'}</span></div>`; };
-  const ent = o => Object.entries(o).sort((a, b) => b[1].w[last] / b[1].n - a[1].w[last] / a[1].n);
-  const hero = id => `<span class="it">${face(id)}<span class="nm">${esc(E.CHAR[id].name)}<small>${E.CHAR[id].job}</small></span></span>`, ch = SIM.focus ? ent(R.ch).filter(([k]) => k === SIM.focus) : ent(R.ch), some = ch.length ? ch[ch.length >> 1][1] : { n: 1 };
-  return `<section class="card"><h3>${SIM.focus ? `승률 — ${esc(NAMES[SIM.focus])} 편성` : '인물별 승률'}</h3><p class="note" style="margin:0 0 8px">${SIM.two ? '맨 오른쪽은 게시 중인 수치보다 얼마나 달라졌는지입니다(%p). ' : ''}우연으로 ±${err(some)}%p쯤은 흔들리고, 그보다 작은 차이는 회색입니다. 평균 ${round(R.rounds[last] / R.n, 10)}라운드${SIM.two ? ` (게시 중 ${round(R.rounds[0] / R.n, 10)})` : ''}.${SIM.bad ? ` 끝내지 못한 판 ${SIM.bad}.` : ''}</p><div class="wr">${ch.map(([k, r]) => row(hero(k), r)).join('')}</div></section>
-    ${Object.keys(R.deck).length ? `<section class="card"><h3>AI 덱별 승률</h3><div class="wr">${ent(R.deck).map(([k, r]) => row(`<span style="text-align:left">${esc(k)}<small class="mute"> ${r.n}판</small></span>`, r)).join('')}</div></section>` : ''}`;
+const progress=R=>R.done+' / '+R.config.n+'개 조건 · 유효 '+R.n+' · 오류 '+R.bad;
+function gridTable(head,body){
+  return '<div class="tbl"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
-const simDraw = () => { const x = $('#sim-res'); if (x) x.innerHTML = simRows(); };
+const entries=(map,f=rate)=>Object.entries(map).sort(([k,a],[l,b])=>f(b)-f(a)||k.localeCompare(l,'ko'));
+const tag=(str,kind='')=>'<span class="lab-tag '+kind+'">'+str+'</span>';
+function overview(R){
+  const two=R.config.patches.length===2;
+  function tableFor(label,rows,spell,deck){
+    if(!rows.length)return '';
+    return '<section class="card"><h3>'+label+'</h3>'+gridTable(
+      [deck?'파티':'시험 대상','편성 수','편성 승률',...(two?[R.ref,'전후 차이']:[]),...(spell?['사용률','사용 시 승률','미사용 시 승률']:[]),'평균 라운드'],
+      rows.map(([id,r])=>'<tr><td>'+(deck?esc(id):'<button data-focus="'+id+'" class="lab-link">'+esc(targetName(id))+' ↗</button>')+'</td><td>'+r.n+'</td><td>'+pct(r.w,r.n)+'</td>'+
+        (two?'<td>'+pct(r.prev,r.n)+'</td><td>'+delta(100*(r.w-r.prev)/r.n)+'</td>':'')+
+        (spell?'<td>'+pct(r.used,r.n)+'</td><td>'+pct(r.uw,r.used)+'</td><td>'+pct(r.w-r.uw,r.n-r.used)+'</td>':'')+
+        '<td>'+avg(r.rounds,r.n)+'</td></tr>').join(''))+'</section>';
+  }
+  return '<p class="note">양쪽 덱의 편성을 각각 셉니다. 이름을 누르면 파티별 교체 시험으로 이동합니다. 사용 시 승률에는 이미 유리한 상황에서만 쓰기 쉬운 카드의 영향도 들어갑니다.</p>'+
+    tableFor('마법 · '+Object.keys(R.cards).length+'종',entries(R.cards),true,false)+
+    tableFor('인물 · '+Object.keys(R.heroes).length+'명',entries(R.heroes),false,false)+tableFor('추천 파티',entries(R.decks),false,true);
+}
+// 같은 시드의 승리 여부가 바뀐 쌍만 이용한 양측 부호 검정. 로그 공간에서 이항 꼬리를 계산한다.
+function paired(r){
+  const n=r.up+r.down,k=Math.min(r.up,r.down);
+  if(!n)return 1;
+  let term=-n*Math.LN2,sum=0;
+  for(let i=0;i<=k;i++){sum+=Math.exp(term);term+=Math.log(n-i)-Math.log(i+1);}
+  return Math.min(1,2*sum);
+}
+function verdict(r,groups=1){
+  if(r.n<40)return tag('표본 부족');
+  if(paired(r)*groups>=.05)return tag('차이 불확실');
+  return r.up>r.down?tag('편성 이득','plus'):tag('편성 손해','minus');
+}
+function signals(r,spell){
+  const m=r.all;
+  if(spell)return [
+    ['손패 기회 없음',r.n-m.seen,'작가가 선택할 때 손에 없었어. 같은 카드의 위력을 올려도 뽑히지 않은 판에는 영향이 제한돼. 드로우 마법이 있는 파티와 비교해 봐.',''],
+    ['잉크 부족',m.seen-m.afford,'손에는 있었지만 비용을 감당할 순간이 없었어. 잉크 비용을 1 낮춘 뒤 사용률과 교체 차이를 비교해 봐.','cost'],
+    ['조건·대상 제한',m.afford-m.legal,'잉크는 충분했지만 조건을 만족하는 대상이 없었어. 발동 조건을 만드는 인물이나 마법이 있는 덱을 먼저 시험해 봐.',''],
+    ['AI 선택 보류',m.legal-m.played,'사용 가능한 순간이 있었지만 AI가 다른 행동을 골랐어. 효과를 높이기 전에 같은 비용의 경쟁 카드와 AI의 우선순위를 확인해 봐.',''],
+  ];
+  return [
+    ['미출전',r.n-m.spawn,'전투에 나오지 못했어. 선발이 가능한 등급이면 선발 덱을, 영웅이라면 소환을 돕는 덱을 먼저 비교해 봐.',''],
+    ['첫 행동 전 사망',m.early,'첫 행동 전에 쓰러졌어. 체력을 약 10% 올리거나 보호막 파티에 넣고 첫 행동 전 사망이 줄어드는지 확인해 봐.','hp'],
+    ['출전 후 행동 없음',m.spawn-m.early-m.acted,'등장했지만 행동 전에 전투가 끝났어. 속도를 5 올려 첫 행동 시점이 앞당겨지는지 확인해 봐.','spd'],
+  ];
+}
+function diagnosis(r,id){
+  const magic=!!E.SPELL[id],m=r.all;
+  const gaps=signals(r,magic).sort((a,b)=>b[1]-a[1]);
+  if(!magic && m.actions && m.blocked/m.actions>=.3 && m.acted>gaps[0][1]){
+    return ['스킬 잉크 부족',m.blocked+' / '+m.actions+'행동','잉크가 모자라 스킬을 선택하지 못했어. 스킬 비용을 1 줄인 뒤 스킬 횟수와 편성 승률이 함께 오르는지 확인해 봐.','skill.ink'];
+  }
+  if(gaps[0][1]>0 && gaps[0][1]>=r.n*.15){
+    const [label,v,why,key]=gaps[0]; return [label,v+' / '+r.n+'판',why,key];
+  }
+  if(!magic && m.acted && m.ultGame/m.acted<.3 && AT.has('c.'+id+'.ultMax'))
+    return ['궁극기 도달 부족',m.ultGame+' / '+m.acted+'판 사용','행동한 판 중 궁극기를 사용한 비율이 30% 미만이야. 게이지 상한을 5 낮춰 사용 빈도와 승률 변화를 함께 확인해 봐.','ultMax'];
+  return ['뚜렷한 병목 없음',r.n+'판', '현재 지표만으로 한 가지 원인을 고르기 어려워. 같은 상대를 고정하고 효과 수치 하나만 바꿔 다시 비교해 봐.',''];
+}
+const stat=(key,value,sub)=>'<div><small>'+key+'</small><strong>'+value+'</strong><small>'+sub+'</small></div>';
+function compareEvidence(r,magic){
+  const rows=magic?[['손패 기회','seen'],['비용 충족','afford'],['사용 가능','legal'],['실제 사용','played'],['사용 횟수','casts',1]]:
+    [['출전','spawn'],['첫 행동 전 사망','early'],['행동 횟수','actions',1],['스킬 횟수','skill',1],['잉크 부족 행동','blocked',1],['궁극기 사용','ultGame']];
+  rows.push(['적 체력 피해','damage',1],['아군 회복','heal',1],['방어막 부여','shield',1],['적 격파','breaks',1]);
+  if('killHeal' in r.all)rows.push(['적 사망으로 늘어난 최대 체력 (회복에 포함)','killHeal',1]);
+  return gridTable(['관찰 지표','전체 '+r.n+'판','승리 '+r.wN+'판','패배 '+r.lN+'판'],
+    rows.map(([label,key,num])=>'<tr><td>'+label+(num?' / 판':'')+'</td>'+[[r.all,r.n],[r.wins,r.wN],[r.loss,r.lN]].map(([row,n])=>'<td>'+(num?avg:pct)(row[key]||0,n)+'</td>').join('')+'</tr>').join(''));
+}
+function profile(r,magic){
+  const m=r.all;
+  return magic?'손패 기회 '+pct(m.seen,r.n)+' · 사용 가능 '+pct(m.legal,r.n)+' · 사용 '+pct(m.played,r.n):
+    '출전 '+pct(m.spawn,r.n)+' · 행동 '+avg(m.actions,r.n)+'회 · 스킬 '+avg(m.skill,r.n)+'회 · 궁극기 '+pct(m.ultGame,r.n);
+}
+function roleReport(r,id,other,two){
+  const magic=!!E.SPELL[id],m=r.all,b=r.replacement, name=esc(targetName(id)),alt=esc(targetName(other));
+  const roles=[
+    ['teamHeal','회복','회복을 맡을 아군을 유지한 편성으로 시험해 봐.'],
+    ['teamShield','방어막','전열에 보호막을 줄 수 있는 인물을 남겨 봐.'],
+    ['teamDamage','적 체력 피해','주력 공격수를 남긴 채 다른 자리에 넣어 봐.'],
+    ['teamBreak','격파','상대 약점을 공략할 속성이 빠졌는지 확인해 봐.'],
+    ['teamActs','행동 횟수','가속·지연 카드와 생존 수단을 비교해 봐.']
+  ];
+  const score=k=>(m[k]-b[k])/Math.max(m[k],b[k],r.n);
+  const dir=lift(r)<0?-1:1;
+  const [key,role,hint]=roles.slice().sort(([k],[l])=>dir*(score(l)-score(k)))[0];
+  const gap=dir*score(key)>.1 && lift(r)!==0;
+  let msg=gap?name+' 편성에서 파티 전체의 판당 '+role+' 지표가 '+avg(m[key],r.n)+'로, '+alt+' 편성의 '+avg(b[key],r.n)+'보다 '+(dir>0?'높았어.':'낮았어. '+hint):'교체 후 승률 방향과 일치하는 큰 지표 차이가 없어. 상대를 고정하고 표본을 늘려 봐.';
+  if(gap && dir<0 && key==='teamHeal' && b.heal>m.heal)msg+=' '+alt+' 본인의 행동 중 발생한 회복만 판당 '+avg(b.heal,r.n)+'이야.';
+  const extra=magic?[['played','마법 사용률',1],['casts','마법 사용 횟수']]:[['spawn','출전율',1],['skill','스킬 횟수'],['ult','궁극기 횟수']];
+  return '<p><strong>교체 후 달라진 역할</strong>　'+msg+'</p>'+
+    gridTable(['판당 지표',name,alt,...(two?['변경 전 '+name]:[])],[...roles,...extra].map(([k,label,isRate])=>'<tr><td>'+label+'</td>'+[m,b,...(two?[r.prior]:[])].map(data=>'<td>'+(isRate===1?pct:avg)(data[k],r.n)+'</td>').join('')+'</tr>').join(''))+
+    '<p class="note">위 5개는 우리 팀의 행동 중 발생한 합계입니다. 아수라의 특성 회복은 행동 순서와 관계없이 포함합니다. 오래 버틴 파티는 누적량도 커질 수 있습니다. 나머지는 해당 카드만 셉니다.</p>';
+}
+function detail(R){
+  const id=R.config.focus,magic=!!E.SPELL[id], r=R.total,m=r.all, two=R.config.patches.length===2;
+  const parties=entries(R.parties,lift), [best,worst]=[parties[0],parties.at(-1)];
+  const [problem,how,advice,key]=diagnosis(r,id);
+  const follow=R.suggestion && !isStale(R) ? esc(R.suggestion) : R.probe && r.w-r.prev<.02*r.n ? '이번 변경으로 승률이 뚜렷하게 오르지 않았어. 파티별로 교체하면서 잃은 역할이 있는지 먼저 확인해 봐.' : advice;
+
+  const nm=esc(targetName(id));
+  const testN=R.tests.length;
+  const label=k=>esc(R.tests[k].main.name);
+  let h='<div class="lab-stats">'+stat('편성 승률',pct(r.w,r.n),r.w+'승 '+r.lN+'패 '+r.draws+'무')+
+    stat('교체 효과',delta(lift(r)),'대체 편성 '+pct(r.other,r.n))+
+    (magic?stat('실제 사용률',pct(m.played,r.n),'사용한 판 승률 '+pct(r.wins.played||0,m.played)):stat('출전율',pct(m.spawn,r.n),'판당 행동 '+avg(m.actions,r.n)+'회'))+
+    (two?stat(R.ref+' 대비',delta(100*(r.w-r.prev)/r.n),'변경 전 '+pct(r.prev,r.n)):stat('평균 길이',avg(r.rounds,r.n)+'R','조건당 2회 대전'))+'</div>';
+  h+='<section class="card lab-insight"><h3>'+nm+' · 가장 먼저 확인할 지점</h3><b>'+problem+' <span>'+how+'</span></b><p>'+follow+'</p>';
+  const fieldKey=(magic?'s.':'c.')+id+'.'+key, b=key&&AT.get(fieldKey);
+  if(b&&!R.probe&&!SIM.run && !isStale(R) && lift(r)<=0){
+    const v=show(b), next=key==='hp'?Math.ceil(v*1.1):key==='spd'?v+5:key==='ultMax'?v-5:v-1;
+    if(next>=b.min && next<=b.max)h+='<button class="lab-link" data-probe="'+fieldKey+'" data-val="'+next+'">'+b.label+' '+v+' → '+next+' 변경안 시험</button> <small class="mute">현재 초안과 비교 · 자동 저장 안 함</small>';
+  }
+  if(parties.length>1){
+    const a=best[1],z=worst[1];
+    if(lift(a)!==lift(z)){
+      h+='<p>교체 효과가 가장 큰 <b>'+label(best[0])+'</b>('+delta(lift(a))+')와 가장 작은 <b>'+label(worst[0])+'</b>('+delta(lift(z))+')의 차이를 보면, ';
+      const metrics=magic?[['손패 기회','seen'],['사용 가능 비율','legal'],['실제 사용률','played']]:[['출전율','spawn'],['한 번 이상 행동한 비율','acted'],['궁극기 사용률','ultGame'],['첫 행동 전 사망률','early'],['스킬 사용률','skillGame']];
+      const [name,k]=metrics.sort(([,u],[,v])=>Math.abs(a.all[v]/a.n-z.all[v]/z.n)-Math.abs(a.all[u]/a.n-z.all[u]/z.n))[0];
+      h+=Math.abs(a.all[k]/a.n-z.all[k]/z.n)>.001?name+'이 각각 '+pct(a.all[k],a.n)+'와 '+pct(z.all[k],z.n)+'야.':'측정한 발동 비율은 같아.';
+      h+=' 교체 대상과 나머지 카드도 함께 확인해 봐.</p>';
+    }
+  }
+  h+='<p class="note">승패와 함께 나타난 현상이야. 전투 길이, 상대 구성, AI 판단에 따라 달라질 수 있어. 수치 변경은 같은 조건에서 재시험한 뒤 결정해.</p></section>';
+  if(two){
+    const key=magic?'casts':'skill',diff=r.w-r.prev;
+    const comment=Math.abs(diff)/r.n<.02?'승률 변화가 2%p 미만이어서 이 조정만으로 개선됐다고 보기 어려워.':diff<0?'승률이 낮아졌어. 다른 수치나 파티 변경을 먼저 시험해 봐.':'승률이 올랐어. 시드를 바꿔 같은 경향이 반복되는지 확인해 봐.';
+    h+='<section class="card"><h3>수치 변경 전후</h3>판당 '+(magic?'마법':'스킬')+' 사용 '+avg(r.prior[key],r.n)+' → '+avg(m[key],r.n)+'회 · 승률 '+pct(r.prev,r.n)+' → '+pct(r.w,r.n)+'<p>'+comment+'</p></section>';
+  }
+  if(R.probe)h='<section class="card"><h3>변경안 시험 · '+esc(R.probe)+'</h3>원래 초안 '+pct(r.prev,r.n)+' → 변경안 '+pct(r.w,r.n)+' ('+delta(100*(r.w-r.prev)/r.n)+') <b>· 초안은 그대로</b></section>'+h;
+  h+='<section class="card"><h3>파티별 교체 결과</h3><p class="note">같은 파티에서 한 자리만 대체했을 때와 비교합니다. 아래에서 파티를 펼치면 실제 구성과 승패별 지표가 나옵니다.</p>';
+  for(const [k,x] of parties){
+    const t=R.tests[k], [title,num,why]=diagnosis(x,id);
+    h+='<details class="lab-party"><summary><span>'+label(k)+'<small>'+esc(targetName(t.other))+' 대신 '+nm+' · '+(magic?'마법 1장':t.at<3?'선발':'후보')+' · '+x.n+'판</small></span>'+
+      '<span>'+pct(x.w,x.n)+'<small>대체 '+pct(x.other,x.n)+'</small></span><strong class="'+(lift(x)>0?'plus':lift(x)<0?'minus':'')+'">'+delta(lift(x))+'</strong>'+verdict(x,testN)+'</summary>'+
+      '<div class="lab-body"><b>'+title+' · '+num+'</b><p>'+why+'</p><p>'+profile(x,magic)+' · 판당 체력 피해 '+avg(x.all.damage,x.n)+'</p>'+
+      '<p>선발　'+t.main.chars.slice(0,3).map(targetName).join(' · ')+'<br>후보　'+t.main.chars.slice(3).map(targetName).join(' · ')+'<br>마법　'+t.main.spells.map(targetName).join(' · ')+'</p>'+
+      '<p>승리로 바뀜 '+x.up+'판 · 승리를 놓침 '+x.down+'판'+(two?' · '+R.ref+' 대비 '+delta(100*(x.w-x.prev)/x.n):'')+'</p>'+roleReport(x,id,t.other,two)+compareEvidence(x,magic)+'</div></details>';
+  }
+  h+='</section><div class="lab-pair"><section class="card"><h3>승패별 전투 기록</h3>'+compareEvidence(r,magic)+
+    '<p class="note">피해·회복·방어막·격파는 선택한 인물의 행동 또는 카드 사용 중 발생한 사건입니다. 아수라의 특성 회복은 누가 적을 처치하든 아수라에게 기록합니다. 지연 효과와 후속 행동은 별도로 귀속하지 않습니다.</p></section>';
+  const match=[...entries(R.order),...entries(R.enemies)];
+  h+='<section class="card"><h3>선후공과 상대 파티</h3>'+gridTable(['조건','판 수','편성 승률','교체 효과'],match.map(([k,x])=>'<tr><td>'+esc(k)+'</td><td>'+x.n+'</td><td>'+pct(x.w,x.n)+'</td><td>'+delta(lift(x))+'</td></tr>').join(''))+
+    '<p class="note">상대별 결과는 시험 파티를 합산합니다. 표본이 작은 상대는 상대 덱을 고정해 재시험하세요.</p></section></div>';
+  return h+'<details class="card"><summary>수치 해석과 시험 방식</summary><p>승률은 무승부를 포함한 전체 판 중 승리 비율입니다. 같은 상대·난수 시드·선후공으로 대전하며, 다른 행동을 고르면 이후 난수 소비가 달라질 수 있습니다. 파티별로 승리 여부가 달라진 쌍에 양측 부호 검정을 적용합니다. 40판 미만은 표본 부족, 그 이상은 유의수준 5%를 파티 수로 나눠 판정합니다. 승률 순위는 인과관계를 증명하지 않습니다.</p><p>마법은 한 장만 넣고 비교합니다. 동일 카드가 이미 두 장이면 공통 슬롯을 다른 카드로 채웁니다. 후공 보너스 불씨도 사용 통계에 포함됩니다. 손패 기회는 작가가 카드를 선택하는 시점에만 셉니다. 가장 큰 미사용 구간 또는 미출전·행동 실패가 15% 이상이면 점검 대상으로 표시합니다.</p></details>';
+}
+const isStale=R=>R.snapshot!==JSON.stringify([draft,pub.data]);
+function simRows(){
+  const R=SIM.res;
+  if(!R)return '';
+  return (R.example?'<div class="card"><b>아수라 처치 효과 추가 전 기록 · '+esc(targetName(R.config.focus))+' 600조건</b>'+(R.followUp?'<p>'+esc(R.followUp)+'</p>':'')+'</div>':'')+
+    (isStale(R)?'<p class="lab-warn">이전 수치로 얻은 결과입니다. 다시 시험해 주세요.</p>':'')+
+    (R.bad?'<p class="lab-warn">제외한 조건 '+R.bad+'개 · '+esc(R.error)+'</p>':'')+
+    (R.n?'<p class="note">'+(SIM.run?'진행 중':R.done<R.config.n?'중간 결과':'완료')+' · 유효 조건 '+R.n+'개 · 시드 '+R.config.seed+' · 평균 '+avg(R.rounds,R.n)+'라운드</p>'+(R.config.focus?detail(R):overview(R)):'');
+}
+
 const DECK_TRIAL = {"games":268,"results":{"bulwark":[65,71,0],"breaker":[65,67,0],"siege":[72,79,0],"spirit":[52,56,0],"gale":[60,71,0],"shadow":[70,74,0],"deadeye":[47,66,0],"blight":[65,64,0],"dragon":[69,79,0],"petal":[55,61,0],"riposte":[68,73,0],"storm":[58,68,0],"cavalry":[62,69,0],"puppet":[80,85,0],"spellblade":[56,67,0],"fogblade":[50,58,0],"fortress":[66,75,0],"thunder":[58,66,0],"frostlock":[74,77,0],"bloodmoon":[62,70,0],"inkflood":[57,60,0],"inferno":[70,78,0],"circus":[54,60,0],"legion":[71,81,0],"mirrorwall":[55,72,0],"forge":[68,74,0],"necro":[63,71,0],"casino":[52,57,0],"oracle":[71,65,0],"roundtable":[61,85,0],"asuraroad":[68,67,0],"gravethrone":[68,58,0],"sixblades":[56,68,0],"martyr":[69,69,0],"graildragon":[72,71,0],"vanguard":[69,73,0],"highroller":[50,63,0],"twinfate":[56,72,0],"soulbarrage":[61,66,0],"shackle":[70,71,0],"countdown":[69,74,0],"unison":[67,70,0],"thunderlaw":[61,79,0],"echochamber":[71,77,0],"clockwork":[65,68,0],"quickmint":[58,63,0],"alleyshot":[58,55,0],"frostfang":[57,66,0],"bloodoath":[64,60,0],"daybreak":[61,65,0],"watchtower":[88,82,0],"ransom":[73,93,0],"echoart":[64,74,0],"belltower":[71,69,0],"vigil":[60,70,0],"firstsnow":[75,71,0],"reprise":[68,74,0],"finale":[49,68,0],"cadence":[71,73,0],"pursuit":[68,72,0],"crimson":[57,65,0],"winterink":[66,72,0],"thaw":[60,76,0],"crescendo":[68,85,0],"seedstorm":[60,67,0],"crossfire":[62,63,0],"sundial":[54,57,0],"chainmail":[83,84,0]}};
 function deckArchive() {
   const n = DECK_TRIAL.games;
@@ -209,19 +432,66 @@ function deckArchive() {
     return { d, first, second, draws, wins: first + second };
   }).sort((a,b) => b.wins - a.wins);
   return `<details class="card" style="margin:12px 0">
-    <summary style="cursor:pointer;font-weight:700">기본 밸런스 · 추천 덱 68개 승률 기록 (9,112판)</summary>
+    <summary style="cursor:pointer;font-weight:700">아수라 처치 효과 추가 전 · 추천 덱 68개 승률 기록 (9,112판)</summary>
     <p class="note">각 덱이 다른 67개 덱과 선공 2판, 후공 2판씩 총 268판을 치른 기록입니다. 편집 중인 수치나 새 시험 결과는 이 표에 반영되지 않습니다.</p>
     <div class="tbl" style="max-height:55vh;overflow:auto"><table><thead><tr><th>추천 덱</th><th>유형</th><th>승</th><th>패</th><th>무</th><th>전체 승률</th><th>선공</th><th>후공</th></tr></thead><tbody>
     ${rows.map(({d,first,second,draws,wins}) => `<tr><td>${esc(d.name)}</td><td>${esc(d.kind)}</td><td>${wins}</td><td>${n-wins-draws}</td><td>${draws}</td><td>${pct(wins)}</td><td>${pct(first*2)}</td><td>${pct(second*2)}</td></tr>`).join('')}
     </tbody></table></div></details>`;
 }
 
-function simulate() {
-  const on = SIM.run > 0, dif = diffs().length;
-  return `<div class="tools">${SIM.focus ? `<span class="it" style="width:auto;pointer-events:none">${face(SIM.focus)}<span class="nm">${esc(NAMES[SIM.focus])}<small>한쪽 편성에 늘 넣고 시험</small></span></span><button data-focus="">모든 인물로</button>` : segs([['random', '무작위 편성끼리'], ['decks', 'AI 덱끼리']], SIM.mode, 'mode')}${segs([[300, '빠르게 300판'], [1000, '1000판'], [4000, '꼼꼼히 4000판']].map(([v, n]) => [String(v), n]), String(SIM.n), 'games')}<span class="sp"></span>${on ? '<button id="sim-stop">멈춤</button>' : '<button id="sim-go" class="gold">시험 시작</button>'}</div>
-    ${on ? `<div class="prog"><i style="width:${(SIM.done / SIM.run) * 100}%"></i></div><p class="note" id="sim-n">${SIM.done} / ${SIM.run}판</p>` : ''}
-    ${!SIM.res ? `<section class="card"><h3>컴퓨터끼리 붙여 승률을 잽니다</h3><p class="note">${dif ? `게시 중인 수치와 편집 중인 수치(${dif}곳 바뀜)를 똑같은 판으로 붙여 견줍니다.` : '아직 바뀐 값이 없어 지금 수치의 승률만 잽니다. 값을 바꾸고 시작하면 전후를 견줍니다.'} 게임과 같은 규칙을 쓰고, AI는 한 수 앞만 보는 빠른 AI입니다.</p></section>` : ''}<div id="sim-res">${simRows()}</div>
-    ${deckArchive()}`;
+const options=(xs,value)=>xs.map(([id,label])=>'<option value="'+id+'"'+(String(id)===String(value)?' selected':'')+'>'+esc(label)+'</option>').join('');
+function labFields(id){
+  const spell=!!E.SPELL[id], prefix=(spell?'s.':'c.')+id+'.';
+  const list=ITEMS.filter(b=>b.path.startsWith(prefix));
+  if(spell)list.push(...(SPELL_RULES[id]||[]).map(k=>AT.get(k)).filter(Boolean));
+  else list.push(...rulesFor(E.CHAR[id]));
+  if(id==='engineer')list.push(...ITEMS.filter(b=>b.path.startsWith('c.turret.')));
+  const groups={};
+  for(const b of new Set(list)){
+    const name=b.path.startsWith('c.turret.')?'터렛 · '+b.sec:b.path.startsWith('r.')?'공통 규칙 · 다른 카드도 변경':b.sec||'카드 효과';
+    (groups[name] ||= []).push(b);
+  }
+  return Object.entries(groups).map(([name,items])=>'<h4>'+esc(name)+'</h4>'+fields(items)).join('');
+}
+function simulate(){
+  const {focus,run,n,party,alt,enemy,mode,seed,res}=SIM;
+  const magic=!!E.SPELL[focus], id=focus, name=id?targetName(id):'전체';
+  const list=magic?E.SPELLS:testHeroes;
+  const choices=items=>items.map(x=>[x.id,x.name+' · '+(x.cat||x.job||'')]);
+  const decks=E.AI_DECKS.map(d=>[d.id,d.name+' · '+d.kind]);
+  const pick=(k,title,choices,v)=>'<label>'+title+'<select id="lab-'+k+'" data-lab="'+k+'">'+options(choices,v)+'</select></label>';
+  const controls=focus?
+    pick('party','우리 파티',[['','추천 6개 비교'],...decks],party)+
+    pick('alt','교체 대상',[['','파티별 자동 선택'],...choices(list.filter(x=>x.id!==id))],alt)+
+    pick('enemy','상대 파티',[['','추천 덱 무작위'],...decks],enemy):
+    pick('mode','편성 방식',[['random','전체 인물 + 무작위 마법'],['decks','추천 덱끼리']],mode);
+  let preview='',invalid='';
+  if(id){
+    try {
+      const ts=window.balanceParties(SIM);
+      preview=ts.map(t=>'<div><b>'+esc(t.main.name)+'</b> · '+esc(targetName(t.other))+' 대신 '+esc(name)+' ('+(magic?'마법':t.at<3?'선발':'후보')+')<small>'+t.main.chars.map(targetName).join(' · ')+'</small></div>').join('');
+    }catch(e){invalid=e.message;}
+  }
+  const diff=diffs().length;
+  const count=1+Number(!!focus)+Number(!!diff);
+  const heroChoices=[...testHeroes].sort((a,b)=>Number(['heimdall','lumi','orthros','morgana','conductor','engineer','cutpurse'].includes(b.id))-Number(['heimdall','lumi','orthros','morgana','conductor','engineer','cutpurse'].includes(a.id)));
+  return '<div class="lab"><section class="card lab-controls"><div class="tools"><h2>밸런스 시뮬레이션</h2>'+
+    tag(diff?'초안 '+diff+'곳 변경':ready?'게시 수치':'기본 수치')+
+    '<span class="sp"></span><button data-focus="" class="'+(!id?'on':'')+'">전체</button><button data-focus="'+(id&&!magic?id:heroId&& !E.CHAR[heroId].summon?heroId:'conductor')+'" class="'+(id&&!magic?'on':'')+'">인물</button><button data-focus="'+(magic?id:spellId)+'" class="'+(magic?'on':'')+'">마법</button></div>'+
+    '<fieldset '+(run?'disabled':'')+'><div class="lab-form"><label>시험 대상<select id="lab-focus" data-lab="focus"><option value="">전체 편성</option><optgroup label="인물">'+options(choices(heroChoices),id)+'</optgroup><optgroup label="마법">'+options(choices(E.SPELLS),id)+'</optgroup></select></label>'+controls+'</div>'+
+    (id?'<details id="lab-edit" '+(SIM.expand?'open':'')+'><summary>'+esc(name)+' 수치 조절 · '+(magic?'잉크와 효과':'능력치와 스킬')+'</summary>'+labFields(id)+'</details>':'')+
+    (preview?'<details class="lab-preview"><summary>시험 파티와 교체 대상 미리 보기</summary><div>'+preview+'</div></details>':'')+
+    '<div class="lab-inputs">'+pick('n','조건 수',[12,60,300,600,1000,4000].map(v=>[v,v+'개']),n)+
+    '<label>시드<input id="lab-seed" type="number" data-lab="seed" step="1" min="1" max="99999999" value="'+seed+'"></label>'+
+    '<p class="note">총 '+(n*count).toLocaleString()+'판 예정'+(id&&!party?' · 파티당 약 '+Math.floor(n/6)+'개 조건':'')+'<br>같은 시드는 같은 대진을 재현합니다.</p></div></fieldset>'+
+    (invalid||SIM.error?'<p role="alert" class="lab-warn">'+esc(invalid||SIM.error)+'</p>':'')+
+    '<div class="lab-run"><div class="note" aria-live="polite" id="sim-n">'+(run?progress(res):id?'대상 편성과 교체 편성을 같은 조건에서 비교합니다.':'전체 결과에서 이름을 누르면 파티별 시험이 열립니다.')+'</div>'+
+    (run?'<button id="sim-stop">중단</button>':'<button id="sim-go" class="gold" '+(invalid?'disabled':'')+'>시험 시작</button>')+'</div>'+
+    (run?'<div class="prog"><i style="width:'+(100*res.done/run)+'%"></i></div>':'')+'</section>'+
+    (window.labExamples && !run?'<div class="tools"><strong>결과 바로 보기</strong><button data-example="conductor">아리아 600조건</button><button data-example="fireball">화염구 600조건</button></div>':'')+
+    '<div id="sim-res">'+simRows()+'</div>'+
+    (!res?'<section class="card lab-intro"><h3>무엇을 비교할까요?</h3><p>인물은 출전과 생존, 스킬·궁극기 사용을 추적합니다. 마법은 손패에 들어온 뒤 잉크가 부족했는지, 대상이 없었는지, AI가 다른 행동을 택했는지 구분합니다.</p><p>값을 바꾸면 변경 전후 대전도 추가합니다. 전투는 게임의 빠른 AI로 진행하며 편집한 값은 게시 전까지 실전에 적용되지 않습니다.</p><div class="tools">'+['asura','conductor','engineer','cutpurse','heimdall','lumi','orthros','morgana','fireball'].map(k=>'<button data-focus="'+k+'">'+targetName(k)+'</button>').join('')+'</div></section>':'')+
+    deckArchive()+'</div>';
 }
 
 /* ---------- 게시 기록 ---------- */
@@ -238,15 +508,17 @@ async function readLog() {
 }
 
 /* ---------- 화면 ---------- */
-const TABS = { hero: ['인물', heroes], table: ['한눈에 표', table], spell: ['마법', spells], rule: ['공통 규칙', rules], adv: ['모험', adventure], sim: ['승률 시험', simulate], log: ['게시 기록', pubLog] };
+const TABS = { hero: ['인물', heroes], table: ['한눈에 표', table], spell: ['마법', spells], rule: ['공통 규칙', rules], adv: ['모험', adventure], sim: ['시뮬레이션', simulate], log: ['게시 기록', pubLog] };
 let tab = 'hero', drawing = false;
 function draw() {
+  if(tab==='sim' && $('#lab-edit'))SIM.expand=$('#lab-edit').open;
   const f = document.activeElement, keep = f && f.dataset && f.dataset.p ? f.dataset.p : f && f.id === 'find' ? '#find' : null, scr = [...document.querySelectorAll('.items,.tbl')].map(x => [x.scrollTop, x.scrollLeft]), y = scrollY;
   $('#tabs').innerHTML = Object.entries(TABS).map(([k, [n]]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('');
   drawing = true; if (f && f !== document.body) f.blur(); // 지우는 칸에서 나오는 change 는 무시한다
   $('#view').innerHTML = TABS[tab][1](); drawing = false;
   document.querySelectorAll('.items,.tbl').forEach((x, i) => { if (scr[i]) [x.scrollTop, x.scrollLeft] = scr[i]; }); scrollTo(0, y);
   if (keep) { const el = keep === '#find' ? $('#find') : $(`input[data-p="${CSS.escape(keep)}"],select[data-p="${CSS.escape(keep)}"]`); if (el) { el.focus(); if (keep === '#find') el.setSelectionRange(99, 99); } }
+  if(tab==='sim')$('#tabs .on')?.scrollIntoView({block:'nearest',inline:'nearest'});
   const n = diffs().length; $('#changes').innerHTML = `바뀐 값 <b>${n}</b>`; $('#changes').classList.toggle('has', n > 0); $('#undo').disabled = !undo.length; $('#publish').disabled = !ready || !n;
   if ($('#drawer').classList.contains('on')) drawer();
 }
@@ -254,6 +526,7 @@ function nameAt(path) {
   const [k, id] = path.split('.');
   if (k === 'x') { const key = path.slice(2), at = key.split('.'); return [at[0] === 'kw' ? `용어 「${at.slice(1).join('.')}」` : at[0] === 'sp' ? E.SPELL[at[1]].name : at[0] === 'field' ? E.FIELDS[at[1]].name : NAMES[at[0]], '설명 글']; }
   const b = AT.get(path);
+  if (!b) return ['이전 버전',path];
   if (k === 'a') { const i = E.ADV_STAGES.findIndex(s => s.id === id); return [`모험 ${i + 1}단계`, b.label]; }
   return [k === 'c' ? NAMES[id] : k === 's' ? E.SPELL[id].name : k === 'w' ? '속성 약점 표' : b.sec, (k === 'c' && b.sec !== '능력치' ? b.sec.replace(/ 「.*/, '') + ' · ' : '') + b.label];
 }
@@ -269,7 +542,7 @@ const copy = async (t, btn) => { try { await navigator.clipboard.writeText(t); b
 const notice = (html) => { const b = $('#bar'); b.hidden = !html; b.innerHTML = html || ''; };
 
 /* ---------- 조작 ---------- */
-function openTab(t) { tab = t; editing = null; $('#view').innerHTML = ''; scrollTo(0, 0); window.history.replaceState(null, '', '#' + tab); draw(); }
+function openTab(t) { if(!TABS[t])return; tab = t; editing = null; $('#view').innerHTML = ''; scrollTo(0, 0); window.history.replaceState(null, '', '#' + tab); draw(); }
 document.addEventListener('click', e => {
   const b = e.target.closest('button,th,[data-close]'); if (!b) return; const d = b.dataset;
   if (d.tab) openTab(d.tab);
@@ -284,8 +557,20 @@ document.addEventListener('click', e => {
   else if (d.words) { const t = $('#words').value.trim().replace(/[<>&]/g, ''), x = { ...draft }, p = 'x.' + d.words; delete x[p]; E.applyBalance(x); const [o, k] = E.TEXTS[d.words]; if (t && t !== o[k]) x[p] = t; editing = null; setDraft(x); draw(); }
   else if (d.auto) { const x = { ...draft }; delete x['x.' + d.auto]; editing = null; setDraft(x); draw(); }
   else if ('sort' in d) { sort = d.sort && sort[0] === d.sort ? [d.sort, -sort[1]] : [d.sort, 1]; draw(); }
-  else if ('focus' in d) { SIM.focus = d.focus; SIM.res = null; simStop(); SIM.run = 0; openTab('sim'); }
-  else if (d.mode) { SIM.mode = d.mode; draw(); } else if (d.games) { SIM.n = +d.games; draw(); }
+  else if (d.example && window.labExamples?.[d.example]) {
+    const R=structuredClone(window.labExamples[d.example]);
+    R.tests=window.balanceParties(R.config);
+    clearTrial();
+    const {focus,party,alt,enemy,mode,n,seed}=R.config;
+    Object.assign(SIM,{focus,party,alt,enemy,mode,n,seed,res:R,expand:false});
+    openTab('sim');
+  }
+  else if ('focus' in d) simFocus(d.focus);
+  else if (d.probe) {
+    const field=AT.get(d.probe), patch={...draft};
+    put(patch,field,+d.val);
+    simStart({patch,title:field.label+' '+show(field)+' → '+d.val});
+  }
   else if (d.log) { setDraft(+d.log < 0 ? {} : { ...log[+d.log].data }); toast('불러왔습니다. 게시를 눌러야 게임에 적용됩니다'); draw(); }
   else if ('close' in d) $('#drawer').classList.remove('on');
   else if (b.id === 'bk-go') { const x = { ...draft }; let n = 0; HEROES.filter(c => !c.summon && WHO[bulk.who][1](c)).forEach(c => { const it = AT.get(`c.${c.id}.${bulk.col}`); if (it) { put(x, it, it.f === 'pct' ? round(show(it) * (1 + bulk.pct / 100), 10) : Math.round(show(it) * (1 + bulk.pct / 100))); n++; } }); setDraft(x); toast(`${n}명에게 적용했습니다`); draw(); }
@@ -297,6 +582,12 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (drawing) return; const x = e.target, p = x.dataset.p;
+  if (x.dataset.lab) {
+    const k=x.dataset.lab;
+    if (k==='focus')return simFocus(x.value);
+    clearTrial(); SIM[k]=k==='seed'?Math.min(99999999,Math.max(1,Math.trunc(+x.value)||1)):k==='n'?+x.value:x.value;
+    draw();return;
+  }
   if (p) { const b = AT.get(p), d = { ...draft }; put(d, b, b.f === 'el' ? x.value : x.value === '' ? NaN : +x.value); setDraft(d); draw(); }
   else if (x.id === 'kw') { kwId = x.value; editing = null; draw(); }
   else if (x.id === 'bk-who') bulk.who = x.value; else if (x.id === 'bk-col') bulk.col = x.value; else if (x.id === 'bk-pct') bulk.pct = +x.value || 0;
@@ -316,6 +607,7 @@ function stepBack() { if (!undo.length) return; setDraft(JSON.parse(undo.pop()),
 /* ---------- 계정 · 게시 ---------- */
 let fb = null, user = null;
 const sdk = (async () => {
+  if(window.offlineLab)return;
   const [app, auth, db] = await Promise.all(['app', 'auth', 'database'].map(m => import(`${SDK}firebase-${m}.js`)));
   const a = app.initializeApp(FB), at = auth.getAuth(a); await at.authStateReady(); user = at.currentUser; auth.onAuthStateChanged(at, u => (user = u));
   return (fb = { auth, db, at, store: db.getDatabase(a) });
@@ -327,6 +619,7 @@ async function login() {
   user = (await fb.auth.signInWithPopup(fb.at, g)).user;
 }
 async function publish() {
+  if(window.offlineLab)return;
   const btn = $('#go-pub'); btn.disabled = true; btn.textContent = '게시하는 중';
   const list = diffs(), at = Date.now(), p = { at, note: (memo.trim() || noteOf(list)).slice(0, 80), data: JSON.stringify(draft) };
   try {
@@ -360,12 +653,19 @@ async function setup(domain) {
 /* ---------- 시작 ---------- */
 async function start() {
   const saved = load('tl_balance_draft', null), base = load('tl_balance_base', 0);
+  if(window.offlineLab)delete TABS.log;
   if (TABS[location.hash.slice(1)]) tab = location.hash.slice(1);
-  draft = E.applyBalance(saved || {}); draw();
+  draft = E.applyBalance(saved || {});
+  if(window.offlineLab){
+    tab = TABS[location.hash.slice(1)] ? tab : 'sim';
+    $('#try').hidden=true; $('#publish').hidden=true;
+    draw(); return;
+  }
+  draw();
   try {
     const r = await fetch(`${FB.databaseURL}/balance/current.json`, { cache: 'no-store' }), x = r.ok ? await r.json() : null;
     const now = x ? { at: x.at, note: x.note || '', data: JSON.parse(x.data) } : pub;
-    if (!saved) draft = { ...now.data };
+    if (!saved && !undo.length) draft = E.applyBalance(now.data);
     setPub(now); ready = true;
     if (saved && now.at && now.at !== base && diffs().length) { notice(`<span>그사이 다른 곳에서 새로 게시했습니다 (${when(now.at)}). 지금 편집하던 값은 그대로 두었습니다.</span><button id="take">새로 게시된 값으로 바꾸기</button><button class="plain" id="keep">그대로 두기</button>`); $('#take').onclick = () => { setDraft({ ...now.data }); notice(''); draw(); }; $('#keep').onclick = () => { save('tl_balance_base', now.at); notice(''); }; }
   } catch (e) { notice('<span>게시 중인 수치를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</span><button id="again">다시 시도</button>'); $('#again').onclick = () => location.reload(); }
