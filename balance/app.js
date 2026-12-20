@@ -244,7 +244,7 @@ function simStart(probe){
   try{
     const count=Math.min(6,Math.max(1,(navigator.hardwareConcurrency||4)-1),Math.ceil(n/4));
     for(let i=0;i<count;i++){
-      let url='sim.js?v=57';
+      let url='sim.js?v=65';
       if(location.protocol==='file:'||window.offlineLab){
         const source='('+window.localBattleEngine+')(self);('+window.localBattleWorker+')();';
         url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
