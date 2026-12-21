@@ -91,7 +91,7 @@
     COUNTER: 1.0,
     VOW_COUNTER: 1.5,
     VOW_CUT: 0.3, // 결투가 반격 · 맞받아치기 중 반격 · 맞받아치기 받는 피해 감소
-    FU_MUL: { coins: 1, combo: 0.25, thirst: 1.3, salvo: 0.9 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
+    FU_MUL: { inferno:2.1, coins: 1, combo: 0.25, thirst: 1.3, salvo: 0.9 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
     THIRST_MAX: 7,
     SALVO_MAX: 4, // 갈증 · 포탄 칸 수
     FLAG_ULT: 5, // 깃발 기수: 깃발 아군이 맞을 때 궁극기 게이지
@@ -448,6 +448,16 @@
     recall:{name:'귀환',tgt:'none',fx:[['royal','recall',.5]],text:'꽂힌 검을 모두 회수한다. 해당 칸에 검마다 50% 피해'},
     skill:{name:'왕의 명령',tgt:'alloc',ink:2,fx:[['royal','order',.7]],text:'검 1~3자루를 원하는 적에게 분배 · 한 자루당 70% 피해'},
     ult:{name:'왕의 심판',tgt:'none',fx:[['royal','judge',1,.3]],text:'검마다 꽂힌 칸에 100% · 상하좌우에 30% 피해 후 모두 회수'} },
+  { id:'kael',name:'염룡 검사',rar:'epic',row:'front',reach:'melee',cost:5,hp:40,atk:11,def:.1,spd:104,trait:'dragonFire',
+    traitName:'역린',traitText:'전투 스킬 적중 시 화염 +1. 대상 차례마다 고정 피해 3. 3중첩 시 모두 소모해 해당 적에게 210% 추가 공격.',
+    basic:{name:'발도',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 100% 피해'},
+    skill:{name:'적월참',tgt:'enemy',ink:1,fx:[['dmg','T',1.75]],text:'적 1명에게 175% 피해 · 화염 +1'},
+    ult:{name:'염룡 개방',tgt:'none',fx:[['awakenKael']],text:'이후 4회 행동 동안 변신 · 기본기 145% · 전투 스킬 3명 155% · 다시 궁극기 사용 시 적 전체 290%'},
+    awakened:{
+      basic:{name:'용아섬',tgt:'enemy',ultGain:35,fx:[['dmg','T',1.45]],text:'적 1명에게 145% 피해 · 게이지 +35'},
+      skill:{name:'삼천화륜',tgt:'enemyAny',ink:1,ultGain:40,fx:[['dmg','kaelThree',1.55]],text:'지정한 적과 체력이 낮은 다른 적 2명에게 155% 피해 · 화염 +1 · 게이지 +40'},
+      ult:{name:'종언 · 천룡멸세',tgt:'none',fx:[['dmg','enemies',2.9]],text:'적 전체에게 290% 피해'}
+    } },
   { id:'phoenix',name:'불사조 기사',rar:'epic',row:'front',reach:'melee',cost:5,hp:38,atk:10,def:.08,spd:98,trait:'rebirth',
     traitName:'윤회',traitText:'인간 기사 → 화염 기사(체력 42 · 공격 15 · 속도 115) → 불사조(22 · 22 · 140). 변신 시 강화와 상태 이상을 지우고 게이지 유지. 마지막 죽음만 처치로 인정.',
     basic:{name:'여명의 검',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 100% 피해'},
@@ -540,7 +550,7 @@
   blacksmith:['rock',60], bannerman:['rock',60], catapult:['earth',30], necromancer:['dark',30], prophet:['light',45],
   grail:['water',60], asura:['fire',45], mimic:['wind',30], stormgod:['thunder',30],
   coppelia:['thunder',45], mortis:['dark',30], elise:['fire',45],
-  billy:['fire',45], leviathan:['water',75], faust:['dark',45],  gilgamesh:['light',45], phoenix:['fire',45],
+  billy:['fire',45], leviathan:['water',75], faust:['dark',45],  gilgamesh:['light',45], kael:['fire',45], phoenix:['fire',45],
   heimdall:['light',60], lumi:['ice',30], orthros:['fire',45], morgana:['dark',45],
   engineer:['thunder',30], conductor:['wind',45], cutpurse:['dark',30], turret:['thunder',15],
   skeleton:['dark',10],
@@ -576,7 +586,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -666,9 +676,9 @@
   }
 
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
-  const FLOWER_DEBUFF = { mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
+  const FLOWER_DEBUFF = { flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -718,7 +728,7 @@
   blaze:    { name:'불길',   good:false, text:'이 편 인물은 자기 차례가 올 때마다 불길에 3 피해' },
   forest:   { name:'숲',     good:true,  text:'이 편 작가의 차례마다 이 편 인물 모두 체력 4 회복' },
   blizzard: { name:'눈보라', good:false, text:'이 편 인물이 행동할 때마다 냉기 2 피해 + 서리 1 (5개면 빙결)' },
-  moon:     { name:'핏빛 달', good:false, text:'이 편 인물이 받는 공격은 치명타 확률 +30% · 치명타 피해 +40%' },
+  moon:     { name:'핏빛 달', good:false, text:'이 필드 위의 인물을 공격하는 적은 치명타 확률 +30%p · 치명타 피해 +40%p' },
 };
   const STAGE_FIELD = 99;
   const fieldOn = (s, sd, k) => !!(s.sides[sd].fields && s.sides[sd].fields[k] > 0);
@@ -778,7 +788,7 @@
   { id:'fieldBlaze',   name:'들불',     cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','blaze',5]],    text:'상대 편에 불길 (5라운드)\n자기 차례마다 3 피해' },
   { id:'fieldForest',  name:'숲의 축복', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','forest',5]],    text:'내 편에 숲 (5라운드)\n내 작가 차례마다 모두 체력 4 회복' },
   { id:'fieldBlizzard',name:'눈보라',   cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','blizzard',5]], text:'상대 편에 눈보라 (5라운드)\n행동할 때마다 2 피해 + 서리 1' },
-  { id:'fieldMoon',    name:'핏빛 달',  cat:'필드', cost:1, rar:'rare',   tgt:'none', fx:[['field','enemy','moon',5]],     text:'상대 편에 핏빛 달 (5라운드)\n맞을 때 치명타 확률 +30%, 치명타 피해 +40%' },
+  { id:'fieldMoon',    name:'핏빛 달',  cat:'필드', cost:1, rar:'rare',   tgt:'none', fx:[['field','enemy','moon',5]],     text:'상대 편에 핏빛 달 (5라운드)\n아군이 그 적을 공격할 때 치명타 확률 +30%p, 치명타 피해 +40%p' },
   { id:'clearSky',     name:'맑은 하늘', cat:'필드', cost:1, rar:'common', tgt:'none', req:'myField', fx:[['clearField','self']],  text:'내 편에 걸린 필드를 모두 걷어 냄' },
   { id:'fieldBreak',   name:'필드 붕괴', cat:'필드', cost:1, rar:'common', tgt:'none', req:'enemyField', fx:[['clearField','enemy']], text:'상대 편에 걸린 필드를 모두 걷어 냄' },
   { id:'fieldSwap',    name:'세계 뒤집기', cat:'필드', cost:2, rar:'legend', tgt:'none', req:'anyField', fx:[['swapField']],         text:'내 편과 상대 편의 필드를 통째로 맞바꿈' },
@@ -1055,6 +1065,12 @@
     for (let sd = 0; sd < 2; sd++) {
       const deck = opts.decks && opts.decks[sd] ? opts.decks[sd].slice() : BASE_DECK.slice();
       s.sides[sd].deck = shuffle(s, deck);
+      // 모험의 주인공 카드는 첫 손패에 포함한다. 카드 추가나 비용 할인은 없다.
+      const focus = s.sides[sd].plan?.debut;
+      if (focus) {
+        const stack = s.sides[sd].deck, at = stack.indexOf('u:' + focus);
+        if (at >= 0) stack.push(...stack.splice(at, 1));
+      }
       const form = (opts.formations && opts.formations[sd]) || START_FORMATION;
       for (const k in form) spawnUnit(s, sd, form[k], +k, 'start');
       for(const u of aliveUnits(s,sd)) windShield(s,u); // 시작 편성은 동시에 등장
@@ -1125,6 +1141,7 @@
         corrode: 0,
         focus: 0,
         fervor: 0,
+        flame: 0,
         burn: 0,
         frost: 0,
         frozen: 0,
@@ -1194,6 +1211,7 @@
     if(cid==='leviathan'){s.hasLevi=true;u.st.prey=0;u.st.feasts=0;}
     if(cid==='faust'){s.hasFaust=true;writeEnding(u,0);u.st.lastEnding=0;}
     if(cid==='gilgamesh')u.st.swords=''; // 발사 순서대로 상대 슬롯 번호를 보관. 복제 시에도 불변.
+    if(cid==='kael')u.st.dragon=0;
     if(cid==='phoenix')u.st.form=0;
     s.units[uid] = u;
     s.board[side][slot] = uid;
@@ -1771,6 +1789,16 @@
           return ev;
         }
       }
+      if (u.st.flame) {
+        dealHit(s,null,u.uid,3,ev,{attack:false,kind:'flame',exact:true,noMark:true,noClimax:true});
+        resolveFU(s,ev);
+        if(!s.units[id]){
+          ev.push({t:'endTurn',actor:id});
+          s.current=null;
+          if(s.phase!=='over')s.phase='ready';
+          return ev;
+        }
+      }
       if (u.st.burn > 0) {
         u.st.burn--;
         dealHit(s, null, u.uid, RULES.BURN_DMG, ev, { attack: false, kind: 'burn' });
@@ -1957,6 +1985,7 @@
     fieldAfterAct(s, u, ev);
     bombTick(s, u, ev);
     dirgeTick(s,u,ev);u.st.windup=0;
+    if(u.st.dragon && s.units[id])ev.push({t:'kaelForm',uid:u.uid,n:--u.st.dragon});
     if (!s.units[u.uid]) return;
     tickWard(u, ev);
     if (u.st.aim) u.st.aim = 0;
@@ -2051,7 +2080,8 @@
         continue;
       } // 다운·빙결 중에는 터지지 않음 (갈증·포탄은 가득 찬 채 남음)
       const fsel = FU_SEL[q.kind] || 'reach3';
-      const tg = select(s, u.side, fsel, { self: u.uid });
+      const tg = q.kind==='inferno' ? q.targets.filter(id=>s.units[id]&&!s.units[id].inside) :
+        select(s, u.side, fsel, { self: u.uid });
       if (!tg.length) continue;
       ev.push({ t: 'followUp', uid: u.uid, kind: q.kind, by: q.by, targets: tg.slice() });
       if (s.stats) {
@@ -2069,7 +2099,7 @@
         dealHit(s, u.uid, t, effAtk(u) * RULES.FU_MUL[q.kind], ev, {
           attack: true,
           kind: 'follow',
-          sel: fsel,
+          sel: q.kind==='inferno'?'adjacent':fsel,
           aoe: q.kind !== 'coins',
           fu: q.kind,
           breakBonus: FU_BRK[q.kind],
@@ -2422,6 +2452,7 @@
       return {...c.ult,tgt:k===3?'enemyAny':'none',text:endings[k].name+' 즉시 완성 · '+c.acts[k].text};
     }
     if(u.cid==='gilgamesh' && kind==='basic' && u.st?.swords?.length===6)return c.recall;
+    if(u.cid==='kael' && u.st?.dragon)return c.awakened[kind];
     if(u.cid==='phoenix' && u.st?.form)return c.forms[u.st.form][kind];
     if(u.cid==='orthros' && u.st?.blue && kind!=='ult')return kind==='skill'?c.iceSkill:c.iceBasic;
     if (c.reveal && u.st && oracleFull(u)) return c.reveal[kind];
@@ -2611,6 +2642,10 @@
         return s.board[side].slice(0, 3).filter(x => x != null);
       case 'alliesOther':
         return s.board[side].filter(x => x != null && x !== ctx.self);
+      case 'kaelThree': {
+        const main=select(s,side,'T',ctx);
+        return main.length ? main.concat(select(s,side,'chain2',ctx)) : select(s,side,'low3',ctx);
+      }
       case 'chain2': {
         const tu = ctx.target && ctx.target.uid;
         return s.board[opp]
@@ -3287,7 +3322,7 @@
     });
   }
 
-  const AOE_SEL = { low3: true, enemies: true, enemyFront: true, adjacent: true, behind: true, chain2: true, reach3: true };
+  const AOE_SEL = { kaelThree:true, low3: true, enemies: true, enemyFront: true, adjacent: true, behind: true, chain2: true, reach3: true };
   /** 서리 쌓기. 5가 되면 얼어붙고 서리는 0. 이미 얼어 있으면 쌓이지 않는다. */
   function addFrost(s, u, n, ev) {
     if (!u || u.st.frozen) return;
@@ -3477,6 +3512,12 @@
             ev.push({t:'tlShift',uid:v.uid,kind:'pull',before,after:0});
           }
         }
+        return;
+      }
+      case 'awakenKael': {
+        const u=s.units[ctx.self];
+        u.st.dragon=4;
+        ev.push({t:'kaelForm',uid:u.uid,n:4});
         return;
       }
       case 'sunCost': {
@@ -4434,6 +4475,7 @@
             u.st.silence +
             u.st.weaken +
             u.st.corrode +
+            (u.st.flame||0) +
             u.st.burn +
             u.st.frost +
             u.st.frozen +
@@ -4449,6 +4491,7 @@
             u.st.silence =
             u.st.weaken =
             u.st.corrode =
+            u.st.flame =
             u.st.burn =
             u.st.frost =
             u.st.frozen =
@@ -4877,7 +4920,7 @@
       ink: sdata.ink,
       inkDelta: sdata.ink - inkBefore,
       ult: u.ult,
-      sunForm:u.st.form,
+      dragon:u.st.dragon, sunForm:u.st.form,
       stage,
       pip: usedPip,
       pips: u.st.pips,
@@ -4902,7 +4945,7 @@
       mul,
       addMul,
       superMul: d.superMul || 1,
-      sunForm:u.st.form, volley: a.kind === 'ult' && u.cid!=='phoenix' && u.cid!=='leviathan' ? VOLLEY_N : 0,
+      dragon:u.st.dragon, sunForm:u.st.form, volley: a.kind === 'ult' && u.cid!=='kael' && u.cid!=='phoenix' && u.cid!=='leviathan' ? VOLLEY_N : 0,
     };
     const quarry=s.units[ctx.target.uid];
     const held=u.st.prey;
@@ -4932,7 +4975,22 @@
         if (r > 0 && f[0] === 'extraTurn') continue;
         if (s.phase === 'over' && f[0]!=='sunCost') break;
         if (!s.units[u.uid]) break;
+        const start=ev.length;
         applyFx(s, side, f, ctx, ev);
+        // 방패로 대신 맞은 인물에게만 부여. 중복 피격은 한 번만 센다.
+        if(u.cid==='kael' && a.kind==='skill'){
+          const marked=new Set(), burst=[];
+          for(const h of ev.slice(start)){
+            const v=s.units[h.uid];
+            if(h.t!=='hit'||h.kind!=='skill'||h.src!==u.uid||!v||v.side===side||h.bubble||h.mirrored||h.killed||marked.has(h.uid))continue;
+            marked.add(h.uid);
+            const n=(v.st.flame||0)+1;
+            v.st.flame=n===3?0:n;
+            ev.push({t:'flameStack',uid:h.uid,n});
+            if(n===3)burst.push(h.uid);
+          }
+          if(burst.length)(s.fu ||= []).push({uid:u.uid,kind:'inferno',by:u.uid,targets:burst});
+        }
       }
     }
     if(fiery && s.units[u.uid] && s.units[quarry.uid] && s.phase!=='over'){
@@ -4993,6 +5051,7 @@
     return finishUnit(s,u,a,ev,d,attack,used,ctx,hasten);
   }
   function finishUnit(s,u,a,ev,d,attack,used,ctx,hasten){
+    if(u.cid==='kael' && ctx.dragon && s.units[u.uid])ev.push({t:'kaelForm',uid:u.uid,n:--u.st.dragon});
     if(u.cid==='billy')u.st.fired=0;
     bombTick(s, u, ev); // 시한폭탄
     dirgeTick(s,u,ev);
@@ -5098,7 +5157,7 @@
     for (let i = from; i < ev.length; i++) {
       const e = ev[i];
       if (
-        !(e.t === 'status' ? FLOWER_DEBUFF[e.key] : e.t === 'freeze' || e.t === 'implant' || e.t === 'bombSet' || e.t === 'link' || e.t === 'puppet')
+        !(e.t === 'status' ? FLOWER_DEBUFF[e.key] : e.t === 'flameStack' || e.t === 'freeze' || e.t === 'implant' || e.t === 'bombSet' || e.t === 'link' || e.t === 'puppet')
       )
         continue;
       for (const id of e.t === 'link' ? [e.uid, e.other] : [e.uid]) {
@@ -5305,6 +5364,7 @@
         u.shield * AI_W.shield +
         off * 4 * AI_W.offense +
         u.ult * AI_W.ult;
+      if(u.cid==='kael')v+=(u.st.dragon||0)*11;
       if(u.cid==='phoenix')v+=[64,22,0][u.st.form]*AI_W.hp;
       if(u.cid==='faust')v+=u.st.written*4;
       if(u.cid==='gilgamesh')for(const sl of u.st.swords){
@@ -5324,7 +5384,7 @@
         (u.guard ? 2 : 0) +
         st.empower * 2.2 -
         st.corrode * 2.2 -
-        st.burn * 2.6 +
+        (st.flame||0)*5 + st.burn * 2.6 +
         (st.focus ? off * 0.9 + st.focus * 0.6 : 0) +
         (st.fervor ? off * 0.5 + st.fervor * 0.4 : 0) +
         (st.empower_n > 1 ? (st.empower_n - 1) * 2.4 : 0) +
@@ -5498,6 +5558,7 @@
         const t=s.units[a.target.uid],left=ultMaxOf(t)-t.ult;
         return left<=0?-10:left<=25?6:['engineer','druid'].includes(t.cid)?3:0;
       }
+      if(u?.cid==='kael')return a.kind==='ult'?25:a.kind==='skill'?6:0;
       if(u?.cid==='elise' && a.kind==='skill')return u.hp>u.maxhp*.35?3:0;
       if(u?.cid==='duelist' && a.kind==='ult' && !u.st.vow)
         return 9 + Math.min(3,aliveUnits(s,1-u.side).filter(t=>isRanged(t)).length)*3;
@@ -5658,11 +5719,22 @@
     }
     return [0, 0.4, 0.4, 0.2];
   }
+  // 모험에서만 첫 증원을 지정한다. 가능한 배치 중 본래 앞·뒷줄을 우선한다.
+  function adventureDebut(s, acts) {
+    if (s.phase !== 'author') return;
+    const side = s.sides[authorSide(s.current)], cid = side.plan?.debut;
+    if (!cid || side.summoned || !side.hand.includes('u:' + cid)) return;
+    const plays = acts.filter(a => a.card === 'u:' + cid);
+    if (plays.length) return plays.find(a => (a.target.slot < 3) === (CHAR[cid].row === 'front')) || plays[0];
+    if (side.authorTurns === 1) return acts.find(a => a.type === 'end');
+  }
   function aiChoose(s, rand, opts) {
     opts = opts || {};
     rand = rand || Math.random;
     const noise = opts.noise != null ? opts.noise : 0.6;
     const acts = legalActions(s);
+    const debut = adventureDebut(s, acts);
+    if (debut) return debut;
     if (!acts.length) return null;
     const sd = s.phase === 'author' ? authorSide(s.current) : s.units[s.current].side;
     const baseEval = evaluate(s, sd);
@@ -5740,6 +5812,8 @@
     rand = rand || Math.random;
     const P = Object.assign({}, AI_SMART, opts.smart || {});
     const acts = legalActions(s);
+    const debut = adventureDebut(s, acts);
+    if (debut) return debut;
     if (acts.length <= 1) return acts[0] || null;
     const author = s.phase === 'author';
     const sd = author ? authorSide(s.current) : s.units[s.current].side;
@@ -6133,16 +6207,25 @@
     chars:['elise','priest','morgana','knight','vampire','bard'],
     spells:['inspire','haste','double','expose','bubble','bubble','heallight','ward','ward','fireball','weaken','invite','manuscript','manuscript'],
     plan:{core:['elise','morgana'],setup:['expose','ward'],hold:['inspire','bubble','haste']} },
+  {"id":"firstlight","name":"새벽의 첫 화살","edition":"신규","desc":"로빈이 표식을 남기면 오르페로 엘리제에게 다시 차례를 주자. 첫 희생은 체력이 가득할 때 쓰고, 체력이 줄면 순교로 마무리한다.","chars":["elise","bard","archer","rogue","warrior","mage"],"spells":["haste","haste","double","double","fireball","fireball","expose","expose","warcry","warcry","bubble","ward","fieldMoon","fieldMoon"],"plan":{"core":["elise","bard"],"setup":["expose","fieldMoon"],"hold":["double","haste","bubble"]}},
+  {"id":"overture","name":"인형의 전주곡","edition":"신규","desc":"토트가 아군 전체의 게이지를 올리고 코펠리아가 남은 게이지를 채운다. 증원을 먼저 부른 뒤 모두에게 추가 행동을 주자.","chars":["elise","archer","scribe","coppelia","rogue","warrior"],"spells":["haste","haste","double","double","fireball","fireball","ward","bubble","warcry","expose","fieldMoon","fieldMoon","manuscript","manuscript"],"plan":{"core":["coppelia","scribe"],"setup":["expose","ward","manuscript"],"hold":["double","haste","bubble"]}},
+  {"id":"lastbell","name":"마지막 종소리","edition":"신규","desc":"엘리제로 한 명을 집중 공격한다. 모르티스가 나온 뒤 첫 처치를 따내면 나머지 적에게 장송이 쌓인다. 진혼곡은 여러 명에게 중첩이 남았을 때 쓴다.","chars":["rogue","scribe","elise","mortis","archer","bard"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","bomb","bomb","expose","warcry","manuscript","manuscript"],"plan":{"core":["mortis","elise"],"setup":["expose","manuscript"],"hold":["double","haste"]}},
+  {"id":"sixshot","name":"여섯 발의 정오","edition":"신규","desc":"토트와 코펠리아로 잉크를 모아 빌리의 추가 사격에 쓴다. 궁극기가 가까우면 새 탄창을 채우고 다음 차례에 여섯 발을 한 적에게 쏟아붓자.","chars":["rogue","coppelia","scribe","billy","mage","archer"],"spells":["invite","invite","haste","haste","double","double","fireball","fireball","expose","expose","inspire","inspire","manuscript","manuscript"],"plan":{"core":["billy","scribe"],"setup":["expose","manuscript"],"hold":["double","haste","inspire"]}},
+  {"id":"tidal","name":"심연의 만찬","edition":"신규","desc":"레이나드와 엘리제가 한 적의 체력을 40% 이하로 깎으면 레비아탄이 삼킨다. 포식 후에는 가속으로 다음 소화를 앞당기자.","chars":["rogue","archer","elise","leviathan","warrior","mage"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","expose","expose","fieldMoon","fieldMoon","manuscript","manuscript"],"plan":{"core":["leviathan","elise"],"setup":["expose","fieldMoon","manuscript"],"hold":["double","haste"]}},
+  {"id":"vault","name":"왕의 검비","edition":"신규","desc":"토트의 잉크와 코펠리아의 추가 행동으로 검을 연달아 꽂는다. 적이 모인 칸을 노려 검을 던지고 궁극기로 주변까지 휩쓸자.","chars":["elise","coppelia","scribe","gilgamesh","bard","rogue"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","bomb","bomb","expose","warcry","manuscript","manuscript"],"plan":{"core":["gilgamesh","scribe"],"setup":["expose","manuscript"],"hold":["double","haste"]}},
+  {"id":"sunrise","name":"세 번 뜨는 해","edition":"신규","desc":"카밀라가 앞줄을 버티는 동안 피닉스를 부른다. 부활하면 강화가 사라지므로 오르페의 공격력 강화와 추가 행동은 새 모습에 맞춰 쓰자.","chars":["vampire","scribe","bard","phoenix","archer","rogue"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","bomb","bomb","expose","warcry","manuscript","manuscript"],"plan":{"core":["phoenix","bard"],"setup":["expose","manuscript"],"hold":["double","haste"]}},
+  {"id":"soliloquy","name":"막이 내리기 전","edition":"신규","desc":"코펠리아가 등장하는 파우스트를 방어막으로 감싼다. 독백을 고른 뒤 추가 행동으로 무피해 두 번을 노리자. 피해를 받았다면 궁극기로 결말을 완성한다.","chars":["rogue","scribe","coppelia","faust","bard","mage"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","bomb","bomb","fieldMoon","fieldMoon","manuscript","expose"],"plan":{"core":["faust","coppelia"],"setup":["expose","fieldMoon","manuscript"],"hold":["double","haste"]}},
+  {"id":"redmoon","name":"열두 시의 역린","edition":"신규","desc":"토트와 코펠리아로 카엘의 변신을 앞당긴다. 화염이 쌓인 적을 삼천화륜으로 다시 베고, 합주로 추가 행동을 받아 두 번째 궁극기를 노리자.","chars":["elise","scribe","coppelia","kael","bard","archer"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","expose","expose","fieldMoon","fieldMoon","manuscript","manuscript"],"plan":{"core":["kael","coppelia"],"setup":["expose","fieldMoon","manuscript"],"hold":["double","haste"]}},
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
   // prettier-ignore
   const DECK_KINDS = [
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
-  ['속도덱', ['winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber']],
-  ['방어덱', ['bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr']],
-  ['주력 딜러덱', ['redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
-  ['암살덱', ['alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
-  ['광역·디버프덱', ['lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw']],
+  ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber']],
+  ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr']],
+  ['주력 딜러덱', ['redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['암살덱', ['tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
+  ['광역·디버프덱', ['vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw']],
 ];
   AI_DECKS.forEach(d => {
     const k = DECK_KINDS.find(x => x[1].includes(d.id));
@@ -6355,7 +6438,7 @@
    chars: 앞 3명이 선발(앞줄 1명 이상, 희귀 1명까지), 뒤 3명이 증원 후보(희귀·영웅은 합쳐 2명까지). spells: 14장
    hp: 적 체력 배수. 그때까지 얻을 수 있는 카드로 짠 보통 덱과 붙여 보고 맞춘 값
    --------------------------------------------------------------- */
-  const BASE_UNLOCK_CHARS = ['coppelia','mortis','elise','billy','leviathan','faust','gilgamesh','phoenix','heimdall','lumi','orthros','morgana','knight', 'warrior', 'rogue', 'archer', 'mage', 'priest', 'engineer', 'conductor', 'cutpurse'];
+  const BASE_UNLOCK_CHARS = ['knight', 'warrior', 'rogue', 'archer', 'mage', 'priest'];
   const ADV_CHAPTERS = [
     '1장 · 먼지 쌓인 입구',
     '2장 · 젖은 서가',
@@ -6366,16 +6449,20 @@
     '7장 · 신들의 여백',
     '8장 · 거꾸로 도는 시계탑',
     '9장 · 붉은 달과 푸른 달',
+    '외전 · 전장의 기록',
+    '외전 · 신들의 시험',
+    '외전 · 시계탑의 잔상',
   ];
-  /** 각 부는 세 장씩 묶고, 단계 순서와 저장 ID는 유지한다. */
+  /** 본편과 외전은 같은 단계 ID로 이전 클리어 기록을 읽는다. */
   const ADV_PARTS = [
     { name: '1부', sub: '찢어진 책', ch: [0, 1, 2] },
     { name: '2부', sub: '다시 쓰는 이야기', ch: [3, 4, 5] },
     { name: '3부', sub: '태엽과 쌍월', ch: [6, 7, 8] },
+    { name: '외전', sub: '추가 도전', ch: [9, 10, 11] },
   ];
   const advPartOf = i => ADV_PARTS.findIndex(p => p.ch.includes(ADV_STAGES[i].ch));
   // prettier-ignore
-  const ADV_STAGES = [
+  const ADV_LIBRARY = [
   // 1장
   // 초반 단계는 적 체력(hp 배수)을 낮춰 빨리 끝나게 한다 — 내 덱에 공격수가 적을 때 지루해지지 않게. 단계가 오르며 원래 체력(1)으로 돌아온다
   { id:'s1', hp:0.55, fields:[], ch:0, level:1, foe:'견습 수문장', name:'성문지기', desc:'앞줄의 성기사부터 무너뜨려라',
@@ -6407,7 +6494,7 @@
     chars:['vampire','pyro','puppeteer','alchemist','priest','hexer'],
     spells:['chain','chain','cinders','expose','expose','weaken','silence','ward','ward','heallight','delay','echo','fieldMoon','manuscript'] },
   { id:'s19', hp:0.9, fields:['blaze'], ch:1, level:5, foe:'불꽃 대장장이', name:'불꽃 대장간', desc:'주술사·무녀가 실드를 부수면 대장장이가 다운된 적을 두들겨 초격파를 낸다 — 격파가 네 번 쌓이면 투석병이 일제 포격. 다운당하지 마라',
-    chars:['blacksmith','catapult','berserker','hexer','miko','lancer'],
+    chars:['blacksmith','catapult','berserker','hexer','miko','warrior'],
     spells:['expose','expose','double','double','warcry','chain','press','fireball','shatter','haste','ward','ward','fieldBreak','manuscript'] },
   { id:'s8', hp:0.9, fields:['fog'], ch:1, level:6, boss:true, foe:'매복한 사수', name:'저격수 매복', desc:'서기관이 잉크를 모으고 시간술사가 방어를 뚫는다 — 장전된 저격수의 한 발을 조심하라',
     chars:['knight','strategist','sniper','scribe','astrologer','chrono'],
@@ -6415,7 +6502,7 @@
   // 3장
   { id:'s9', hp:0.82, fields:['moon'], ch:2, level:6, foe:'검은 그림자', name:'닌자 연쇄', desc:'뇌전 현자가 체력을 깎아 두면 닌자가 쓰러뜨리며 연달아 움직인다 — 처형까지 노린다',
     chars:['rogue','acrobat','ninja','bard','storm','assassin'],
-    spells:['haste','haste','execute','execute','delay','delay','double','double','expose','swift','ember','ember','fireball','fieldMoon'] },
+    spells:['haste','haste','execute','execute','blink','delay','double','double','expose','swift','shove','ember','fireball','fieldMoon'] },
   { id:'s10', hp:0.8, fields:['blaze'], ch:2, level:7, foe:'격파 연대장', name:'격파 연대', desc:'주술사가 약점을 새기고 무녀가 격파를 키워 창병·광전사가 실드를 부순다 — 격파가 쌓이면 투석병이 일제 포격',
     chars:['lancer','pyro','berserker','hexer','miko','catapult'],
     spells:['expose','expose','double','double','fireball','fireball','chain','imbue','warcry','inspire','haste','press','fieldBreak','manuscript'] },
@@ -6424,16 +6511,16 @@
     spells:['taunt','taunt','mirror','barrier','ward','ward','heallight','heallight','weaken','weaken','wall','fieldForest','fireball','manuscript'] },
   { id:'s18', hp:0.9, fields:['blizzard'], ch:2, level:7, foe:'서리의 마검사', name:'마검의 서재', desc:'설녀가 발을 묶는 동안 마검사의 마력이 차오른다 — 주문 각인한 화염구가 날아들고, 마력이 가득 차면 마력 해방으로 쏟아 낸다',
     chars:['knight','scribe','yukionna','mage','priest','spellblade'],
-    spells:['fireball','fireball','ember','ember','cinders','chain','echo','manuscript','manuscript','royalty','ward','heallight','swift','fieldBlizzard'] },
+    spells:['fireball','fireball','inkpot','ember','cinders','chain','echo','manuscript','manuscript','royalty','ward','heallight','rewrite','fieldBlizzard'] },
   { id:'s20', hp:1.04, fields:['moon'], ch:2, level:7, foe:'망자의 사서', name:'망자의 서고', desc:'누가 쓰러지든 사령술사의 영혼이 차오른다 — 불길과 투석으로 쓰러뜨린 만큼 영혼 창이 길어지고, 쓰러진 아군이 되살아난다',
     chars:['vampire','pyro','druid','catapult','priest','necromancer'],
-    spells:['cinders','cinders','chain','fireball','fireball','execute','execute','ward','ward','heallight','delay','scarecrow','fieldMoon','manuscript'] },
+    spells:['recall','cinders','chain','fireball','fireball','execute','execute','ward','ward','heallight','delay','scarecrow','fieldMoon','manuscript'] },
   { id:'s22', hp:0.82, fields:['moon'], ch:2, level:7, foe:'달빛 도박장 주인', name:'행운의 도박장', desc:'도박사가 판 위에 카드를 던질 때마다 행운이 쌓인다 — 이중 타격으로 두 장씩 던지고, 다섯 장이 모이면 잭팟. 쌓이기 전에 끊어라',
     chars:['rogue','archer','gambler','bard','astrologer','assassin'],
     spells:['double','double','haste','haste','aim','warcry','expose','expose','fireball','fireball','ward','ward','fieldMoon','royalty'] },
   { id:'s23', hp:1.02, fields:['forest'], ch:2, level:7, foe:'원탁의 성배지기', name:'성배의 원탁', desc:'갤러해드가 동료의 피해를 나눠 받고 성배로 모두를 회복한다 — 갤러해드부터 다운시키면 고통 분담이 풀린다',
     chars:['knight','mage','grail','bannerman','priest','marshal'],
-    spells:['ward','ward','heallight','renewal','barrier','weaken','weaken','expose','chain','fireball','fireball','inspire','fieldForest','manuscript'] },
+    spells:['ward','ward','heallight','renewal','barrier','cheer','weaken','expose','chain','assault','fireball','inspire','fieldForest','manuscript'] },
   { id:'s12', hp:0.8, fields:['storm'], ch:2, level:8, boss:true, foe:'용의 군주', name:'용의 군단', desc:'정령사·지휘관·음악가가 받쳐 주는 용기사 — 잉크를 모아 4단 최종형을 노린다',
     chars:['knight','vampire','spiritcaller','marshal','bard','dragoon'],
     spells:['inspire','awaken','heallight','ward','double','scarecrow','haste','haste','warcry','weaken','royalty','manuscript','fieldStorm','delay'] },
@@ -6449,7 +6536,7 @@
     spells:['invite','invite','expose','expose','double','haste','haste','execute','execute','fireball','fireball','warcry','fieldBlaze','manuscript'] },
   { id:'s21', hp:0.9, fields:['fog'], ch:3, level:9, boss:true, foe:'운명을 읽는 자', name:'예언의 탑', desc:'예언가가 네 다음 수를 읽는다 — 빙결과 침묵으로 수를 좁히고, 맞히면 운명이 너를 친다. 점괘 셋이 차면 하늘이 열린다',
     chars:['paladin','strategist','yukionna','bard','priest','prophet'],
-    spells:['silence','silence','weaken','delay','delay','ward','ward','heallight','haste','haste','expose','timestop','fieldFog','manuscript'] },
+    spells:['revelation','silence','weaken','delay','delay','ward','ward','heallight','haste','haste','expose','timestop','fieldFog','manuscript'] },
   { id:'s15', fields:['storm'], ch:3, level:10, boss:true, foe:'찢어진 책의 주인', name:'마지막 장', desc:'용기사와 검성을 함께 부리는 최강의 작가 — 각성·시간 정지로 한 번에 판을 뒤집는다',
     chars:['paladin','vampire','marshal','bard','dragoon','bladesaint'],
     spells:['invite','invite','awaken','timestop','expose','ward','ward','haste','haste','warcry','double','fireball','fieldSwap','manuscript'] },
@@ -6468,7 +6555,7 @@
     spells:['ward','ward','heallight','heallight','barrier','taunt','mirror','weaken','weaken','expose','chain','fireball','fireball','manuscript'] },
   { id:'p15', hp:0.8, fields:[], ch:4, level:8, foe:'남의 노래를 부르는 요정', name:'메아리 극장', desc:'에코는 마지막으로 나온 전투 스킬을 그대로 따라 쓴다 — 내 강한 스킬을 들려준 채 차례를 넘기지 마라',
     chars:['rogue','wind','mimic','marshal','cavalry','bard'],
-    spells:['haste','haste','swift','double','double','warcry','expose','expose','fireball','fireball','ward','heallight','inspire','manuscript'] },
+    spells:['haste','haste','swift','double','double','warcry','fieldSwap','expose','fireball','fireball','ward','heallight','inspire','manuscript'] },
   { id:'p5', fields:['storm'], ch:4, level:9, boss:true, foe:'성배를 품은 용왕', name:'성배와 용', desc:'갤러해드가 시간을 버는 동안 지크가 최종형으로 오른다 — 방패 뒤의 용을 먼저 끊거나, 오르기 전에 끝내라',
     chars:['knight','bard','grail','marshal','priest','dragoon'],
     spells:['invite','revelation','royalty','manuscript','ward','ward','heallight','haste','haste','double','warcry','inspire','awaken','fireball'] },
@@ -6497,15 +6584,25 @@
     spells:['invite','revelation','haste','haste','swift','gale','double','double','warcry','expose','fireball','fireball','execute','manuscript'] },
   { id:'p17', hp:0.92, fields:['storm'], ch:6, level:10, foe:'하늘을 가르는 번개', name:'천둥의 법', desc:'순서표에 번개가 붙은 인물이 다음 벼락을 맞는다 — 순서를 바꿔 튼튼한 인물이 대신 맞게 하라',
     chars:['knight','wind','stormgod','bard','storm','priest'],
-    spells:['invite','invite','delay','delay','haste','haste','ward','ward','heallight','expose','fireball','fireball','chain','manuscript'] },
+    spells:['invite','invite','delay','delay','haste','haste','ghostwrite','ward','heallight','expose','fireball','fireball','chain','manuscript'] },
   { id:'p13', hp:0.95, fields:['forest','moon'], ch:6, level:10, boss:true, foe:'마지막 성배기사', name:'꺼지지 않는 성배', desc:'갤러해드가 지키는 이자요이 — 꽃 표식이 열한 개가 되기 전에 고통 분담을 깨라',
     chars:['pyro','alchemist','grail','scribe','priest','bladesaint'],
     spells:['invite','ward','ward','heallight','warcry','warcry','expose','expose','echo','chain','haste','haste','fireball','manuscript'] },
   { id:'p14', hp:1.2, fields:['storm','fog'], ch:6, level:10, boss:true, foe:'이야기를 찢은 자', name:'지워진 결말', desc:'투신과 예언자를 함께 부리는 마지막 작가 — 읽히고, 베이고, 되감긴다. 이 이야기의 끝은 네가 써라',
     chars:['paladin','strategist','rogue','bard','prophet','asura'],
     spells:['invite','revelation','timestop','awaken','haste','haste','double','double','expose','silence','execute','ward','fireball','manuscript'] },
-  // 8~9장 · 추천 덱에서 인물과 마법을 함께 불러온다.
+  // 추천 덱을 그대로 상대한다. 이기면 해당 덱을 즉시 편성할 수 있다.
   ...[
+  {"id":"hero_firstlight","hp":0.69,"fields":[],"level":4,"ch":0,"foe":"새벽의 결투자","name":"새벽의 첫 화살","desc":"표식이 찍혔다면 방어막을 남겨 두자. 엘리제의 첫 일격은 체력이 높을수록 강하다.","deck":"firstlight","face":"elise"},
+  {"id":"hero_overture","hp":0.78,"fields":[],"level":6,"ch":1,"foe":"시계 장인의 제자","name":"인형의 전주곡","desc":"인형이 태엽을 다 감으면 적 전원이 움직인다. 증원이 쌓이기 전에 토트를 끊어라.","deck":"overture","face":"coppelia","boss":true},
+  {"id":"hero_lastbell","hp":0.81,"fields":[],"level":8,"ch":5,"foe":"서고의 종지기","name":"마지막 종소리","desc":"한 명씩 쓰러질 때마다 남은 아군에게 장송이 쌓인다. 진혼곡 전에 장송을 정화하자.","deck":"lastbell","face":"mortis"},
+  {"id":"hero_sixshot","hp":0.81,"fields":[],"level":7,"ch":2,"foe":"정오의 사수","name":"여섯 발의 정오","desc":"사수가 재장전한 직후가 위험하다. 토트를 먼저 쓰러뜨려 추가 사격에 쓸 잉크를 줄이자.","deck":"sixshot","face":"billy","boss":true},
+  {"id":"hero_tidal","hp":0.94,"fields":[],"level":9,"ch":4,"foe":"심연의 주인","name":"심연의 만찬","desc":"체력이 40% 아래로 떨어진 아군부터 회복하자. 삼켜진 동료가 있다면 레비아탄을 집중 공격해 구할 수 있다.","deck":"tidal","face":"leviathan","boss":true},
+  {"id":"hero_vault","hp":0.9,"fields":[],"level":10,"ch":6,"foe":"여섯 검의 왕","name":"왕의 검비","desc":"검은 사람이 떠나도 그 칸에 남는다. 검이 꽂힌 칸 곁에 증원을 모으지 말자.","deck":"vault","face":"gilgamesh","boss":true},
+  {"id":"hero_sunrise","hp":0.88,"fields":[],"level":9,"ch":5,"foe":"불씨를 품은 기사","name":"세 번 뜨는 해","desc":"기사가 되살아날수록 빨라진다. 마지막 변신 직후에 쓸 공격 마법을 손에 남겨 두자.","deck":"sunrise","face":"phoenix","boss":true},
+  {"id":"hero_soliloquy","hp":1.01,"fields":[],"level":10,"ch":8,"foe":"결말을 지우는 극작가","name":"막이 내리기 전","desc":"방어막을 먼저 벗겨야 독백을 끊을 수 있다. 파우스트가 두 번 움직이기 전에 피해를 입혀라.","deck":"soliloquy","face":"faust"},
+  {"id":"hero_redmoon","hp":0.8,"fields":[],"level":9,"ch":3,"foe":"붉은 달의 검사","name":"열두 시의 역린","desc":"화염이 세 번 쌓이면 추가 공격이 터진다. 코펠리아가 합주를 시작하기 전에 끊고 변신에 대비하자.","deck":"redmoon","face":"kael","boss":true},
+
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
   {"id":"clock2","hp":1.01,"fields":["storm"],"level":9,"ch":7,"foe":"시계탑의 토끼","name":"열세 시의 추격전","desc":"거꾸로 움직이는 시곗바늘을 따라 루미의 기병대가 달려온다. 속도가 느린 아군에게 가속을 걸어 미샤의 추격을 끊자.","deck":"daybreak"},
   {"id":"clock3","hp":0.96,"fields":["moon"],"level":9,"ch":7,"foe":"목소리를 훔친 광대","name":"메아리 골목","desc":"골목 안쪽에서 같은 포성이 두 번 울린다. 에코가 마지막 전투 스킬을 따라 하니 강한 기술을 쓰기 전 에코의 다음 차례를 확인하자.","deck":"echoart"},
@@ -6513,7 +6610,7 @@
   {"id":"clock5","hp":1.06,"fields":["storm"],"level":10,"ch":7,"boss":true,"foe":"시계탑의 지휘자","name":"멈추지 않는 오르골","desc":"오르골의 손잡이가 돌아가자 포탑이 박자에 맞춰 불을 뿜었다. 다이달을 먼저 쓰러뜨리면 터렛도 멈춘다.","deck":"clockwork"},
   {"id":"clock6","hp":1.02,"fields":["blaze"],"level":9,"ch":8,"foe":"재의 대장장이","name":"잿더미에 찍힌 발자국","desc":"태엽 속에서 두 갈래 발자국이 나타났다. 실드가 깨진 동료를 보호하자. 웨이랜드는 다운된 상대에게 더 큰 피해를 준다.","deck":"crescendo"},
   {"id":"clock7","hp":0.95,"fields":["blizzard"],"level":10,"ch":8,"foe":"얼음 서고의 사서","name":"얼어붙은 문장","desc":"서고의 문장을 읽을 때마다 스카디의 검에 마력이 깃든다. 토트가 잉크를 보태기 전에 그를 압박하고 빙결에 대비하자.","deck":"winterink"},
-  {"id":"clock8","hp":1.03,"fields":["blizzard","blaze"],"level":10,"ch":8,"boss":true,"foe":"해와 달을 쫓는 늑대","name":"서로 다른 두 울음","desc":"발자국이 하나로 합쳐지며 쌍둥이 늑대가 눈을 뜬다. 화상과 서리가 겹친 아군을 정화해 오르트로스의 폭발을 견디자.","deck":"frostfang"},
+  {"id":"clock8","hp":0.92,"fields":["blizzard","blaze"],"level":9,"ch":8,"boss":true,"foe":"해와 달을 쫓는 늑대","name":"서로 다른 두 울음","desc":"발자국이 하나로 합쳐지며 쌍둥이 늑대가 눈을 뜬다. 화상과 서리가 겹친 아군을 정화해 오르트로스의 폭발을 견디자.","deck":"frostfang"},
   {"id":"clock9","hp":1.07,"fields":["moon"],"level":10,"ch":8,"foe":"깨어 있는 문지기","name":"밤을 지키는 맹세","desc":"문 너머로 새어 나온 붉은 빛이 상처를 빨아들인다. 반격을 견딜 방어막을 남기고 시라노와 해임달의 연결을 끊자.","deck":"vigil"},
   {"id":"clock10","hp":1.19,"fields":["forest","moon"],"level":10,"ch":8,"boss":true,"foe":"붉은 서약의 주인","name":"마지막 한 방울","desc":"모르가나가 성배를 기울이자 태엽이 다시 뛰기 시작했다. 무리한 광역기는 성배를 채워 준다. 모르가나가 나타나면 한 명에게 화력을 모아 밤을 끝내자.","deck":"bloodoath"},
   ].map(st => {
@@ -6521,6 +6618,25 @@
     return { ...st, chars: chars.slice(), spells: spells.slice(), plan };
   }),
 ];
+  // 본편에서는 매 승리마다 새 인물을 만난다. 중복 대전은 본편 이후 자유롭게 고른다.
+  const ADV_STAGES = [
+    's1 s2 s16 s3 hero_firstlight s4',
+    's5 s6 s7 s17 s19 s8 hero_overture',
+    's9 s10 s11 s18 hero_sixshot s20 s22 s23 s12',
+    's13 s14 s24 s21 hero_redmoon',
+    'p15 hero_tidal',
+    'hero_lastbell hero_sunrise',
+    'p17 hero_vault',
+    'clock1 clock2 clock4 clock5',
+    'clock8 hero_soliloquy clock10',
+    's15 p1 p2 p3 p4 p5',
+    'p6 p7 p8 p9 p10 p11 p12 p13 p14',
+    'clock3 clock6 clock7 clock9',
+  ].flatMap((ids, ch) => ids.split(' ').map(id => {
+    const stage = ADV_LIBRARY.find(st => st.id === id);
+    if (!stage) throw new Error('Unknown adventure stage ' + id);
+    return { ...stage, ch, bonus: ch >= 9 };
+  }));
   /** AI 성능 단계 — greedy(한 수 평가) + 잡음·실수 → smart(수읽기)로 갈수록 깊고 정확해진다 */
   // prettier-ignore
   const AI_LEVELS = [
@@ -6572,8 +6688,10 @@
     };
   }
   function advTeam(st) {
+    const plan = st.plan || autoPlan(st.chars, st.spells);
+    const debut = st.face && st.chars.slice(3).includes(st.face);
     return Object.assign(
-      { deckId: st.id, deckName: st.name, chars: st.chars, fields: st.fields || [], plan: st.plan || autoPlan(st.chars, st.spells) },
+      { deckId: st.id, deckName: st.name, chars: st.chars, fields: st.fields || [], plan: debut ? { ...plan, debut: st.face } : plan },
       buildTeam(st.chars, st.spells),
     );
   }
@@ -6823,6 +6941,7 @@
     ['인물 특성', 'COUNTER', '결투가 반격 피해', 'pct', 0, 5, ['duelist.trait']],
     ['인물 특성', 'VOW_COUNTER', '결투가 맞받아치기 중 반격', 'pct', 0, 5, ['duelist.ult', 'kw.맞받아치기']],
     ['인물 특성', 'VOW_CUT', '결투가 맞받아치기: 받는 피해 감소', 'pct', 0, 0.9, ['duelist.ult', 'kw.맞받아치기']],
+    ['인물 특성', 'FU_MUL.inferno', '카엘 역린 추가 공격 피해', 'pct', 0, 5, ['kael.trait']],
     ['인물 특성', 'FU_MUL.coins', '의적 전리품 추가 공격 피해', 'pct', 0, 5, ['cutpurse.trait']],
     ['인물 특성', 'FU_MUL.combo', '검무사 연무 피해', 'pct', 0, 5, ['bladedancer.trait']],
     ['인물 특성', 'FU_MUL.thirst', '흡혈귀 피의 갈증 피해', 'pct', 0, 5, ['vampire.trait']],

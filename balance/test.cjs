@@ -358,3 +358,132 @@ console.log('OK Asura');
   assert(!druid.s.units[druid.m.uid]);
   console.log('OK independent turret, summon limit, victory, skeleton');
 }
+
+{
+ const battle=(n=4)=>{const s=E.newGame({seed:72,formations:[{1:'kael'},Object.fromEntries(['warrior','knight','lancer','archer','mage','priest'].slice(0,n).map((x,i)=>[i,x]))]});
+ for(const v of E.aliveUnits(s,1))v.hp=v.maxhp=500;
+ return s};
+ const use=(s,kind,id=2)=>{
+   s.phase='unit';s.current='1';s.sides[0].ink=5;
+   const av=E.unitActionAvailability(s)[kind];
+   assert(av.ok,kind+':'+av.why);
+   return E.act(s,{type:'unit',kind,target:av.def.tgt==='none'?{}:{uid:id}});
+ };
+ const hits=ev=>ev.filter(e=>e.t==='hit'&&e.src===1);
+ let s=battle(6),u=s.units[1];
+ assert.equal(hits(use(s,'basic')).length,1);
+ assert.equal(hits(use(s,'skill')).length,1);assert.equal(s.units[2].st.flame,1);
+ u.ult=100;assert.equal(hits(use(s,'ult')).length,0);assert.equal(u.st.dragon,4);
+ assert.equal(hits(use(s,'skill')).length,3);
+ let ev=use(s,'skill');
+ assert.deepEqual(ev.find(e=>e.t==='followUp').targets,[2]);
+ assert.equal(s.units[2].st.flame,0);assert.equal(hits(ev).length,4);
+ assert.equal(hits(use(s,'basic')).length,1);
+ assert.equal(u.ult,E.ultMaxOf(u));assert.equal(u.st.dragon,1);
+ assert.equal(hits(use(s,'ult')).length,6);assert.equal(u.st.dragon,0);
+ assert.equal(E.skillDef(u,'ult',s).name,'염룡 개방');
+ for(let n=1;n<=3;n++){
+   s=battle(n);s.units[1].ult=100;use(s,'ult');
+   for(let j=0;j<3;j++)assert.equal(hits(use(s,'skill')).length,n*(j===2?2:1));
+   for(const v of E.aliveUnits(s,1))assert.equal(v.st.flame,0);
+   use(s,'basic');assert.equal(s.units[1].st.dragon,0);
+ }
+ s=battle();s.units[2].st.bubble=1;use(s,'skill');assert.equal(s.units[2].st.flame,0);
+ for(const n of [1,2]){
+   s=battle();const v=s.units[2];v.st.flame=n;v.st.mark=1;
+   s.phase='ready';for(const id in s.tl)s.tl[id].av=id==='2'?0:99;
+   ev=E.advance(s);assert.equal(ev.find(e=>e.kind==='flame').dmg,3);
+   assert.equal(v.hp,497);assert.equal(v.st.flame,n);assert.equal(v.st.mark,1);
+ }
+ console.log('OK Kael damage, stacks, follow-up, transformation, ultimate and expiry');
+}
+
+// Adventure progression and recommended decks
+{
+ const chars=new Set(E.BASE_UNLOCK_CHARS),spells=new Set([...E.BASE_SPELLS,'bubble','iceTag']);
+ const stages=E.ADV_STAGES,main=stages.filter(s=>!s.bonus);
+ assert.equal(new Set(stages.map(s=>s.id)).size,stages.length);
+ assert.equal(new Set(E.AI_DECKS.map(d=>d.id)).size,E.AI_DECKS.length);
+ const debuts=new Set();
+ for(const [i,st] of stages.entries()){
+   assert.equal(st.bonus,i>=main.length);
+   assert(E.advPartOf(i)>=0);
+   assert.equal(new Set(st.chars).size,6);
+   assert.equal(st.chars.length,6);
+   assert(st.chars.every(id=>E.CHAR[id]&&!E.CHAR[id].summon));
+   assert(st.chars.filter(id=>E.CHAR[id].rar).length<=2);
+   assert(st.chars.slice(0,3).some(id=>E.CHAR[id].row==='front'));
+   st.chars.slice(0,3).forEach((x,k)=>assert(E.canStart(x,st.chars.slice(0,k))));
+   assert.equal(st.spells.length,14);
+   for(const x of st.spells)assert(st.spells.filter(y=>x===y).length<=(['epic','legend'].includes(E.SPELL[x].rar)?1:2));
+   if(st.bonus)continue;
+   assert(st.chars.some(x=>!chars.has(x)),st.id+' has no new character');
+   if(st.face){
+     assert(!chars.has(st.face)&&st.chars.includes(st.face));
+     const deck=E.AI_DECKS.find(d=>d.id===st.deck);
+     assert.deepEqual(deck.chars,st.chars);
+     assert.deepEqual(deck.spells,st.spells);
+     assert(deck.plan.core.includes(st.face));
+     assert(!deck.plan.debut);
+     debuts.add(st.face);
+     const team=E.advTeam(st);
+     if(team.plan.debut){
+       for(const first of [0,1]){
+         const s=E.newGame({first,seed:i+7,decks:[team.deck,team.deck],formations:[team.formation,team.formation],plans:[null,team.plan]});
+         assert(s.sides[1].hand.includes('u:'+st.face));
+         assert.deepEqual(s.sides[1].deck.concat(s.sides[1].hand).sort(),team.deck.concat(first===0&&E.RULES.SECOND_BONUS_SPELL?[E.RULES.SECOND_BONUS_SPELL]:[]).sort());
+       }
+     }
+   }
+   st.chars.forEach(x=>chars.add(x));st.spells.forEach(x=>spells.add(x));
+ }
+ assert.deepEqual(chars,new Set(heroes.map(x=>x.id)));
+ assert.deepEqual(spells,new Set(E.SPELLS.map(x=>x.id)));
+ assert.equal(debuts.size,9);
+ console.log('OK',main.length,'main stages,',stages.length-main.length,'bonus battles,',debuts.size,'debut decks');
+}
+
+
+// A spell targets the defending side. Permanent adventure fields cover both teams.
+{
+ const sample=(caster,attacker,seed)=>{
+   const decks=[Array(14).fill('fieldMoon'),Array(14).fill('fieldMoon')];
+   const s=E.newGame({seed,first:caster===1?1:0,formations:[{1:'knight'},{1:'knight'}],decks,fields:caster===3?['moon']:[]});
+   E.advance(s);
+   if(caster<2){
+     E.act(s,E.legalActions(s).find(a=>a.card==='fieldMoon'));
+     assert.equal(s.sides[1-caster].fields.moon,5);
+     assert(!s.sides[caster].fields.moon);
+   }
+   s.phase='unit';s.current=1+attacker;
+   s.rng=seed;
+   return E.act(s,E.legalActions(s).find(a=>a.kind==='basic')).find(e=>e.t==='hit');
+ };
+ const N=2000;
+ for(const side of [0,1]){
+   let normal=0,boosted=0;
+   for(let i=1;i<=N;i++){
+     const seed=Math.imul(i,177013);
+     const a=sample(2,side,seed),b=sample(side,side,seed),c=sample(1-side,side,seed),d=sample(3,side,seed);
+     assert(a.dmg===c.dmg&&a.crit===c.crit);
+     assert(b.dmg===d.dmg&&b.crit===d.crit);
+     assert(!a.crit||b.crit&&b.dmg>a.dmg);
+     assert.equal(!!b.moon,b.crit);
+     normal+=+a.crit;boosted+=+b.crit;
+   }
+   assert(Math.abs(normal/N-E.RULES.CRIT_RATE)<.02);
+   assert(Math.abs(boosted/N-E.RULES.CRIT_RATE-E.RULES.FIELD.MOON_CRIT)<.02);
+   console.log('OK moon',side,N,normal,boosted);
+ }
+}
+
+// The stored league table covers every selectable deck exactly once.
+{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'app.js'),'utf8');
+ const trial=JSON.parse(src.match(/const DECK_TRIAL = (.*);/)[1]);
+ assert.deepEqual(Object.keys(trial.results).sort(),E.AI_DECKS.map(d=>d.id).sort());
+ assert.equal(trial.games,4*(E.AI_DECKS.length-1));
+ const total=Object.values(trial.results).reduce((v,[a,b,d])=>v+a+b+d/2,0);
+ assert.equal(total,trial.games*E.AI_DECKS.length/2);
+ console.log('OK full league',total);
+}
