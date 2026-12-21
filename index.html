@@ -80258,6 +80258,11 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
   }
   function heraldry(v,dt){
     const royal=v.cid==='gilgamesh';
+    // 인간 기사는 카드 위에 불사조 날개를 표시하지 않는다.
+    if(!royal && !v.v.st.form){
+      if(v.emblem)v.emblem.root.visible=false;
+      return;
+    }
     if(!v.emblem){
       const root=group(world);
       v.emblem={root,t:0,items:royal?Array.from({length:6},()=>regentBlade(root)):null,
@@ -80284,7 +80289,7 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
       const f=v.v.st.form||0;
       root.position.copy(v.root.position).add(V3(0,.21,-.22));
       root.rotation.x=-.72;
-      root.scale.setScalar([.195,.28,.37][f]);
+      root.scale.setScalar(f===1 ? .28 : .37);
       wings(t,.48+.15*f,.15+.18*f);
     }
   }
@@ -85920,7 +85925,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 69;
+const APP_VERSION = 70;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
