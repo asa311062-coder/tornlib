@@ -1,7 +1,7 @@
 (function runBalanceWorker() {
   'use strict';
   const ui = typeof window !== 'undefined';
-  if (!globalThis.TLEngine) importScripts('engine.js?v=73');
+  if (!globalThis.TLEngine) importScripts('engine.js?v=74');
   const E = globalThis.TLEngine;
   const heroes = E.CHARS.filter(c => !c.summon);
   const decks = E.AI_DECKS;

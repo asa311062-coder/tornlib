@@ -244,7 +244,7 @@ function simStart(probe){
   try{
     const count=Math.min(6,Math.max(1,(navigator.hardwareConcurrency||4)-1),Math.ceil(n/4));
     for(let i=0;i<count;i++){
-      let url='sim.js?v=73';
+      let url='sim.js?v=74';
       if(location.protocol==='file:'||window.offlineLab){
         const source='('+window.localBattleEngine+')(self);('+window.localBattleWorker+')();';
         url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
@@ -423,7 +423,7 @@ function simRows(){
     (R.n?'<p class="note">'+(SIM.run?'진행 중':R.done<R.config.n?'중간 결과':'완료')+' · 유효 조건 '+R.n+'개 · 시드 '+R.config.seed+' · 평균 '+avg(R.rounds,R.n)+'라운드</p>'+(R.config.focus?detail(R):overview(R)):'');
 }
 
-const DECK_TRIAL = {"games":316,"results":{"bulwark":[81,87,0],"breaker":[61,81,0],"siege":[75,84,0],"spirit":[56,59,0],"gale":[62,75,0],"shadow":[87,82,0],"deadeye":[66,79,0],"blight":[64,64,0],"dragon":[74,75,0],"petal":[84,89,0],"riposte":[76,97,1],"storm":[61,73,0],"cavalry":[69,89,0],"puppet":[84,82,0],"spellblade":[60,76,0],"fogblade":[70,71,0],"fortress":[73,68,0],"thunder":[74,77,0],"frostlock":[92,82,0],"bloodmoon":[86,100,0],"inkflood":[65,66,0],"inferno":[81,74,0],"circus":[70,79,0],"legion":[70,66,0],"mirrorwall":[67,73,0],"forge":[88,85,0],"necro":[75,71,0],"casino":[66,60,0],"oracle":[80,67,0],"roundtable":[84,82,1],"asuraroad":[72,88,0],"gravethrone":[69,79,0],"sixblades":[74,81,0],"martyr":[67,73,0],"graildragon":[81,85,0],"vanguard":[67,89,0],"highroller":[69,82,0],"twinfate":[70,79,0],"soulbarrage":[65,76,0],"shackle":[71,90,0],"countdown":[69,80,0],"unison":[72,85,0],"thunderlaw":[82,82,0],"echochamber":[79,85,0],"clockwork":[78,95,0],"quickmint":[73,63,0],"alleyshot":[68,61,0],"frostfang":[84,93,0],"bloodoath":[70,69,0],"daybreak":[83,83,0],"watchtower":[91,94,0],"ransom":[85,98,0],"echoart":[75,90,0],"belltower":[81,85,0],"vigil":[64,57,0],"firstsnow":[78,104,0],"reprise":[84,84,0],"finale":[80,79,0],"cadence":[89,88,0],"pursuit":[72,96,0],"crimson":[81,74,0],"winterink":[87,88,0],"thaw":[74,71,0],"crescendo":[88,90,0],"seedstorm":[77,76,0],"crossfire":[75,81,0],"sundial":[61,56,0],"chainmail":[91,81,0],"winding":[43,35,0],"lastvigil":[59,63,0],"redvow":[59,44,0],"firstlight":[93,90,0],"overture":[106,105,0],"lastbell":[97,93,0],"sixshot":[87,89,0],"tidal":[87,94,0],"vault":[115,122,0],"sunrise":[87,93,0],"soliloquy":[106,97,0],"redmoon":[129,126,0]}};
+const DECK_TRIAL = {"games":316,"results":{"bulwark":[81,87,0],"breaker":[61,82,0],"siege":[75,84,0],"spirit":[56,59,0],"gale":[62,75,0],"shadow":[87,83,0],"deadeye":[66,79,0],"blight":[64,64,0],"dragon":[74,75,0],"petal":[84,89,0],"riposte":[76,97,1],"storm":[61,73,0],"cavalry":[69,89,0],"puppet":[84,82,0],"spellblade":[60,76,0],"fogblade":[70,71,0],"fortress":[73,68,0],"thunder":[74,77,0],"frostlock":[92,83,0],"bloodmoon":[86,100,0],"inkflood":[65,66,0],"inferno":[81,74,0],"circus":[70,80,0],"legion":[70,66,0],"mirrorwall":[67,73,0],"forge":[88,86,0],"necro":[75,71,0],"casino":[66,60,0],"oracle":[80,67,0],"roundtable":[84,82,1],"asuraroad":[72,88,0],"gravethrone":[69,80,0],"sixblades":[74,81,0],"martyr":[67,73,0],"graildragon":[81,85,0],"vanguard":[67,91,0],"highroller":[69,82,0],"twinfate":[70,79,0],"soulbarrage":[65,76,0],"shackle":[71,90,0],"countdown":[69,81,0],"unison":[72,85,0],"thunderlaw":[82,81,0],"echochamber":[79,85,0],"clockwork":[78,95,0],"quickmint":[73,64,0],"alleyshot":[68,62,0],"frostfang":[84,93,0],"bloodoath":[70,69,0],"daybreak":[84,84,0],"watchtower":[91,94,0],"ransom":[85,98,0],"echoart":[75,90,0],"belltower":[81,85,0],"vigil":[64,57,0],"firstsnow":[77,104,0],"reprise":[84,84,0],"finale":[80,78,0],"cadence":[89,88,0],"pursuit":[72,96,0],"crimson":[81,74,0],"winterink":[87,88,0],"thaw":[74,71,0],"crescendo":[88,90,0],"seedstorm":[77,76,0],"crossfire":[75,81,0],"sundial":[61,56,0],"chainmail":[91,81,0],"winding":[43,35,0],"lastvigil":[60,63,0],"redvow":[59,44,0],"firstlight":[93,90,0],"overture":[105,105,0],"lastbell":[97,94,0],"sixshot":[87,89,0],"tidal":[87,94,0],"vault":[109,124,0],"sunrise":[87,93,0],"soliloquy":[106,96,0],"redmoon":[125,124,0]}};
 function deckArchive() {
   const n = DECK_TRIAL.games;
   const pct = wins => (100 * wins / n).toFixed(1) + '%';
@@ -432,7 +432,7 @@ function deckArchive() {
     return { d, first, second, draws, wins: first + second };
   }).sort((a,b) => b.wins - a.wins);
   return `<details class="card" style="margin:12px 0">
-    <summary style="cursor:pointer;font-weight:700">v73 · 추천 덱 ${rows.length}개 전체 대전 승률 (${(n * rows.length / 2).toLocaleString('ko-KR')}판)</summary>
+    <summary style="cursor:pointer;font-weight:700">v74 · 추천 덱 ${rows.length}개 전체 대전 승률 (${(n * rows.length / 2).toLocaleString('ko-KR')}판)</summary>
     <p class="note">기본 수치로 각 덱이 나머지 ${rows.length - 1}개 덱과 선공 2판, 후공 2판씩 총 ${n}판을 치렀습니다. 편집 중인 수치나 새 시험 결과는 이 표에 반영되지 않습니다.</p>
     <div class="tbl" style="max-height:55vh;overflow:auto"><table><thead><tr><th>추천 덱</th><th>유형</th><th>승</th><th>패</th><th>무</th><th>전체 승률</th><th>선공</th><th>후공</th></tr></thead><tbody>
     ${rows.map(({d,first,second,draws,wins}) => `<tr><td>${esc(d.name)}</td><td>${esc(d.kind)}</td><td>${wins}</td><td>${n-wins-draws}</td><td>${draws}</td><td>${pct(wins)}</td><td>${pct(first*2)}</td><td>${pct(second*2)}</td></tr>`).join('')}
