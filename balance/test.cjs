@@ -256,3 +256,105 @@ console.log('OK Asura');
   assert.equal(c.phase,'ready');
   console.log('OK Billy');
 }
+
+{
+  const battle=(a,b)=>E.newGame({seed:14,formations:[a,b]});
+  function use(s,id,kind,uid){
+    s.phase='unit';s.current=String(id);
+    if(kind==='ult')s.units[id].ult=100;
+    return E.act(s,{type:'unit',kind,target:uid?{uid}:{}});
+  }
+  const s=battle({3:'engineer',4:'coppelia',5:'druid'},{0:'knight',1:'warrior'});
+  assert.deepEqual(E.aliveUnits(s,0).map(x=>x.shield),[3,3,3]);
+  s.sides[0].ink=0;use(s,2,'skill',1);
+  assert.equal(s.units[1].ult,25);assert.equal(s.sides[0].ink,1);
+  s.sides[0].ink=5;
+  use(s,1,'ult');use(s,3,'skill');
+  assert.equal(s.units[6].shield,4);assert.equal(s.units[7].shield,5);
+  const times=E.aliveUnits(s,0).map(u=>[u.uid,s.tl[u.uid].av]);
+  s.units[4].hp=999;
+  use(s,2,'ult');
+  const actors=[];
+  for(let i=0;i<5;i++){
+    const turn=E.advance(s).find(e=>e.t==='turn');
+    actors.push(turn.uid);
+    if(s.phase==='unit'){
+      const u=s.units[turn.uid];
+      assert.equal(E.effAtk(u),Math.round(u.atk*13)/10);
+      use(s,u.uid,'basic',4);
+    }
+    assert.equal(s.units[turn.uid].st.windup,0);
+  }
+  assert.deepEqual(actors.sort(),[1,2,3,6,7]);
+  for(const [id,av] of times)if(id!==2)assert.equal(s.tl[id].av,av);
+  const m=battle({0:'vampire',4:'mortis'},{0:'duelist',1:'warrior',4:'priest'});
+  m.sides[0].ink=5;m.sides[1].ink=5;
+  for(let k=0;k<3;k++)assert(!use(m,2,'skill',3).some(e=>e.t==='hit'));
+  const t=m.units[3];assert.equal(t.st.dirge,8);
+  t.st.mark=1;t.st.vow=1;
+  const hp=t.hp;use(m,3,'basic',1);assert.equal(t.hp,hp-8);assert.equal(t.st.dirge,8);
+  use(m,5,'skill',3);assert.equal(t.st.dirge,0);
+  use(m,2,'basic',4);assert.equal(m.units[4].st.dirge,1);
+  m.units[1].hp=1;use(m,4,'basic',1);assert.equal(m.units[4].st.dirge,2);
+  t.hp=3;t.st.dirge=8;t.st.vow=1;
+  const ev=use(m,2,'ult');
+  assert.deepEqual(ev.filter(e=>e.t==='hit').map(e=>e.dmg),[40,10,5]);
+  assert.equal(m.units[4].st.dirge,1);assert.equal(m.units[5].st.dirge,1);
+  const a=battle({0:'elise'},{0:'warrior'}),u=a.units[1],w=a.units[2];
+  a.sides[0].ink=5;
+  assert.equal(E.effAtk(u),10.4);u.hp=20;u.shield=15;
+  use(a,1,'skill',2);assert.equal(u.hp,17);assert.equal(u.shield,15);
+  u.hp=1;w.hp=100;w.def=0;w.st.vigN=0;
+  use(a,1,'skill',2);assert.equal(u.hp,1);
+  w.st.vigN=0;
+  const h=use(a,1,'ult',2).find(e=>e.t==='hit');
+  assert.equal(h.dmg,Math.round((E.effAtk(u)*1.8+(u.maxhp-1)*.8)*(h.crit?1+E.RULES.CRIT_DMG:1)));
+  const doomed=battle({0:'warrior',4:'coppelia'},{0:'mortis',1:'warrior'});
+  doomed.units[2].hp=1;doomed.units[2].shield=0;doomed.units[2].st.dirge=2;
+  use(doomed,2,'ult');
+  assert(!doomed.units[2]);assert(!doomed.pendingExtra);
+  assert.equal(doomed.units[1].st.dirge,1);
+  assert.equal(E.advance(doomed).find(e=>e.t==='turn').uid,1);
+  const solo=battle({4:'coppelia'},{1:'knight'});
+  solo.sides[0].ink=0;use(solo,1,'skill',1);
+  assert.equal(solo.units[1].ult,55);
+  const prowl=battle({0:'mortis'},{1:'knight',4:'engineer'});
+  use(prowl,3,'ult');
+  const turret=prowl.units[4];
+  turret.hp=1;turret.st.dirge=2;
+  prowl.tl[4].av=0;prowl.tl[4].seq=-1e6;
+  const auto=E.advance(prowl);
+  assert(auto.some(e=>e.t==='hit'&&e.kind==='dirge'&&e.dmg===2));
+  assert(!prowl.units[4]);assert.equal(prowl.units[2].st.dirge,0);
+  console.log('OK Coppelia, Mortis, Elise');
+}
+
+// 다이달 사망 후에도 남은 터렛은 자동 사격한다. 실반의 해골 병사는 기존 규칙을 따른다.
+{
+  function ownerDies(owner,friend=true){
+    const s=E.newGame({seed:2,formations:[friend?{3:owner,5:'priest'}:{3:owner},{0:'archer'}]});
+    const id=s.board[0][3],enemy=s.board[1][0];
+    s.phase='unit';s.current=String(id);s.sides[0].ink=5;s.units[id].ult=100;
+    const spawn=E.act(s,{type:'unit',kind:owner==='engineer'?'ult':'skill',target:{}}).find(e=>e.t==='raise');
+    const m=s.units[spawn.uid],av=s.tl[m.uid].av;
+    s.units[id].hp=1;s.current=String(enemy);s.phase='unit';
+    const events=E.act(s,{type:'unit',kind:'basic',target:{uid:id}});
+    assert(!s.units[id]);
+    return {s,m,av,events,enemy};
+  }
+  const {s,m,av,events,enemy}=ownerDies('engineer');
+  assert.equal(s.board[0][m.slot],m.uid);
+  assert.equal(s.tl[m.uid].av,av);
+  assert.equal(m.owner,undefined);
+  assert(!events.some(e=>e.t==='crumble'));
+  s.tl[m.uid].av=0;s.tl[m.uid].seq=-1e6;
+  assert(E.advance(s).some(e=>e.t==='hit'&&e.src===m.uid&&e.uid===enemy));
+  const again=s.units[s.board[0][5]];
+  again.cid='engineer';again.ult=100;s.current=String(again.uid);s.phase='unit';
+  assert.equal(E.unitActionAvailability(s).ult.why,'터렛 가동 중');
+  const solo=ownerDies('engineer',false);
+  assert.equal(solo.s.winner,1);
+  const druid=ownerDies('druid');
+  assert(!druid.s.units[druid.m.uid]);
+  console.log('OK independent turret, summon limit, victory, skeleton');
+}
