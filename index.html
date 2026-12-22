@@ -15920,6 +15920,9 @@ const INK_MASK = `
     float inkN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return mix(mix(inkH(i), inkH(i + vec2(1.0, 0.0)), f.x), mix(inkH(i + vec2(0.0, 1.0)), inkH(i + vec2(1.0, 1.0)), f.x), f.y); }
     float inkMask(vec2 p, float k){
+      if (k > 15.0) { // 물이 번지듯 가운데에서부터 걷힌다
+        vec2 q = p * vec2(0.62, 1.0); float r = length(q);
+        return smoothstep(0.0, 0.055, r + (inkN(p * 5.0) - 0.5) * 0.17 + (inkN(p * 17.0) - 0.5) * 0.06 + (inkN(p * 60.0) - 0.5) * 0.022 + 0.13 - (k - 20.0) * 1.1); }
       if (k > 5.0) return smoothstep(0.0, 0.002, (k - 10.0) * 0.52 - abs(p.y)); // 가는 틈이 벌어지며 열린다
       float r = length(p), a = atan(p.y, p.x) + r * 1.1;
       return smoothstep(0.0, 0.02, k * 1.8 - r - inkN(vec2(a * 3.0, r * 2.0)) * 0.22 - inkN(vec2(a * 34.0, r * 1.6)) * 0.16); }`;
@@ -16121,6 +16124,7 @@ const CamRig = {
   trauma: 0,
   amp: 1, // 흔들림의 세기 (엄청난 폭발에서만 잠시 키운다)
   roll: 0,
+  over: 0, // 1: 바로 위에서 내려다본다. 이때는 판의 먼 쪽을 화면 위로 삼아야 흔들려도 돌지 않는다
   vel: new THREE.Vector3(),
   lvel: new THREE.Vector3(), // 스프링 속도 (부드럽게 출발·도착)
   MAX_SPEED: 13,
@@ -16180,6 +16184,10 @@ updaters.add((dt, dr) => {
   camera.position.set(R.pos.x + n1 * 0.22 * s, R.pos.y + n2 * 0.16 * s, R.pos.z + n3 * 0.1 * s);
   // 미세한 숨쉬기
   camera.position.y += Math.sin(tt * 0.6) * 0.03;
+  if (R.over > 0) {
+    if (!R.free) R.over = Math.max(0, R.over - dr * 1.1);
+    camera.up.set(0, 1 - R.over, -R.over);
+  }
   camera.lookAt(R.look);
   camera.rotateZ(n3 * 0.02 * s);
   if(R.billyImpulse){camera.translateZ(-.184*R.billyImpulse);camera.translateY(.048*R.billyImpulse);camera.rotateZ(.023*R.billyTwist);}
@@ -89146,29 +89154,42 @@ const Legend = (() => {
       return [{ g, mid, out: out.normalize(), side: sides[0], uni: makeDissolvable(g, edge) }];
     });
     tv.card.visible = false;
+    const free = () => {
+      if (!epicStages.delete(free)) return;
+      drop();
+      if (units[tv.uid]) tv.card.visible = true;
+    };
+    const drop = () => {
+      epicStages.delete(free);
+      world.remove(frame);
+      for (const { g } of pieces) for (const k of ['body', 'front', 'back']) (g.userData[k].geometry.dispose(), g.userData[k].material.dispose());
+    };
+    epicStages.add(free); // 도중에 나가도 카드는 되돌아온다
     return {
       pieces,
-      drop() {
-        world.remove(frame);
-        for (const { g } of pieces) for (const k of ['body', 'front', 'back']) (g.userData[k].geometry.dispose(), g.userData[k].material.dispose());
+      drop,
+      /** 위쪽 반을 카드 너비의 k 만큼 옆으로 밀어 둔다 */
+      shift(k) {
+        for (const { g, mid, side } of pieces) g.position.set(mid.x + (side > 0 ? k * W : 0), mid.y, side > 0 ? 0.012 : 0);
       },
     };
   }
   /** 무사시의 칼에 쓰러진 카드: 조각이 선을 따라 미끄러지다 튕겨 나가 탁자에 떨어지고, 먹이 되어 사라진다 */
-  async function cleave(tv, { cuts, slain }) {
-    const S2 = split(tv, cuts, 0xc8101c);
+  async function cleave(tv, { cuts, slain, torn, dir }) {
+    const S2 = torn || split(tv, cuts, 0xc8101c),
+      from = S2.pieces.map(({ g }) => g.position.clone());
     tv.hud.visible = tv.stMesh.visible = tv.ultMesh.visible = false;
     tv.wardTarget = tv.shieldTarget = 0;
     if (tv.elMesh) tv.elMesh.visible = tv.elGlow.visible = tv.cutMesh.visible = false;
     tv.cutPrev = tv.weakHL = null;
     if (slain) popLabel(tv.worldTop, '즉사', 'kill');
     // 위쪽 조각이 베인 선을 타고 스르르 미끄러진다
-    const along = new T.Vector2(Math.cos(cuts[0].rot), Math.sin(cuts[0].rot)).multiplyScalar(-Math.sign(cuts[0].rot || 1)),
+    const along = new T.Vector2(Math.cos(cuts[0].rot), Math.sin(cuts[0].rot)).multiplyScalar(dir || -Math.sign(cuts[0].rot || 1)),
       slid = S2.pieces.map(({ mid, out, side }) => mid.clone().addScaledVector(out, 0.04).addScaledVector(along, side > 0 ? 0.3 : -0.05));
     await tween(
-      520,
+      torn ? 300 : 520,
       e => S2.pieces.forEach(({ g, mid, side }, i) => {
-        g.position.set(mix(mid.x, slid[i].x, e), mix(mid.y, slid[i].y, e), (side > 0 ? 0.05 : 0.01) * Math.min(1, e * 4));
+        g.position.set(mix(from[i].x, slid[i].x, e), mix(from[i].y, slid[i].y, e), (side > 0 ? 0.05 : 0.01) * Math.min(1, e * 4));
         g.rotation.set(0, 0, side * 0.05 * e);
       }),
       k => 0.16 * ease.outCubic(sat(k * 2.4)) + 0.84 * k ** 2.6,
@@ -89206,9 +89227,10 @@ const Legend = (() => {
     tv.dispose();
   }
   /** 버텨 냄: 잘려 나가려던 조각이 가까스로 제자리에 붙는다 */
-  async function graze(tv, cuts) {
+  async function graze(tv, cuts, torn) {
     if (tv.fogged) return;
-    const S2 = split(tv, cuts, 0x2a2622),
+    const S2 = torn || split(tv, cuts, 0x2a2622),
+      from = S2.pieces.map(({ g }) => g.position.clone()),
       set = k => S2.pieces.forEach(({ g, mid, out, side }) => {
         g.position.set(mid.x + out.x * 0.17 * k, mid.y + out.y * 0.17 * k, 0.05 * k);
         g.rotation.set(0, 0, side * 0.09 * k);
@@ -89224,9 +89246,15 @@ const Legend = (() => {
       if (units[tv.uid]) tv.card.visible = true;
     };
     epicStages.add(free);
-    await tween(130, set, ease.outCubic);
-    await wait(240);
-    await tween(210, e => set(1 - e), ease.inCubic);
+    if (torn) {
+      // 밀려난 채로 부르르 떨다가 붙는다
+      await tween(200, (_, k) => S2.pieces.forEach(({ g, side }, i) => g.position.copy(from[i]).setX(from[i].x + side * 0.014 * Math.sin(k * 40))), ease.linear);
+      await tween(170, e => S2.pieces.forEach(({ g, mid }, i) => g.position.set(mix(from[i].x, mid.x, e), mid.y, 0.012 * (1 - e))), ease.inCubic);
+    } else {
+      await tween(130, set, ease.outCubic);
+      await wait(240);
+    }
+    if (!torn) await tween(210, e => set(1 - e), ease.inCubic);
     Sfx.thunk();
     free();
   }
@@ -89281,6 +89309,7 @@ const Legend = (() => {
      몸을 낮춘 채 자루에 손을 얹는다 → 돌진 → 가는 선 하나 → 칼을 꽂는 소리와 함께 그제야 카드가 갈라진다.
      흑백뿐인 그림에서 즉사하는 순간의 해와 먹물만 붉다 */
   const LEVEL = [{ rot: 0, d: 0.06 }]; // 일자로 베인 자리
+  const BLADE = 0.446; // 칼을 뻗고 멎은 그림에서 칼날의 높이 (키 = 1)
   async function alreadyLost(c) {
     const { uv, tv } = c;
     if (!tv) return;
@@ -89304,7 +89333,10 @@ const Legend = (() => {
       N = Q + 240, // 칼을 넣는다
       O = N + 900, // 다 들어가면 갈라진다
       Z = O + 700, // 판으로
-      END = Z + 700;
+      END = Z + 700,
+      EDGE = -0.7 + 0.74 * BLADE, // 칼을 뻗은 높이: 베인 선은 여기서 이어진다
+      FOE = 0.64,
+      FOEY = EDGE - LEVEL[0].d * FOE;
     const reeds = w.layer(4, {}, `vec4 pic(){ float a=0.; for(int i=0;i<3;i++){ float f=float(i); vec2 q=vec2(s.x*(1.5+f*.8)*${D.toFixed(1)}-t*(1.5+f*.9),s.y*(3.4+f*1.6)+.35*sin(s.x*2.+t*(1.7+f))+f*4.); vec2 c=floor(q), e=fract(q)-.5; vec4 h=rnd(c+f*17.); float r=(h.x-.5)*1.4; e=mat2(cos(r),-sin(r),sin(r),cos(r))*(e-(h.yz-.5)*.5); a=max(a,step(.62,h.w)*smoothstep(.016,.004,abs(e.y+e.x*e.x*.5))*smoothstep(.30,.12,abs(e.x))); } return vec4(${INKC},a*.8); }`);
     reeds.put(0, 0, 2.02, A);
     const all = [me, run, still, rest, reeds, line];
@@ -89315,7 +89347,7 @@ const Legend = (() => {
       Array.from({ length: few(n) }, () => {
         const a = Math.atan2(dirY, dirX) + (Math.random() - 0.5) * 1.5,
           k = v * (0.15 + Math.random() ** 1.6 * 1.3);
-        return { x: FAR + (Math.random() - 0.5) * 0.2, y: -0.1 + (Math.random() - 0.5) * 0.1, vx: Math.cos(a) * k, vy: Math.sin(a) * k, s: s * (0.004 + Math.random() ** 3 * 0.034), at: Math.random() * 0.05 };
+        return { x: FAR + (Math.random() - 0.5) * 0.2, y: EDGE + (Math.random() - 0.5) * 0.1, vx: Math.cos(a) * k, vy: Math.sin(a) * k, s: s * (0.004 + Math.random() ** 3 * 0.034), at: Math.random() * 0.05 };
       });
     const wet = w.drops([...spray(60, D, 0.35, 6), ...spray(30, -D, 0.2, 4)], 8),
       wetRed = dead ? w.drops([...spray(110, D, 0.45, 9, 1.2), ...spray(40, -D, 0.6, 5)], 8, new T.Vector3(0.68, 0.05, 0.045)) : null;
@@ -89335,8 +89367,8 @@ const Legend = (() => {
         w.cover(ease.outCubic(phase(t, 0, 420)) * (1 - ease.inCubic(phase(t, Z - 240, Z + 60))));
         P.night.value = P.wind.value = 0;
         w.ink.y = 0;
-        const cut = (h, show, x = fx, y = 0.03) => {
-          line.put(0, y + cuts[0].d * (x === fx ? 1.12 : 0.76), h, (A * 2.6) / h, 0);
+        const cut = (h, show, y = 0.03 + cuts[0].d * 1.12) => {
+          line.put(0, y, h, (A * 2.6) / h, 0);
           line.u.show.value = show * 1.05;
         };
         if (t < R) {
@@ -89383,14 +89415,15 @@ const Legend = (() => {
           only(put ? rest : still, line, ...(t < O ? [reeds] : []));
           foe.show(true);
           line.u.white.value = 0;
-          cut(0.036, 1, FAR * z, -0.1 * z);
-          line.u.a.value = t < O ? 0.9 * (1 - 0.5 * phase(t, Q, O)) : 0.5 * (1 - phase(t, O, O + 200));
+          // 칼끝이 지나온 자취: 칼을 넣는 만큼 무사시 쪽에서부터 걷힌다
+          cut(0.036, mix(0.765, 0.5 - (0.42 * A - 0.3) / (A * 2.6), smooth(phase(t, N, O - 60))) / 1.05, EDGE * z);
+          line.u.a.value = t < O ? 0.9 : 0.9 * (1 - phase(t, O, O + 120));
           P.sun.value.set(FAR * z, 0.2, 0.56 * z);
           P.sea.value = -0.56;
           P.red.value = foe.wet.value = dead ? smooth(phase(t, O, O + 160)) : 0;
           plant(put ? rest : still, 0.7 * A * D * z, -0.7 * z, 0.74 * z);
           foe.seam.value = phase(t, O - 40, O);
-          foe.slide(FAR * z, -0.1 * z, 0.76 * z, dead ? 0.1 * ease.outCubic(phase(t, O, O + 170)) + 1.5 * Math.max(0, (t - O) / 1000 - 0.15) ** 2 : 0.12 * ease.outBack(phase(t, O, O + 200)), D);
+          foe.slide(FAR * z, FOEY * z, FOE * z, dead ? 0.1 * ease.outCubic(phase(t, O, O + 170)) + 1.5 * Math.max(0, (t - O) / 1000 - 0.15) ** 2 : 0.12 * ease.outBack(phase(t, O, O + 200)), D);
           wet.clock.value = (t - O - 90) / 1000;
           if (wetRed) wetRed.clock.value = (t - O - 100) / 1000;
         }
@@ -89443,7 +89476,7 @@ const Legend = (() => {
      끝없이 빈 하늘 아래 조그맣게 선 무사시와 까마득히 먼 적.
      고요 → 잠깐 까만 화면에 일자로 쭉 그어지는 흰 선 → 저만치 지나가 멎은 뒷모습, 꽃잎마저 멎는다
      → 천천히 칼을 넣는다 → 다 들어가는 소리에 그제야 카드가 베어져 미끄러진다
-     → 그림이 통째로 두 동강 나 미끄러지고, 틈으로 진짜 판이 드러난다 */
+     → 갈라진 카드로 다가가면 그 자리에서 빛깔이 돌아와 그대로 판 위의 카드가 되고, 거기서 떨어져 나간다 */
   const SKY = {
     paper: new T.Vector3(0.95, 0.962, 0.985),
     uni: () => ({ view: { value: new T.Vector3(0, 0, 1) }, ln: { value: new T.Vector2() }, red: { value: 0 }, night: { value: 0 }, part: { value: 0 }, lean: { value: 0 } }),
@@ -89531,10 +89564,12 @@ const Legend = (() => {
       MX = FX + 2.05 * A * D, // 지나가 멎은 자리
       ZOOM = 0.6,
       GY = ground(FX),
-      FH = 0.5,
-      FY = GY + FH * 0.53, // 세상을 가르는 높이. 선은 지평선처럼 곧다
+      FH = 0.44,
+      TALL = 0.58,
+      FY = ground(MX) + TALL * BLADE, // 칼을 뻗은 높이. 선은 지평선처럼 곧다
+      FC = GY + FH * 0.53, // 카드의 가운데
       LOW = -0.7, // 화면에서 땅이 놓이는 높이
-      cuts = [{ rot: 0, d: 0 }],
+      cuts = [{ rot: 0, d: (FY - FC) / FH }],
       [me, crouch, after] = ['stand', 'iai', 'after'].map(k => w.sprite(sheet(k), 6, { flip })),
       rest = w.sprite(sheet('noto' + SHEATHE), 6, { flip }),
       trunk = w.sprite(sheet('trunk'), 2, { flip }),
@@ -89554,13 +89589,21 @@ const Legend = (() => {
       N = Q + 520, // 천천히 칼을 넣는다
       K = N + 1500, // 다 들어갔다
       O = K + 170, // 그제야 카드가 베어진다
-      Z = O + 980, // 그림이 통째로 갈라진다
-      END = Z + 820;
+      M = O + 620, // 베인 카드로 다가간다
+      Z = M + 760, // 그림 속 카드와 판 위의 카드가 한 치도 어긋남 없이 겹친다 → 빛깔이 돌아온다
+      HIT = Z + 620, // 그제야 판 위에서 떨어져 나간다
+      END = Z + 1380,
+      SLID = dead ? 0.17 : 0.12; // 위쪽 반이 밀려난 만큼
+    // 판 위의 카드가 지금 화면에서 차지하는 자리 (그림의 좌표로)
+    const onBoard = () => {
+      const q = [[0, 0], [0, 0.5]].map(([x, y]) => V3(x, y * CARD_H, CARD_T / 2).applyMatrix4(tv.card.matrixWorld).project(camera));
+      return { x: q[0].x * A, y: q[0].y, h: 2 * Math.hypot((q[1].x - q[0].x) * A, q[1].y - q[0].y) };
+    };
+    let torn = null; // 판 위에서 미리 갈라 둔 카드
     P.ln.value.set(0, FY);
     for (const m of [...w.g.children]) g.add(m);
     fxGroup.remove(w.g);
-    const seat = uv.home.clone(),
-      at = (x, y) => [(x - V.x) * V.z, (y - V.y) * V.z];
+    const at = (x, y) => [(x - V.x) * V.z, (y - V.y) * V.z];
     let wind = 0,
       last = 0,
       made = 0;
@@ -89573,12 +89616,21 @@ const Legend = (() => {
         // 납도 그림은 첫 장면이 흐르는 동안 한 장씩 그려 둔다
         if (made <= SHEATHE && t > 460 + made * 60) sheet('noto' + made++);
         w.time(t < X ? t : X); // 베인 뒤로는 시간이 멎는다
-        w.cover(t < Z + 780 ? 10 + ease.inOutCubic(phase(t, 0, 460)) : 0);
+        w.cover(t < Z ? 10 + ease.inOutCubic(phase(t, 0, 460)) : t < Z + 900 ? 20.08 + 0.92 * smooth(phase(t, Z, Z + 900)) : 0);
         const shake = t >= O ? 0.022 * Math.exp(-(t - O) / 170) : 0,
           far = t >= Q,
           z = ZOOM * (far ? 1 + 0.03 * phase(t, Q, O) : 1 + 0.03 * smooth(phase(t, 0, R)));
         // 왼쪽 끝에 무사시, 오른쪽 끝에 적 → 왼쪽 끝에 적, 오른쪽 끝에 무사시
         V.set((far ? (FX + MX) / 2 : (HX + FX) / 2) + shake * Math.sin(t * 0.21), GY - LOW / z + shake * Math.cos(t * 0.27), z);
+        if (t > M) {
+          // 그림 속 카드를 판 위의 카드가 있는 자리로 끌어당긴다. 크기는 곱으로 자라야 고르게 다가가는 듯 보인다
+          const k = ease.inOutCubic(phase(t, M, Z)),
+            [x, y] = at(FX, FC),
+            to = onBoard(),
+            zz = z * Math.pow(to.h / FH / z, k),
+            near = (zz / z - 1) / (to.h / FH / z - 1);
+          V.set(FX - mix(x, to.x, near) / zz, FC - mix(y, to.y, near) / zz, zz);
+        }
         wind += t < X ? dt : 0;
         air.u.drift.value = 4 + wind;
         const b = Math.max(0, (t - O) / 1000),
@@ -89599,10 +89651,10 @@ const Legend = (() => {
         me.m.visible = t < R;
         crouch.m.visible = t >= R && t < X;
         after.m.visible = far && t < N;
-        rest.m.visible = t >= N && t < Z;
+        rest.m.visible = t >= N;
         const [hx, hy] = at(HX, ground(HX) - 0.004),
           [mx, my] = at(MX, ground(MX) - 0.004),
-          H = 0.55 * V.z;
+          H = TALL * V.z;
         plant(me, hx, hy, H);
         plant(crouch, hx, hy, H);
         plant(after, mx, my, H);
@@ -89614,12 +89666,11 @@ const Legend = (() => {
           rest.u.map.value = sheet('noto' + Math.round(d * SHEATHE)).map;
         }
         // 적
-        const [fx, fy] = at(FX, FY),
-          o = Math.max(0, t - O) / 1000;
+        const [fx, fy] = at(FX, FC);
         foe.show(!black);
         foe.seam.value = phase(t, O - 30, O);
         foe.wet.value = P.red.value;
-        foe.slide(fx, fy, FH * V.z, dead ? 0.1 * ease.outCubic(phase(t, O, O + 200)) + 1.5 * Math.max(0, o - 0.16) ** 2 : 0.12 * ease.outBack(phase(t, O, O + 220)), D);
+        foe.slide(fx, fy, FH * V.z, tv.fogged && !dead ? 0.12 * Math.sin(Math.PI * phase(t, O, O + 520)) : SLID * (0.7 * ease.outCubic(phase(t, O, O + 200)) + 0.3 * smooth(phase(t, O + 200, Z))), D);
         mark.put(0.86 * A * D, 0.5, 0.5, mark.ratio);
         mark.m.visible = t < R;
         mark.u.fall.value = phase(t, 520, 1100);
@@ -89629,13 +89680,11 @@ const Legend = (() => {
         line.m.visible = t >= X && t < O;
         line.u.white.value = black ? 1 : 0;
         line.u.dir.value = D;
-        line.u.tip.value = black ? (tip * A) / (A * 2.7) + 0.5 : 2;
-        line.u.a.value = black ? 1 : mix(0.6, 0.16, phase(t, Q, Q + 700));
+        // 밝아지면 칼에서 이어진 자취가 되고, 칼이 다 들어가면 제자리에서 그대로 사라진다
+        line.u.tip.value = 0.5 + (black ? tip * A : D * mx) / (A * 2.7);
+        line.u.a.value = black ? 1 : 0.62 * (1 - phase(t, K - 60, K + 100));
         line.put(0, black ? LOW + 0.2 : ly, lh, (A * 2.7) / lh, 0);
         air.m.visible = !black;
-        // 그림이 통째로 미끄러진다
-        const s = Math.max(0, t - Z) / 1000;
-        w.rift.set(0, t < Z ? 0 : 0.004 + 0.02 * Math.min(1, s * 8) + 3.4 * Math.max(0, s - 0.14) ** 2.4, t < Z ? 0 : -D * (0.05 * ease.outCubic(phase(t, Z, Z + 130)) + 4.8 * Math.max(0, s - 0.12) ** 2.2), ly / 2);
         cue(10, () => Sfx.brush(0.6));
         cue(420, () => Sfx.gust());
         cue(R, () => {
@@ -89654,27 +89703,33 @@ const Legend = (() => {
           Sfx.quake(1);
           Sfx.gust();
         });
-        cue(Z - 380, () => {
-          uv.offset.copy(offsetToward(uv, tv, -1.25)).setY(0.1);
-          uv.extraRot.set(0, 0, -0.18 * D);
-          cam(tv.home, seat.x > 0.4 ? -0.7 : 0.7, 3, 3.5, { y: 0.25, z: -0.1 }, 43, 2);
+        cue(M - 120, () => {
+          // 카드를 똑바로 내려다보는 자리. 판 위의 카드는 누워 있으니 그림 속 카드와 꼭 같은 모양으로 보인다
+          CamRig.free = true;
+          CamRig.over = 1;
+          CamRig.tPos.set(tv.home.x, tv.home.y + 7.1 * clamp(1.5 / camera.aspect, 1, 1.5), tv.home.z + 0.02);
+          CamRig.tLook.copy(tv.home);
+          CamRig.tFov = 24;
           snapCam();
         });
-        cue(Z, () => {
-          Sfx.rift();
-          Sfx.brush(1.4);
+        cue(M, () => Sfx.gust());
+        cue(Z - 60, () => {
+          if (!tv.fogged || dead) torn = split(tv, [{ rot: 0, d: cuts[0].d * CARD_H }], dead ? 0xc8101c : 0x2a2622);
+          if (torn) torn.shift(SLID * D);
         });
-        cue(Z + 230, () => {
+        cue(Z, () => Sfx.brush(1.4));
+        cue(Z + 480, () => filmBars.free());
+        cue(HIT, () => {
           const p = tv.chest.clone().add(V3(0, 0.12, 0));
-          if (dead) tv.cloven = { cuts: LEVEL, slain: hit.slain };
-          else graze(tv, LEVEL);
+          if (dead) tv.cloven = { cuts: LEVEL, slain: hit.slain, torn, dir: D };
+          else graze(tv, LEVEL, torn);
           inkBurst(p, { n: 60, speed: 6, size: 2.8, red: dead, keep: 1100, stain: !dead });
           Sfx.slash(true);
           Sfx.explode();
-          RareStage.shockLens(p, dead);
           dust(tv.home, 30, 0.8);
-          c.impact(null, { hitstop: 120, shake: 1, sparks: false, knock: 0.3, heavy: true, crit: true });
+          c.impact(null, { hitstop: 120, shake: 0.8, sparks: false, knock: 0, heavy: true, crit: true });
         });
+        cue(HIT + 420, () => CamRig.reset(2.1));
       },
       () => {
         w.cover(0);
@@ -89683,8 +89738,7 @@ const Legend = (() => {
     );
     await c.applyType(['status']);
     filmBars.free();
-    await returnHome(uv, 360);
-    CamRig.reset(2.4);
+    if (CamRig.free) CamRig.reset(2.1);
   }
 
   /* ---------- 등장: 붉은 해를 등지고 배를 타고 온다 (간류섬) ---------- */

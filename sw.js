@@ -1,5 +1,5 @@
 // 앱을 열 때는 새 HTML을 요청한다. 연결이 끊기면 이 게임의 저장본만 사용한다.
-const VERSION = 'tl-82-legends';
+const VERSION = 'tl-83-legends';
 const home = self.registration.scope;
 const index = new URL('index.html', home).href;
 self.addEventListener('install', event => event.waitUntil((async () => {
