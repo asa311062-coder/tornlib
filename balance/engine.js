@@ -458,6 +458,11 @@
       skill:{name:'삼천화륜',tgt:'enemyAny',ink:1,ultGain:40,fx:[['dmg','kaelThree',1.55]],text:'지정한 적과 체력이 낮은 다른 적 2명에게 155% 피해 · 화염 +1 · 게이지 +40'},
       ult:{name:'종언 · 천룡멸세',tgt:'none',fx:[['dmg','enemies',2.9]],text:'적 전체에게 290% 피해'}
     } },
+  { id:'atlas',name:'거인왕',rar:'epic',row:'front',reach:'melee',cost:5,hp:80.5,atk:17,def:.15,spd:72,trait:'colossus',wide:true,
+    traitName:'거대한 육체',traitText:'전열의 나란히 붙은 두 칸을 차지한다. 두 칸이 비어 있어야 등장하며 자리를 옮기지 않는다. 광역 공격이 두 칸에 모두 적중하면 두 번째 피해는 50%만 받는다.',
+    basic:{name:'내려찍기',tgt:'enemy',fx:[['dmg','T',1.2],['dmg','behind',.6]],text:'적 1명에게 공격력 120% 피해 · 바로 뒤에 있는 적에게 60% 피해'},
+    skill:{name:'집어 던지기',tgt:'hurl',ink:2,fx:[['hurl',1,1.5]],text:'적 전열 인물 1명을 들어 올려 다른 적에게 던진다. 던져진 인물에게 공격력 100%, 충돌한 인물에게 150% 피해. 두 인물의 위치가 서로 바뀐다'},
+    ult:{name:'천지가 무너지다',tgt:'quake',fx:[['quake',3]],text:'상대 전장에서 연결된 4칸을 골라 다음 자신의 차례까지 준비한다. 준비하는 동안 범위가 상대에게도 보인다. 다음 차례에 그 칸의 적들에게 공격력 300% 피해. 준비 중 약점이 격파되면 취소된다'} },
   { id:'phoenix',name:'불사조 기사',rar:'epic',row:'front',reach:'melee',cost:5,hp:38,atk:10,def:.08,spd:98,trait:'rebirth',
     traitName:'윤회',traitText:'인간 기사 → 화염 기사(체력 42 · 공격 15 · 속도 115) → 불사조(22 · 22 · 140). 변신 시 강화와 상태 이상을 지우고 게이지 유지. 마지막 죽음만 처치로 인정.',
     basic:{name:'여명의 검',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 100% 피해'},
@@ -550,7 +555,7 @@
   blacksmith:['rock',60], bannerman:['rock',60], catapult:['earth',30], necromancer:['dark',30], prophet:['light',45],
   grail:['water',60], asura:['fire',45], mimic:['wind',30], stormgod:['thunder',30],
   coppelia:['thunder',45], mortis:['dark',30], elise:['fire',45],
-  billy:['fire',45], leviathan:['water',75], faust:['dark',45],  gilgamesh:['light',45], kael:['fire',45], phoenix:['fire',45],
+  billy:['fire',45], leviathan:['water',75], faust:['dark',45],  gilgamesh:['light',45], kael:['fire',45], phoenix:['fire',45], atlas:['earth',100],
   heimdall:['light',60], lumi:['ice',30], orthros:['fire',45], morgana:['dark',45],
   engineer:['thunder',30], conductor:['wind',45], cutpurse:['dark',30], turret:['thunder',15],
   skeleton:['dark',10],
@@ -586,7 +591,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -600,6 +605,7 @@
     ['elise','trait','devotionMax',.30,'최대 공격력 증가','pct',0,2],
     ['elise','skill','hpCost',.15,'현재 체력 소모율','pct',0,1],
     ['elise','ult','lostPower',.8,'잃은 체력 비례 피해','pct',0,3],
+    ['atlas','trait','secondHit',.5,'두 칸 모두 맞을 때 두 번째 피해','pct',0,1],
     ['asura','trait','killHp',6,'적 인물 사망 시 최대 체력 증가 및 회복','num',0,100,v=>['최대 체력 +'+v]],
     // 인물, 구역, 키, 기본값, 이름, 단위, 하한, 상한, 설명에서 찾을 표기
     ['heimdall','trait','watchShield',4,'반격 시 방어막','num',0,60],
@@ -678,7 +684,7 @@
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
   const FLOWER_DEBUFF = { flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -723,7 +729,7 @@
    모험 모드 단계의 필드는 양쪽 편에 늘 걸려 있다 (STAGE_FIELD 이상이면 줄지 않음). 필드 카드로 내 편·상대 편에 씌우거나 걷어 낸다. */
   // prettier-ignore
   const FIELDS = {
-  fog:      { name:'안개',   good:true,  text:'상대가 이 편 인물의 정체·체력을 볼 수 없다. 공격 연출도 안개 한가운데서 나온다' },
+  fog:      { name:'안개',   good:true,  text:'상대가 이 편 인물의 정체·체력·유물을 볼 수 없다. 공격 연출도 안개 한가운데서 나온다' },
   storm:    { name:'낙뢰',   good:false, text:'이 편 인물이 행동할 때마다 25% 확률로 낙뢰가 떨어져 10 피해' },
   blaze:    { name:'불길',   good:false, text:'이 편 인물은 자기 차례가 올 때마다 불길에 3 피해' },
   forest:   { name:'숲',     good:true,  text:'이 편 작가의 차례마다 이 편 인물 모두 체력 4 회복' },
@@ -783,7 +789,7 @@
   { id:'cheer',     name:'환호',       cat:'강화',     cost:1, rar:'common', tgt:'none', fx:[['ult','allies',20]],         text:'아군 모두 궁극기 게이지 +20' },
   { id:'fog',       name:'짙은 안개',  cat:'순서',     cost:2, rar:'rare',   tgt:'none', fx:[['push','enemies',0.25]],     text:'적 모두의 다음 차례가 25% 늦게 옴' },
   // 2026-12 필드 카드 — 모험 모드에서 그 필드가 깔린 단계를 이기면 얻는다
-  { id:'fieldFog',     name:'안개 장막', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','fog',5]],       text:'내 편에 안개 (5라운드)\n상대가 내 인물의 정체와 체력을 볼 수 없음' },
+  { id:'fieldFog',     name:'안개 장막', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','fog',5]],       text:'내 편에 안개 (5라운드)\n상대에게 내 인물의 정체·체력·유물을 숨김' },
   { id:'fieldStorm',   name:'낙뢰 구름', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','storm',5]],    text:'상대 편에 낙뢰 (5라운드)\n행동할 때마다 25% 확률로 10 피해' },
   { id:'fieldBlaze',   name:'들불',     cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','blaze',5]],    text:'상대 편에 불길 (5라운드)\n자기 차례마다 3 피해' },
   { id:'fieldForest',  name:'숲의 축복', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','forest',5]],    text:'내 편에 숲 (5라운드)\n내 작가 차례마다 모두 체력 4 회복' },
@@ -963,12 +969,43 @@
   const authorSide = id => (id === 'A0' ? 0 : 1);
   const slotRow = sl => (sl < 3 ? 0 : 1); // 0 앞줄, 1 뒷줄
   // 중심을 제외한 맨해튼 거리 1. 대각선·행 경계·빈칸 너머는 제외한다.
-  function neighbors(board, slot) {
+  function neighbors(s, side, slot) {
     if (slot == null) return [];
-    return board.filter((id, i) => id != null &&
-      Math.abs(slotRow(i) - slotRow(slot)) + Math.abs(slotCol(i) - slotCol(slot)) === 1);
+    const me = occupant(s, side, slot), at = me != null ? cellsOf(s.units[me]) : [slot], out = new Set();
+    for (let i = 0; i < 6; i++) {
+      if (!at.some(c => Math.abs(slotRow(i) - slotRow(c)) + Math.abs(slotCol(i) - slotCol(c)) === 1)) continue;
+      const id = occupant(s, side, i);
+      if (id != null && id !== me) out.add(id);
+    }
+    return [...out];
   }
   const slotCol = sl => sl % 3;
+  /* 거인왕은 나란한 두 칸을 차지한다. 보드에는 왼쪽 칸에만 적고, 오른쪽 칸은 '차지된 빈칸'으로 다룬다. */
+  const isWide = u => !!(u && CHAR[u.cid].wide);
+  const cellsOf = u => (isWide(u) ? [u.slot, u.slot + 1] : [u.slot]);
+  /** 그 칸에 서 있는 인물의 uid */
+  function occupant(s, side, slot) {
+    const id = s.board[side][slot];
+    if (id != null) return id;
+    const l = slotCol(slot) > 0 ? s.board[side][slot - 1] : null;
+    return l != null && isWide(s.units[l]) ? l : null;
+  }
+  /** 거인왕이 설 수 있는 왼쪽 칸 */
+  const widePlaces = (s, side) => [0, 1].filter(i => vacant(s, side, i) && vacant(s, side, i + 1));
+  /** 상대 전장에서 상하좌우로 이어진 네 칸 (가운데 열이 모두 빠지거나 귀퉁이가 떨어져 나가는 모양 제외) */
+  const QUAKES = (() => {
+    const out = [];
+    for (let m = 0; m < 64; m++) {
+      const c = [0, 1, 2, 3, 4, 5].filter(i => (m >> i) & 1);
+      if (c.length !== 4) continue;
+      const seen = new Set([c[0]]);
+      for (let k = 0; k < 4; k++)
+        for (const a of c) for (const b of [...seen])
+          if (Math.abs(slotRow(a) - slotRow(b)) + Math.abs(slotCol(a) - slotCol(b)) === 1) seen.add(a);
+      if (seen.size === 4) out.push(c.join(''));
+    }
+    return out;
+  })();
 
   /** 증원 비용은 내 필드에 있는 인물 수로 정해진다 (소환물·허수아비 제외).
     일반: 인물 3명 이하 3 → 4명 4 → 5명 이상 5 / 희귀: 4 → 5 → 6 / 영웅: 5 → 6 → 7. 인물이 쓰러지면 다시 싸진다. */
@@ -994,7 +1031,7 @@
         cost: c.cost,
         rar: c.rar || 'common',
         text: '증원: ' + c.basic.name + ' · ' + c.skill.name,
-        tgt: 'slot',
+        tgt: c.wide ? 'slot2' : 'slot',
         char: c,
       };
     }
@@ -1211,6 +1248,7 @@
     if(cid==='leviathan'){s.hasLevi=true;u.st.prey=0;u.st.feasts=0;}
     if(cid==='faust'){s.hasFaust=true;writeEnding(u,0);u.st.lastEnding=0;}
     if(cid==='gilgamesh')u.st.swords=''; // 발사 순서대로 상대 슬롯 번호를 보관. 복제 시에도 불변.
+    if(c.wide)u.st.quake='';
     if(cid==='kael')u.st.dragon=0;
     if(cid==='phoenix')u.st.form=0;
     s.units[uid] = u;
@@ -1378,7 +1416,8 @@
   }
   // 포식은 보드에서만 제거한다. 생존 판정과 행동 순서는 그대로 유지한다.
   function reserved(s,side,slot){
-    return s.hasLevi && Object.values(s.units).some(v=>v.inside && v.side===side && v.slot===slot);
+    if(slot%3>0){const l=s.board[side][slot-1];if(l!=null&&isWide(s.units[l]))return true;}
+    return s.hasLevi && Object.values(s.units).some(v=>v.inside && v.side===side && cellsOf(v).includes(slot));
   }
   const vacant=(s,side,slot)=>s.board[side][slot]==null&&!reserved(s,side,slot);
   const hasRoom=(s,side)=>s.board[side].some((x,i)=>x==null&&!reserved(s,side,i));
@@ -1386,6 +1425,7 @@
     if(!u||!t||u.st.prey||t.inside||t.side===u.side||CHAR[t.cid].summon)return;
     if(t.linkTo!=null)unlink(s,t,ev,'swallow');
     u.st.prey=t.uid;t.inside=u.uid;
+    quakeStop(s,t,ev,'swallow');
     s.board[t.side][t.slot]=null;
     ev.push({t:'swallow',uid:u.uid,prey:t.uid,hp:t.hp,maxhp:t.maxhp});
   }
@@ -1862,7 +1902,8 @@
         ev.push({ t: 'endTurn', actor: id });
         s.current = null;
         if (s.phase !== 'over') s.phase = 'ready';
-      } else if (u.st.puppet > 0)
+      } else if (u.st.quake) quakeFall(s, u, ev); // 천지가 무너지다: 준비한 공격이 떨어진다
+      else if (u.st.puppet > 0)
         puppetAct(s, u, ev); // 꼭두각시: 원래 행동 대신 자기 편을 공격
       else if (CHAR[u.cid].auto) autoAct(s, u, ev);
       else if(s.hasLevi&&!s.board[1-u.side].some(Boolean)&&!legalActions(s).length){
@@ -1975,6 +2016,40 @@
     s.current = null;
     if (s.phase !== 'over') s.phase = 'ready';
   }
+  /** 거인왕 「천지가 무너지다」: 준비한 뒤 맞은 차례에, 골라 둔 네 칸에 서 있는 적들을 친다. 이 차례는 이 공격으로 끝난다 */
+  function quakeFall(s, u, ev) {
+    const cells = u.st.quake, foe = 1 - u.side, d = CHAR[u.cid].ult, used = {}, ev0 = ev.length;
+    u.st.quake = '';
+    let raw = effAtk(u) * d.fx[0][1];
+    if (u.st.warcry_n > 0) {
+      raw += RULES.WARCRY * u.st.warcry_n;
+      used.warcry = u.st.warcry_n;
+      tickBuff(u, 'warcry');
+    }
+    ev.push({ t: 'action', uid: u.uid, side: u.side, kind: 'ult', name: d.name, cid: u.cid, target: { cells }, reps: 1, used,
+      ink: s.sides[u.side].ink, inkDelta: 0, ult: u.ult, auto: true, quake: true });
+    const hit = new Map();
+    for (const c of cells) {
+      const id = occupant(s, foe, +c);
+      if (id != null) hit.set(id, (hit.get(id) || 0) + 1);
+    }
+    for (const [id, n] of hit) {
+      if (s.phase === 'over' || !s.units[u.uid]) break;
+      if (s.units[id]) dealHit(s, u.uid, id, raw, ev, { attack: true, kind: 'ult', sel: 'quake', aoe: true, cells: n });
+    }
+    debuffFlowers(s, u.side, ev0, ev);
+    resolveFU(s, ev);
+    fieldAfterAct(s, u, ev);
+    resolveOmen(s, u, 'ult', ev);
+    finishUnit(s, u, { kind: 'ult' }, ev, {}, true, used, { fresh: {} }, false);
+  }
+  /** 준비하던 공격이 흩어진다 (약점 격파 · 포식) */
+  function quakeStop(s, u, ev, why) {
+    if (!u.st.quake) return;
+    const cells = u.st.quake;
+    u.st.quake = '';
+    ev.push({ t: 'quakeOff', uid: u.uid, side: u.side, cells, why });
+  }
   /** 기술을 고르지 않는 행동(소환물 자동 공격·꼭두각시)을 마친 뒤의 정리 */
   function dirgeTick(s,u,ev){
     if(s.phase!=='over' && s.units[u.uid] && u.st.dirge)
@@ -2020,7 +2095,7 @@
   function bombTick(s, u, ev) {
     if (!u || !s.units[u.uid] || !u.st.bomb || s.phase === 'over') return;
     u.st.bomb = 0;
-    const near = neighbors(s.board[u.side], u.slot);
+    const near = neighbors(s, u.side, u.slot);
     ev.push({ t: 'bombBoom', uid: u.uid, near: near.slice() });
     dealHit(s, null, u.uid, RULES.BOMB_DMG, ev, { attack: false, kind: 'bomb' });
     for (const x of near) if (s.units[x] && s.phase !== 'over') dealHit(s, null, x, RULES.BOMB_NEAR, ev, { attack: false, kind: 'bomb', aoe: true });
@@ -2223,7 +2298,8 @@
       const uid = b[sl];
       if (uid == null || hid(uid)) continue;
       // 투명한 앞줄 인물은 길을 막지 않는다
-      if ((reach === 'melee' || reach === 'shot') && slotRow(sl) === 1 && b[slotCol(sl)] != null && !hid(b[slotCol(sl)])) continue; // 뒷줄 엄호
+      const fore = slotRow(sl) === 1 ? occupant(s, opp, slotCol(sl)) : null;
+      if ((reach === 'melee' || reach === 'shot') && fore != null && !hid(fore)) continue; // 뒷줄 엄호
       out.push(uid);
     }
     return out;
@@ -2259,8 +2335,8 @@
       case 'enemyFront':
         return s.board[1 - side]
           .slice(0, 3)
-          .filter(x => x != null && !isHidden(s, s.units[x]))
-          .map(u => ({ uid: u }));
+          .filter(x => x != null && !isHidden(s, s.units[x]) && (actorUid != null || !isWide(s.units[x])))
+          .map(u => ({ uid: u })); // 마법(밀쳐내기)으로는 거인왕을 밀 수 없다
       case 'ally':
         return allyTargets(s, side)
           .filter(
@@ -2301,7 +2377,7 @@
       case 'enemyAlly': {
         // 곡예사: 공격할 적 + 자리를 바꿀 아군 (아군이 없으면 적만)
         const es = targetsFor(s, side, 'enemy', actorUid, reach, cond);
-        const al = allyTargets(s, side).filter(u => u !== actorUid);
+        const al = allyTargets(s, side).filter(u => u !== actorUid && !isWide(s.units[u]));
         if (!al.length) return es;
         const out = [];
         es.forEach(e => al.forEach(a => out.push({ uid: e.uid, uid2: a })));
@@ -2314,6 +2390,16 @@
         for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) out.push({ uid: es[i], uid2: es[j] });
         return out;
       }
+      case 'hurl': {
+        // 거인왕: 던질 앞줄 적 + 맞을 다른 적 (너무 큰 적은 들지 못함)
+        const all = s.board[1 - side].filter(x => x != null && !isHidden(s, s.units[x])),
+          lift = tauntFilter(s, all.filter(x => slotRow(s.units[x].slot) === 0 && !isWide(s.units[x])).map(uid => ({ uid })), actorUid),
+          out = [];
+        for (const { uid } of lift) for (const uid2 of all) if (uid2 !== uid) out.push({ uid, uid2 });
+        return out;
+      }
+      case 'quake':
+        return QUAKES.map(cells => ({ cells }));
       case 'enemyPuppet': {
         // 꼭두각시: 조종할 적 + 그 적이 칠 자기 편
         const es = targetsFor(s, side, 'enemyAny', null, 'ranged')
@@ -2339,8 +2425,10 @@
         for (let sl = 0; sl < 6; sl++) if (vacant(s,side,sl)) out.push({ slot: sl });
         return out;
       }
+      case 'slot2':
+        return widePlaces(s, side).map(slot => ({ slot })); // 거인왕: 나란한 전열 두 칸의 왼쪽
       case 'swap': {
-        const a = allyTargets(s, side),
+        const a = allyTargets(s, side).filter(u => !isWide(s.units[u])),
           out = [];
         for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) out.push({ uid: a[i], uid2: a[j] });
         return out;
@@ -2351,7 +2439,7 @@
           empty = [];
         for (let sl = 0; sl < 6; sl++) if (vacant(s,side,sl)) empty.push(sl);
         allyTargets(s, side).forEach(u => {
-          if (CHAR[s.units[u].cid].passive) return;
+          if (CHAR[s.units[u].cid].passive || isWide(s.units[u])) return;
           empty.forEach(sl => out.push({ uid: u, slot: sl }));
         });
         return out;
@@ -2389,7 +2477,7 @@
         g.forEach((cid, gi) => {
           if (seen[cid]) return;
           seen[cid] = 1;
-          empty.forEach(sl => out.push({ grave: gi, slot: sl }));
+          (CHAR[cid].wide ? widePlaces(s, side) : empty).forEach(sl => out.push({ grave: gi, slot: sl }));
         });
         return out;
       }
@@ -2434,7 +2522,7 @@
   /** 사령술사: 영혼 3개 이상 + 쓰러진 아군 + 빈칸이 있으면 궁극기가 부활, 아니면 영혼 폭풍 */
   function canSoulRevive(s, u) {
     if (!s) return true;
-    return (u.st.soul || 0) >= 3 && s.sides[u.side].grave.length > 0 && hasRoom(s,u.side);
+    return (u.st.soul || 0) >= 3 && targetsFor(s, u.side, 'revive').length > 0;
   }
   /** 예언가: 점괘가 가득 차면 세 버튼이 운명 기술로 바뀐다 */
   function oracleFull(u) {
@@ -2491,7 +2579,7 @@
       ev.push(shot);
       if(shot.miss)continue;
       const ids=[original];
-      if(k===2)ids.push(...neighbors(s.board[victim.side],victim.slot));
+      if(k===2)ids.push(...neighbors(s,victim.side,victim.slot));
       const raw=effAtk(u)*cartridge(k).power*(ctx.mul||1)+ctx.bonus;
       for(const id of ids){
         if(s.phase==='over'||!s.units[u.uid]||!s.units[id])break;
@@ -2558,7 +2646,7 @@
       }
       if (ok && !targets.length) {
         ok = false;
-        why = '대상 없음';
+        why = d.tgt === 'hurl' ? '던질 적과 맞을 적 필요' : '대상 없음';
       }
       if(ok&&kind==='basic'&&u.cid==='billy')for(const t of targets)t.ammo=Number(u.st.ammo[0]);
       res[kind] = { ok, why, targets, def: d };
@@ -2664,8 +2752,8 @@
         const b = s.board[opp],
           out = [];
         for (let c = 0; c < 3; c++) {
-          const x = b[c] != null ? b[c] : b[c + 3];
-          if (x != null) out.push(x);
+          const x = occupant(s, opp, c) ?? b[c + 3];
+          if (x != null && !out.includes(x)) out.push(x);
         }
         return out;
       }
@@ -2674,11 +2762,10 @@
         const t = ctx.target && s.units[ctx.target.uid];
         const sl = t ? t.slot : ctx.targetSlot;
         if (sl == null || slotRow(sl) !== 0) return [];
-        const b = s.board[opp][sl + 3];
-        return b != null ? [b] : [];
+        return (t ? cellsOf(t) : ctx.targetWide ? [sl, sl + 1] : [sl]).map(c => s.board[opp][c + 3]).filter(x => x != null);
       }
       case 'adjacent':
-        return neighbors(s.board[opp], ctx.targetSlot ?? s.units[ctx.target?.uid]?.slot);
+        return neighbors(s, opp, ctx.targetSlot ?? s.units[ctx.target?.uid]?.slot);
     }
     return [];
   }
@@ -2813,7 +2900,20 @@
   function climaxMul(s) {
     return RULES.CLIMAX_ROUND && s.round >= RULES.CLIMAX_ROUND ? 1 + RULES.CLIMAX_STEP * (s.round - RULES.CLIMAX_ROUND + 1) : 1;
   }
+  /** 두 칸을 차지한 인물이 광역 공격을 두 칸에서 모두 맞으면 한 번 더, 정해진 만큼만 맞는다 */
+  const BOTH_CELLS = { enemies: 1, enemyFront: 1, reach3: 1 };
   function dealHit(s, srcUid, tgtUid, raw, ev, opts) {
+    const u = s.units[tgtUid],
+      both = isWide(u) && opts.aoe && (opts.sel === 'quake' ? opts.cells > 1 : BOTH_CELLS[opts.sel]);
+    const e = dealOne(s, srcUid, tgtUid, raw, ev, opts);
+    if (both && CHAR[u.cid].secondHit > 0 && s.units[tgtUid] && s.phase !== 'over' && (srcUid == null || s.units[srcUid])) {
+      const e2 = dealOne(s, srcUid, tgtUid, raw * CHAR[u.cid].secondHit, ev, Object.assign({}, opts, { noCut: true }));
+      if (e2) e2.second = true;
+      if (e && e2) e2.pair = e.dmg;
+    }
+    return e;
+  }
+  function dealOne(s, srcUid, tgtUid, raw, ev, opts) {
     let t = s.units[tgtUid];
     if (!t) return null;
     if (!opts.noClimax) raw *= climaxMul(s); // 이야기의 절정: 늦은 라운드일수록 모든 피해가 커진다
@@ -2832,7 +2932,7 @@
     }
     // 방패 들기 (관통은 무시)
     if (!deflected && opts.attack && opts.sel !== 'belly' && opts.sel !== 'behind' && opts.sel !== 'adjacent' && slotRow(t.slot) === 1) {
-      const guardUid = s.board[t.side][slotCol(t.slot)];
+      const guardUid = occupant(s, t.side, slotCol(t.slot));
       const g = guardUid != null && s.units[guardUid];
       if (g && g.guard) {
         redirected = t.uid;
@@ -3242,6 +3342,7 @@
   }
   /** 약점 격파: 다운 상태로 만들고 격파 피해(공격한 인물 공격력 × 0.8, 방어 무시)를 준다 */
   function breakUnit(s, srcU, t, ev) {
+    quakeStop(s, t, ev, 'break');
     t.st.broken = 1;
     t.tough = 0;
     t.st.press = t.st.pressed = 0;
@@ -3382,7 +3483,7 @@
     const us = new Set(),
       ss = new Set();
     for (const p of L) {
-      if (reserved(s,side,p.slot)||have.indexOf(p.uid) < 0 || us.has(p.uid) || !(p.slot >= 0 && p.slot < 6) || ss.has(p.slot)) return false;
+      if (reserved(s,side,p.slot)||isWide(s.units[p.uid])&&p.slot!==s.units[p.uid].slot||have.indexOf(p.uid) < 0 || us.has(p.uid) || !(p.slot >= 0 && p.slot < 6) || ss.has(p.slot)) return false;
       us.add(p.uid);
       ss.add(p.slot);
     }
@@ -3393,7 +3494,7 @@
     const cur = s.board[side].map((x, sl) => (x != null ? { uid: x, slot: sl } : null)).filter(Boolean);
     const out = new Map(),
       add = L => {
-        if(L.some(p=>reserved(s,side,p.slot)))return;
+        if(L.some(p=>reserved(s,side,p.slot)||isWide(s.units[p.uid])&&p.slot!==s.units[p.uid].slot))return;
         const k = layoutKey(L);
         if (!out.has(k)) out.set(k, { layout: k });
       };
@@ -3471,8 +3572,8 @@
             });
             if(h){h.sword=i;ctx.dealt=(ctx.dealt||0)+h.dmg;}
           };
-          hit(field[sl],fx[2]);
-          if(mode==='judge')for(const id of neighbors(field,sl))hit(id,fx[3]);
+          hit(occupant(s,1-side,sl),fx[2]);
+          if(mode==='judge')for(const id of neighbors(s,1-side,sl))hit(id,fx[3]);
         }
         return;
       }
@@ -3639,7 +3740,10 @@
               tg = [alt[0].uid];
             }
           }
-          if (fx[1] === 'T' && tg.length && h === 0) ctx.targetSlot = s.units[tg[0]].slot;
+          if (fx[1] === 'T' && tg.length && h === 0) {
+            ctx.targetSlot = s.units[tg[0]].slot;
+            ctx.targetWide = isWide(s.units[tg[0]]);
+          }
           for (const t of tg) {
             if (s.phase === 'over') return;
             const raw = effAtk(src) * mult * (ctx.mul || 1) + ctx.bonus + (src.cid==='elise' && ctx.kind==='ult' ? (src.maxhp-src.hp)*CHAR.elise.ult.lostPower : 0);
@@ -3792,7 +3896,7 @@
           to = slotRow(u.slot) === 0 ? u.slot + 3 : u.slot - 3,
           other = s.board[opp][to],
           from = u.slot;
-        if(reserved(s,opp,to))return;
+        if(isWide(u)||isWide(s.units[other])||reserved(s,opp,to))return void(isWide(u)&&ev.push({t:'rooted',uid:u.uid}));
         s.board[opp][from] = other;
         s.board[opp][to] = u.uid;
         if (other != null) {
@@ -3917,7 +4021,7 @@
         // 곡예사 넘어 들어가기: 고른 아군과 자리를 바꾸고 그 아군을 당김
         const me = s.units[ctx.self],
           al = ctx.target && ctx.target.uid2 != null ? s.units[ctx.target.uid2] : null;
-        if (!me || !al || al.side !== me.side || al.uid === me.uid) return;
+        if (!me || !al || al.side !== me.side || al.uid === me.uid || isWide(al)) return;
         const sa = me.slot,
           sb = al.slot;
         me.slot = sb;
@@ -4096,7 +4200,7 @@
       }
       case 'moveTo': {
         const u = s.units[ctx.target.uid];
-        if (!u || !vacant(s,side,ctx.target.slot)) return;
+        if (!u || isWide(u) || !vacant(s,side,ctx.target.slot)) return;
         s.board[side][u.slot] = null;
         s.board[side][ctx.target.slot] = u.uid;
         u.slot = ctx.target.slot;
@@ -4389,6 +4493,7 @@
             kind: 'spell',
             spell: ctx.spell,
             aoe: AOE_SEL[fx[1]],
+            sel: fx[1],
             engrave: ctx.engrave || 0,
           });
         }
@@ -4588,6 +4693,7 @@
       case 'swap': {
         const a = s.units[ctx.target.uid],
           b = s.units[ctx.target.uid2];
+        if (isWide(a) || isWide(b)) return;
         const sa = a.slot,
           sb = b.slot;
         a.slot = sb;
@@ -4600,9 +4706,51 @@
         onMoved(s, b, ev);
         return;
       }
+      case 'hurl': {
+        // 거인왕: 앞줄 적을 집어 다른 적에게 던진다. 둘 다 서 있으면 자리가 서로 바뀐다
+        const me = s.units[ctx.self];
+        let a = s.units[ctx.target.uid],
+          b = s.units[ctx.target.uid2];
+        if (!me) return;
+        if (a && b && slotRow(a.slot) && !slotRow(b.slot)) [a, b] = [b, a]; // 이중 타격: 방금 앞줄로 온 적을 되던진다
+        if (!a || !b || slotRow(a.slot) || isWide(a)) {
+          const next = ctx.retarget && targetsFor(s, side, 'hurl', me.uid)[0];
+          if (!next) return;
+          a = s.units[next.uid];
+          b = s.units[next.uid2];
+        }
+        const opp = a.side, sa = a.slot, sb = b.slot;
+        ev.push({ t: 'hurl', uid: me.uid, a: a.uid, b: b.uid, from: sa, to: sb, swap: !isWide(b) });
+        [[a, fx[1], 'T'], [b, fx[2], 'adjacent']].forEach(([v, m, sel], i) => {
+          if (s.phase === 'over' || !s.units[me.uid] || !s.units[v.uid]) return;
+          const h = dealHit(s, me.uid, v.uid, effAtk(me) * m * (ctx.mul || 1) + ctx.bonus, ev, {
+            attack: true, kind: ctx.kind, hitIndex: i, sel, critBonus: ctx.critBonus, breakBonus: ctx.breakBonus });
+          if (h) {
+            h.hurl = i + 1;
+            ctx.dealt = (ctx.dealt || 0) + h.dmg;
+          }
+        });
+        if (s.units[a.uid] !== a || s.units[b.uid] !== b || a.inside || b.inside || isWide(b)) return;
+        s.board[opp][sa] = b.uid;
+        s.board[opp][sb] = a.uid;
+        a.slot = sb;
+        b.slot = sa;
+        for (const v of [a, b]) ev.push({ t: 'move', uid: v.uid, slot: v.slot, side: opp, hurl: true });
+        onMoved(s, a, ev);
+        onMoved(s, b, ev);
+        return;
+      }
+      case 'quake': {
+        const u = s.units[ctx.self];
+        if (!u) return;
+        u.st.quake = ctx.target.cells;
+        ev.push({ t: 'quake', uid: u.uid, side: u.side, cells: u.st.quake });
+        return;
+      }
       case 'shove': {
         const u = s.units[ctx.target.uid];
         if (!u || slotRow(u.slot) !== 0) return;
+        if (isWide(u)) return void ev.push({ t: 'rooted', uid: u.uid });
         const opp = u.side,
           back = u.slot + 3,
           other = s.board[opp][back];
@@ -4626,6 +4774,7 @@
           const f = b[col],
             k = b[col + 3];
           if (f == null && k == null) continue;
+          if (isWide(s.units[f]) || reserved(s, opp, col)) continue; // 거인왕이 선 열은 뒤집히지 않는다
           b[col] = k;
           b[col + 3] = f;
           if (k != null) {
@@ -4802,7 +4951,7 @@
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'fanBilly' || f[0] === 'curtain' ||
+        f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
         f[0] === 'ricochet' || f[0] === 'cashout' ||
@@ -4945,7 +5094,7 @@
       mul,
       addMul,
       superMul: d.superMul || 1,
-      dragon:u.st.dragon, sunForm:u.st.form, volley: a.kind === 'ult' && u.cid!=='kael' && u.cid!=='phoenix' && u.cid!=='leviathan' ? VOLLEY_N : 0,
+      dragon:u.st.dragon, sunForm:u.st.form, volley: a.kind === 'ult' && u.cid!=='kael' && u.cid!=='phoenix' && u.cid!=='leviathan' && u.cid!=='atlas' ? VOLLEY_N : 0,
     };
     const quarry=s.units[ctx.target.uid];
     const held=u.st.prey;
@@ -5144,7 +5293,8 @@
       a.card == b.card &&
       a.cards == b.cards &&
       a.layout == b.layout &&
-      a.alloc == b.alloc
+      a.alloc == b.alloc &&
+      a.cells == b.cells
     );
   }
 
@@ -5333,7 +5483,7 @@
     return n ? g / n : 0;
   }
   function bombNear(s, u) {
-    return neighbors(s.board[u.side], u.slot).length;
+    return neighbors(s, u.side, u.slot).length;
   }
   function sideScore(s, sd) {
     let sc = 0;
@@ -5435,10 +5585,20 @@
         (st.mirror ? 6 : 0) +
         (st.aim ? off * 1.3 + 2 : 0) +
         (st.taunt ? 2 + u.hp * 0.08 + u.def * 12 + (CHAR[u.cid].trait === 'counter' ? 5 : 0) : 0); // 재행동 게이지
+      if (st.quake) {
+        const seen = new Set();
+        for (const c of st.quake) {
+          const x = occupant(s, 1 - sd, +c);
+          if (x == null || seen.has(x)) continue;
+          seen.add(x);
+          const w = s.units[x], hurt = effAtk(u) * CHAR[u.cid].ult.fx[0][1] * (1 - w.def) * climaxMul(s), left = w.hp + w.shield + (w.ward || 0);
+          v += (Math.min(left, hurt) + (hurt >= left ? 12 : 0)) * (CHAR[w.cid].summon ? .35 : .72);
+        }
+      } // 천지가 무너지다: 떨어질 칸에 서 있는 적만큼 (약점이 격파되면 사라지므로 조금 낮게)
       if (u.deflect) v += enemyRangedOff * 1.4;
       if (u.ult >= ultMaxOf(u)) v += 6;
       // 노출: 상대 근거리 공격이 닿는 칸에 있는 약한 인물은 감점 (자리 바꾸기·밀쳐내기 판단용)
-      if (meleeThreat > 0 && (slotRow(u.slot) === 0 || s.board[sd][slotCol(u.slot)] == null))
+      if (meleeThreat > 0 && (slotRow(u.slot) === 0 || occupant(s, sd, slotCol(u.slot)) == null))
         v -= (off * 0.5 + (u.hp <= 12 ? 2.5 : 0)) * Math.min(1, meleeThreat / 2) * (CHAR[u.cid].row === 'back' ? 1.6 : 0.6);
       // 위험: 체력이 낮은 인물은 곧 잃을 수 있음
       if (u.hp <= 8) v -= AI_P.lowHp;
@@ -5558,6 +5718,7 @@
         const t=s.units[a.target.uid],left=ultMaxOf(t)-t.ult;
         return left<=0?-10:left<=25?6:['engineer','druid'].includes(t.cid)?3:0;
       }
+      if(u?.cid==='atlas')return a.kind==='skill'?2:0;
       if(u?.cid==='kael')return a.kind==='ult'?25:a.kind==='skill'?6:0;
       if(u?.cid==='elise' && a.kind==='skill')return u.hp>u.maxhp*.35?3:0;
       if(u?.cid==='duelist' && a.kind==='ult' && !u.st.vow)
@@ -5617,6 +5778,11 @@
     const sd = authorSide(s.current),
       side = s.sides[sd],
       ink = inkOf(s, sd) - cardInfo(a.card).cost;
+    // 거인왕이 설 나란한 두 칸을 남겨 둔다
+    if (a.target?.slot < 3 && a.card !== 'u:atlas' && (side.hand.includes('u:atlas') || side.deck.includes('u:atlas'))) {
+      const open = widePlaces(s, sd);
+      if (open.length && !open.some(i => i !== a.target.slot && i + 1 !== a.target.slot)) return -16;
+    }
     const others = side.hand.filter((c, i) => i !== a.hand);
     const sp = SPELL[a.card];
     // 당장 낼 수 없는 카드를 이 수로 쓸 수 있게 되는지 검사한다.
@@ -5702,6 +5868,7 @@
       if (isAuthor(e.id)) continue;
       const w = s.units[e.id];
       if (!w || w.side === sd || CHAR[w.cid].summon || CHAR[w.cid].passive || w.st.frozen || w.st.broken) continue;
+      if (w.st.quake) return [0, 0, 0, 1];
       if (w.st.silence) return [0, 1, 0, 0];
       const c = CHAR[w.cid];
       if (c.trait === 'oracle') return [0, 0.34, 0.33, 0.33];
@@ -5907,9 +6074,9 @@
    --------------------------------------------------------------- */
   const BASE_SPELLS = BASE_DECK.filter(c => !c.startsWith('u:'));
   /** 선발 3명을 앞줄/뒷줄 추천 자리에 놓는다. 앞줄 가운데(1)부터. */
-  function autoFormation(starters) {
+  function autoFormation(starters, giant) {
     const f = {},
-      front = [1, 0, 2],
+      front = giant ? [2, 0, 1] : [1, 0, 2],
       back = [4, 3, 5];
     starters.forEach(cid => {
       const want = CHAR[cid].row === 'front' ? front : back,
@@ -5920,7 +6087,7 @@
     // 앞줄이 비면 근거리에 다 맞으므로 최소 한 명은 앞줄로
     if (![0, 1, 2].some(k => f[k])) {
       const k = Object.keys(f)[0];
-      f[1] = f[k];
+      f[giant ? 2 : 1] = f[k];
       delete f[k];
     }
     return f;
@@ -6215,6 +6382,10 @@
   {"id":"vault","name":"왕의 검비","edition":"신규","desc":"토트의 잉크와 코펠리아의 추가 행동으로 검을 연달아 꽂는다. 적이 모인 칸을 노려 검을 던지고 궁극기로 주변까지 휩쓸자.","chars":["elise","coppelia","scribe","gilgamesh","bard","rogue"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","bomb","bomb","expose","warcry","manuscript","manuscript"],"plan":{"core":["gilgamesh","scribe"],"setup":["expose","manuscript"],"hold":["double","haste"]}},
   {"id":"sunrise","name":"세 번 뜨는 해","edition":"신규","desc":"카밀라가 앞줄을 버티는 동안 피닉스를 부른다. 부활하면 강화가 사라지므로 오르페의 공격력 강화와 추가 행동은 새 모습에 맞춰 쓰자.","chars":["vampire","scribe","bard","phoenix","archer","rogue"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","bomb","bomb","expose","warcry","manuscript","manuscript"],"plan":{"core":["phoenix","bard"],"setup":["expose","manuscript"],"hold":["double","haste"]}},
   {"id":"soliloquy","name":"막이 내리기 전","edition":"신규","desc":"코펠리아가 등장하는 파우스트를 방어막으로 감싼다. 독백을 고른 뒤 추가 행동으로 무피해 두 번을 노리자. 피해를 받았다면 궁극기로 결말을 완성한다.","chars":["rogue","scribe","coppelia","faust","bard","mage"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","bomb","bomb","fieldMoon","fieldMoon","manuscript","expose"],"plan":{"core":["faust","coppelia"],"setup":["expose","fieldMoon","manuscript"],"hold":["double","haste"]}},
+  { id:'titan', name:'거인의 발자국', edition:'신규', desc:'앞줄 두 칸을 비워 두고 아틀라스를 부른다. 코펠리아와 토트로 게이지를 채워 준비를 시작하고, 방어막과 도발로 실드가 깨지지 않게 지키자.',
+    chars:['knight','scribe','coppelia','atlas','priest','bard'],
+    spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','ward','delay','expose','expose','manuscript','manuscript'],
+    plan:{core:['atlas'],setup:['manuscript','invite'],hold:['inspire','expose']} },
   {"id":"redmoon","name":"열두 시의 역린","edition":"신규","desc":"토트와 코펠리아로 카엘의 변신을 앞당긴다. 화염이 쌓인 적을 삼천화륜으로 다시 베고, 합주로 추가 행동을 받아 두 번째 궁극기를 노리자.","chars":["elise","scribe","coppelia","kael","bard","archer"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","expose","expose","fieldMoon","fieldMoon","manuscript","manuscript"],"plan":{"core":["kael","coppelia"],"setup":["expose","fieldMoon","manuscript"],"hold":["double","haste"]}},
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
@@ -6223,7 +6394,7 @@
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr']],
-  ['주력 딜러덱', ['redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['주력 딜러덱', ['titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw']],
 ];
@@ -6284,7 +6455,7 @@
   function buildTeam(picks, spells) {
     // picks: 인물 id 6개, 앞 3개가 선발 (희귀 1명까지 · 영웅 불가 → 후보로 내림)
     picks = normTeam(picks);
-    return { deck: picks.map(c => 'u:' + c).concat((spells || BASE_SPELLS).slice()), formation: autoFormation(picks.slice(0, 3)) };
+    return { deck: picks.map(c => 'u:' + c).concat((spells || BASE_SPELLS).slice()), formation: autoFormation(picks.slice(0, 3), picks.some(c => CHAR[c]?.wide)) };
   }
   /* ---------- 덱 추천 ----------
    무작위 편성끼리 수만 판을 붙여 잰 값 (단위: 승률 %p).
@@ -6600,6 +6771,7 @@
   {"id":"hero_tidal","hp":0.94,"fields":[],"level":9,"ch":4,"foe":"심연의 주인","name":"심연의 만찬","desc":"체력이 40% 아래로 떨어진 아군부터 회복하자. 삼켜진 동료가 있다면 레비아탄을 집중 공격해 구할 수 있다.","deck":"tidal","face":"leviathan","boss":true},
   {"id":"hero_vault","hp":0.9,"fields":[],"level":10,"ch":6,"foe":"여섯 검의 왕","name":"왕의 검비","desc":"검은 사람이 떠나도 그 칸에 남는다. 검이 꽂힌 칸 곁에 증원을 모으지 말자.","deck":"vault","face":"gilgamesh","boss":true},
   {"id":"hero_sunrise","hp":0.88,"fields":[],"level":9,"ch":5,"foe":"불씨를 품은 기사","name":"세 번 뜨는 해","desc":"기사가 되살아날수록 빨라진다. 마지막 변신 직후에 쓸 공격 마법을 손에 남겨 두자.","deck":"sunrise","face":"phoenix","boss":true},
+  {"id":"hero_titan","hp":0.9,"fields":[],"level":10,"ch":7,"foe":"하늘을 떠받치던 왕","name":"거인의 발자국","desc":"바닥에 금이 간 칸은 다음 차례에 무너진다. 그 칸에서 벗어나거나, 땅의 약점인 독과 어둠으로 실드를 깨 거인왕을 멈춰 세우자.","deck":"titan","face":"atlas","boss":true},
   {"id":"hero_soliloquy","hp":1.01,"fields":[],"level":10,"ch":8,"foe":"결말을 지우는 극작가","name":"막이 내리기 전","desc":"방어막을 먼저 벗겨야 독백을 끊을 수 있다. 파우스트가 두 번 움직이기 전에 피해를 입혀라.","deck":"soliloquy","face":"faust"},
   {"id":"hero_redmoon","hp":0.8,"fields":[],"level":9,"ch":3,"foe":"붉은 달의 검사","name":"열두 시의 역린","desc":"화염이 세 번 쌓이면 추가 공격이 터진다. 코펠리아가 합주를 시작하기 전에 끊고 변신에 대비하자.","deck":"redmoon","face":"kael","boss":true},
 
@@ -6627,7 +6799,7 @@
     'p15 hero_tidal',
     'hero_lastbell hero_sunrise',
     'p17 hero_vault',
-    'clock1 clock2 clock4 clock5',
+    'clock1 clock2 clock4 hero_titan clock5',
     'clock8 hero_soliloquy clock10',
     's15 p1 p2 p3 p4 p5',
     'p6 p7 p8 p9 p10 p11 p12 p13 p14',
@@ -6796,6 +6968,8 @@
   /** 효과마다 바꿀 수 있는 값: [자리, 이름, 종류, 최소, 최대] */
   const FX_ARGS = {
     steal: [[2,'훔칠 수 있는 코인','cnt',0,20]],
+    hurl:[[1,'던져진 적 피해','pct',0,10],[2,'충돌한 적 피해','pct',0,10]],
+    quake:[[1,'준비 후 피해','pct',0,10]],
     royal:[[2,'검 한 자루당 피해','pct',0,5],[3,'상하좌우 피해','pct',0,3]],
     ricochet: [[2,'한 발당 피해','pct',0,3]],
     cashout: [[2,'기본 피해','pct',0,10], [3,'코인당 추가 피해','pct',0,1]],
@@ -7213,7 +7387,7 @@
     WEAK,
     unitWeakTo,elementOf,
     usesPip,
-    neighbors,
+    neighbors, occupant, cellsOf, widePlaces, QUAKES,
     isHidden,
     BASE_DECK,
     BASE_SPELLS,

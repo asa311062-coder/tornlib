@@ -439,7 +439,7 @@ console.log('OK Asura');
  }
  assert.deepEqual(chars,new Set(heroes.map(x=>x.id)));
  assert.deepEqual(spells,new Set(E.SPELLS.map(x=>x.id)));
- assert.equal(debuts.size,9);
+ assert.equal(debuts.size,10);
  console.log('OK',main.length,'main stages,',stages.length-main.length,'bonus battles,',debuts.size,'debut decks');
 }
 
