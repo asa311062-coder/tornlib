@@ -476,7 +476,7 @@ console.log('OK Asura');
  }
  assert.deepEqual(chars,new Set(heroes.map(x=>x.id)));
  assert.deepEqual(spells,new Set(E.SPELLS.map(x=>x.id)));
- assert.equal(debuts.size,15);
+ assert.equal(debuts.size,16);
  console.log('OK',main.length,'main stages,',stages.length-main.length,'bonus battles,',debuts.size,'debut decks');
 }
 
@@ -655,5 +655,36 @@ console.log('OK Asura');
   ev=use(s,at(s,0,4),'skill',{uid:fast.uid,uid2:ally.uid});
   assert(ev.find(x=>x.t==='warp').swap);
   assert(s.tl[ally.uid].av<s.tl[fast.uid].av,'느린 아군이 먼저 움직인다');
+
+  // 모차르트: 마디(내 편 차례가 끼지 않고 이어진 적들) · 번지는 절대음감 · 늦추기 · 마디만큼 세지는 궁극기
+  assert(!E.rareOk(['mozart','einstein',...commons.slice(0,4)])&&!E.canStart('mozart',[]));
+  const order=(s,list)=>list.forEach((u,i)=>{const id=typeof u==='string'?u:String(u.uid);s.tl[id].av=10+i*3;s.tl[id].seq=i;});
+  const score=()=>{s=start({1:'knight',4:'mozart'},{0:'warrior',1:'knight',2:'rogue',4:'mage'});const [w,k,r,g]=[0,1,2,4].map(n=>at(s,1,n));return {z:at(s,0,4),me:at(s,0,1),w,k,r,g};};
+  const bar=u=>E.barOf(s,0,u.uid).slice().sort((a,b)=>a-b);
+  let p=score();
+  order(s,[p.w,'A1',p.k,p.me,p.r,'A0',p.g]);s.tl[p.z.uid].av=60;s.current=null;
+  assert.deepEqual(bar(p.w),[p.w.uid,p.k.uid],'상대 작가의 차례는 마디를 끊지 않는다');
+  assert.deepEqual(bar(p.r),[p.r.uid],'우리 작가의 차례는 마디를 끊는다');
+  assert.deepEqual(bar(p.k),bar(p.w));
+
+  ev=use(s,p.z,'basic',{uid:p.w.uid});
+  assert.deepEqual(hits(ev).map(h=>[h.uid,!!h.pitch]),[[p.w.uid,false],[p.k.uid,true]]);
+
+  p=score();order(s,[p.w,p.me,p.k,p.r,'A0',p.g,'A1']);s.tl[p.z.uid].av=60;
+  ev=use(s,p.z,'skill',{uid:p.w.uid});
+  assert(s.tl[p.w.uid].av>s.tl[p.me.uid].av&&s.tl[p.w.uid].av<=s.tl[p.k.uid].av&&s.tl[p.w.uid].seq<s.tl[p.k.uid].seq,'다음 적 바로 앞');
+  assert.deepEqual(hits(ev).map(h=>h.uid),[p.w.uid,p.k.uid,p.r.uid],'늦춘 뒤의 마디로 번진다');
+
+  p=score();order(s,[p.w,p.me,p.k,'A0',p.r,'A1',p.g]);s.tl[p.z.uid].av=60;
+  const last=s.tl[p.g.uid].av;ev=use(s,p.z,'skill',{uid:p.g.uid});
+  assert(!ev.some(e=>e.t==='tlShift'&&e.uid===p.g.uid)&&last>0,'뒤에 적이 없으면 늦추지 않는다');
+
+  p=score();for(const u of [p.w,p.k,p.r,p.g]){u.hp=u.maxhp=900;u.def=0;u.toughMax=0;}
+  order(s,[p.w,p.k,p.r,p.me,p.g,'A0','A1']);s.tl[p.z.uid].av=60;
+  ev=use(s,p.z,'ult');
+  assert.deepEqual(ev.find(e=>e.t==='bars').foes.map(f=>f.n).sort(),[1,3,3,3]);
+  const first=u=>hits(ev).find(h=>h.uid===u.uid&&!h.extra),[,A,B]=E.CHAR.mozart.ult.fx[0].slice(1);
+  if(![p.w,p.g].some(u=>first(u).crit))assert(Math.abs(first(p.w).dmg/first(p.g).dmg-(A+2*B)/A)<.15);
+  assert.equal(new Set(hits(ev).map(h=>h.uid)).size,4);
   console.log('OK legends');
 }

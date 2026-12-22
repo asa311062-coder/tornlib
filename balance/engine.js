@@ -117,6 +117,7 @@
     ARM_SPD: 25, // 투신 수라의 팔: 1번째 공격력 · 2번째 흡혈 · 3번째 속도
     PETAL_ACT: 2, // 검성: 팀의 디버프로 한 행동에 얻는 꽃잎 상한
     FEAR_MAX: 3, // 무사시: 궁극기가 즉사로 바뀌는 두려움
+    PITCH_MUL: 0.5, // 모차르트 절대음감: 같은 마디의 다른 적에게 번지는 피해
     BOLT_MUL: 0.8,
     BOLT_STEP: 0.25, // 뇌신 번개 구슬: 피해 · 겹칠 때마다 더해지는 양
     VOLLEY_MUL: 1.0, // 광역 궁극기의 빈칸 몫 배율
@@ -542,6 +543,12 @@
     basic:{ name:'광전효과', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
     skill:{ name:'시공간 왜곡', tgt:'warp', fx:[['dmg','T',1.2],['warp']], text:'뒷줄 포함 적 1명에게 공격력 120% 피해 + 그 적의 차례가 내 아군 1명보다 빠르면 서로 맞바꿈' },
     ult:  { name:'E = mc²', tgt:'enemyAny', fx:[['emc2','T',0.35]], text:'고른 적의 질량(최대 체력) 35%만큼 적 모두에게 피해' } },
+  { id:'mozart', name:'신동 작곡가', rar:'legend', row:'back', reach:'ranged', cost:5, hp:30, atk:15, def:0.06, spd:112, trait:'pitch',
+    full:'볼프강 아마데우스 모차르트', years:'1756 – 1791',
+    traitName:'절대음감', traitText:'적 1명을 공격하면 같은 마디의 다른 적에게도 공격력 50% 피해',
+    basic:{ name:'작은 별 변주곡', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
+    skill:{ name:'터키 행진곡', tgt:'enemyAny', fx:[['linger','T'],['dmg','T',1.2]], text:'뒷줄 포함 적 1명의 차례를 다음 적 바로 앞까지 늦추고 공격력 120% 피해' },
+    ult:  { name:'밤의 여왕', tgt:'none', req:'enemyAny', fx:[['aria','enemies',0.8,0.25]], text:'적 모두에게 공격력 80% 피해 · 같은 마디의 다른 적 1명마다 25% 더' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -597,7 +604,7 @@
   heimdall:['light',60], lumi:['ice',30], orthros:['fire',45], morgana:['dark',45],
   engineer:['thunder',30], conductor:['wind',45], cutpurse:['dark',30], turret:['thunder',35],
   skeleton:['dark',20], hunter:['ice',30], igniter:['fire',30], alice:['rock',45], pawn:['rock',15], whiteknight:['rock',30],
-  musashi:['dark',60], einstein:['light',45],
+  musashi:['dark',60], einstein:['light',45], mozart:['fire',45],
 };
   CHARS.forEach(c => {
     const e = CHAR_EL[c.id];
@@ -620,7 +627,7 @@
   priest:.15, bard:.15, chrono:.15, alchemist:.15, scribe:.15, strategist:.15, marshal:.15, astrologer:.15,
   druid:.10, puppeteer:.10, necromancer:.10, gambler:.10,
   heimdall:.08,lumi:.08,orthros:.08,morgana:.1,engineer:.05, conductor:.15, cutpurse:.10,
-  igniter:.10, alice:.15, musashi:.10, einstein:.15,
+  igniter:.10, alice:.15, musashi:.10, einstein:.15, mozart:.10,
   dragoon:0.17, bladesaint:.15, spellblade:.15, prophet:.15, asura:.15, mimic:.15, stormgod:.15,
 };
   /** 2026-12 격파 전문: 모든 공격의 속성 약점 격파 +N (실드를 더 깎음) */
@@ -631,7 +638,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { musashi:'무사시', einstein:'아인슈타인', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -729,7 +736,7 @@
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
   const FLOWER_DEBUFF = { fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { musashi:1, einstein:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { musashi:1, einstein:1, mozart:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -944,6 +951,7 @@
   '두려움':'3까지 쌓인다. 가득 찬 적은 무사시의 만리일공에 즉사한다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
   '즉사':'남은 체력·방어막과 상관없이 쓰러진다. 방패 들기가 대신 맞으면 대신 맞은 인물로 따지고, 반사의 거울과 비눗방울에는 막힌다.',
   '질량':'그 인물의 최대 체력. 체력이 깎여 있어도 줄지 않는다.',
+  '마디':'행동 순서에서 사이에 우리 편 차례가 끼지 않고 이어진 적들.',
   '반사':'다음에 받는 공격 1번을 공격한 적에게 그대로 되돌리고, 자신은 피해를 받지 않는다.',
   '정조준':'다음 공격 행동의 모든 타격이 치명타가 된다.',
   '도발':'다음 차례까지 적 인물은 이 인물만 골라 공격할 수 있다.',
@@ -1698,6 +1706,18 @@
       }
     }
     return out;
+  }
+
+  /** 마디(모차르트): 행동 순서 줄에서 사이에 side 편 차례가 끼지 않고 이어진 적들. 순서가 없는 적은 혼자다 */
+  function barOf(s, side, uid) {
+    const foe = id => (isAuthor(id) ? authorSide(id) : s.units[id].side) !== side,
+      L = predictTimeline(s, 16).map(e => e.id);
+    let a = L.indexOf(String(uid)),
+      b = a;
+    if (a < 0) return [uid];
+    while (a > 0 && foe(L[a - 1])) a--;
+    while (b < L.length - 1 && foe(L[b + 1])) b++;
+    return [...new Set(L.slice(a, b + 1))].filter(id => !isAuthor(id)).map(id => s.units[id].uid);
   }
 
   /** 다음 액터에게 차례를 넘긴다. 시작 처리(작가: 뽑기·잉크, 인물: 방어막 해제)까지 한다. */
@@ -3962,6 +3982,7 @@
             ctx.targetSlot = s.units[tg[0]].slot;
             ctx.targetWide = isWide(s.units[tg[0]]);
           }
+          const bar = CHAR[src.cid].trait === 'pitch' && fx[1] === 'T' && tg.length ? barOf(s, src.side, tg[0]) : [];
           for (const t of tg) {
             if (s.phase === 'over') return;
             const raw = effAtk(src) * mult * (ctx.mul || 1) + ctx.bonus + (src.cid==='elise' && ctx.kind==='ult' ? (src.maxhp-src.hp)*CHAR.elise.ult.lostPower : 0);
@@ -4000,6 +4021,16 @@
               if (h2) ctx.dealt = (ctx.dealt || 0) + h2.dmg;
             }
           }
+          // 절대음감(모차르트): 치기 전의 순서로 같은 마디였던 다른 적에게 번진다
+          for (const t of bar) {
+            if (s.phase === 'over' || !s.units[src.uid]) return;
+            if (t === tg[0] || !s.units[t]) continue;
+            const he = dealHit(s, src.uid, t, effAtk(src) * RULES.PITCH_MUL * (ctx.mul || 1), ev, { attack: true, kind: ctx.kind, hitIndex: h, sel: 'bar', aoe: true, critBonus: ctx.critBonus });
+            if (he) {
+              he.pitch = true;
+              ctx.dealt = (ctx.dealt || 0) + he.dmg;
+            }
+          }
           if (s.phase === 'over' || !s.units[src.uid]) return;
           if (ctx.volley && fx[1] === 'enemies' && hits === 1)
             volleyExtra(s, src, tg.length, raw0 => effAtk(src) * mult * RULES.VOLLEY_MUL * (ctx.mul || 1) + ctx.bonus, ev, ctx);
@@ -4035,6 +4066,42 @@
           ev.push({ t: 'tlShift', uid: ctx.target.uid, kind: 'push', before: t0, after: t.av });
           ev.push({ t: 'tlShift', uid: ctx.target.uid2, kind: 'pull', before: a0, after: a.av });
         }
+        return;
+      }
+      case 'linger': {
+        // 모차르트: 고른 적의 차례를 그다음에 움직일 적 바로 앞까지 늦춘다. 뒤에 적이 없으면 그대로
+        const uid = ctx.target.uid,
+          e = s.tl[uid];
+        if (!e) return;
+        const next = s.board[1 - side]
+          .filter(x => x != null && x !== uid && s.tl[x])
+          .map(x => s.tl[x])
+          .filter(n => n.av > e.av || (n.av === e.av && n.seq > e.seq))
+          .sort((a, b) => a.av - b.av || a.seq - b.seq)[0];
+        if (!next) return;
+        const before = e.av;
+        e.av = next.av;
+        e.seq = next.seq - 0.25;
+        ev.push({ t: 'tlShift', uid, kind: 'push', before, after: e.av });
+        return;
+      }
+      case 'aria': {
+        // 모차르트: 적 모두를 치되, 같은 마디로 묶인 다른 적이 많을수록 세진다 (마디는 첫 음이 울리기 전에 정해진다)
+        const src = s.units[ctx.self];
+        if (!src) return;
+        const raw = m => effAtk(src) * (m + (ctx.addMul || 0)) * (ctx.mul || 1) + ctx.bonus,
+          foes = select(s, side, 'enemies', ctx).map(uid => {
+            const bar = barOf(s, side, uid);
+            return { uid, n: bar.length, bar };
+          });
+        ev.push({ t: 'bars', uid: src.uid, foes });
+        for (const { uid, n } of foes) {
+          if (s.phase === 'over' || !s.units[src.uid]) return;
+          if (!s.units[uid]) continue;
+          const he = dealHit(s, src.uid, uid, raw(fx[2] + fx[3] * (n - 1)), ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+        }
+        if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => raw(fx[2]) * RULES.VOLLEY_MUL, ev, ctx);
         return;
       }
       case 'emc2': {
@@ -5266,7 +5333,7 @@
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
+        f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
         f[0] === 'ricochet' || f[0] === 'cashout' ||
@@ -6723,6 +6790,10 @@
     chars:['bannerman','catapult','strategist','musashi','acrobat','puppeteer'],
     spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','taunt','execute','warcry','bomb'],
     plan:{core:['musashi'],setup:['manuscript','invite'],hold:['inspire','execute']} },
+  { id:'prodigy', name:'극장의 신동', edition:'신규', desc:'적의 차례를 늦춰 한 마디로 모으는 덱. 시간 정지로 적을 모두 맨 뒤에 이어 붙였다면 밤의 여왕을 부를 때다. 흩어져 있을 때는 터키 행진곡으로 두 명씩 잇자.',
+    chars:['warrior','storm','scribe','mozart','strategist','marshal'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','delay','delay','timestop','inspire','bomb','cinders'],
+    plan:{core:['mozart'],setup:['manuscript','invite'],hold:['inspire','timestop']} },
   { id:'relativity', name:'질량과 빛', edition:'신규', desc:'가웨인과 해임달이 버티는 동안 게이지를 모은다. E = mc²는 고른 적의 최대 체력만큼 세지니, 체력이 가장 큰 적을 고르고 헤르메스로 받는 피해를 늘려 두자.',
     chars:['knight','priest','bannerman','einstein','alchemist','heimdall'],
     spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','chain','bomb','execute','royalty'],
@@ -6734,7 +6805,7 @@
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr']],
-  ['주력 딜러덱', ['oneblade', 'relativity', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['주력 딜러덱', ['oneblade', 'relativity', 'prodigy', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw']],
 ];
@@ -7129,6 +7200,7 @@
   {"id":"hero_wildfire","hp":0.88,"fields":[],"level":9,"ch":5,"foe":"불씨를 세는 거인","name":"재가 될 때까지","desc":"쌓인 화상과 독과 장송은 수르트가 한꺼번에 터뜨린다. 많이 쌓인 아군부터 정화하자.","deck":"wildfire","face":"igniter"},
   {"id":"hero_chessboard","hp":1.15,"fields":[],"level":10,"ch":8,"foe":"거울 너머의 소녀","name":"거울 나라의 체스판","desc":"카드 병정은 세 번 움직이면 하얀 기사가 된다. 병정을 먼저 치울지, 앨리스를 쓰러뜨려 한꺼번에 없앨지 고르자.","deck":"chessboard","face":"alice","boss":true},
   {"id":"hero_oneblade","hp":1,"fields":[],"level":10,"ch":7,"foe":"예순 번을 이긴 검호","name":"일필휘지","desc":"무사시의 발도술은 체력이 25% 이하인 아군을 한칼에 쓰러뜨린다. 다친 아군부터 회복하고, 두려움이 셋 쌓이기 전에 정화하자.","deck":"oneblade","face":"musashi","boss":true},
+  {"id":"hero_prodigy","hp":1,"fields":[],"level":10,"ch":6,"foe":"붉은 막 뒤의 신동","name":"극장의 신동","desc":"아군의 차례가 줄줄이 이어질수록 모차르트의 음악이 멀리 번진다. 가속과 당기기로 상대 차례 사이에 끼어들어 마디를 끊자.","deck":"prodigy","face":"mozart","boss":true},
   {"id":"hero_relativity","hp":1,"fields":[],"level":10,"ch":8,"foe":"시계를 늦추는 물리학자","name":"질량과 빛","desc":"체력이 큰 아군일수록 E = mc²가 세진다. 궁극기 게이지가 차기 전에 뒷줄의 아인슈타인을 노리자.","deck":"relativity","face":"einstein","boss":true},
   {"id":"hero_redmoon","hp":0.8,"fields":[],"level":9,"ch":3,"foe":"붉은 달의 검사","name":"열두 시의 역린","desc":"화염이 세 번 쌓이면 추가 공격이 터진다. 코펠리아가 합주를 시작하기 전에 끊고 변신에 대비하자.","deck":"redmoon","face":"kael","boss":true},
 
@@ -7155,7 +7227,7 @@
     's13 hero_lonehunt s14 s24 s21 hero_redmoon',
     'p15 hero_tidal',
     'hero_lastbell hero_wildfire hero_sunrise',
-    'p17 hero_vault',
+    'p17 hero_prodigy hero_vault',
     'clock1 clock2 clock4 hero_titan hero_oneblade clock5',
     'clock8 hero_soliloquy hero_chessboard hero_relativity clock10',
     's15 p1 p2 p3 p4 p5',
@@ -7332,6 +7404,7 @@
     ignite: [[2,'터지는 피해','pct',0,10]],
     sever: [[2,'피해','pct',0,10]],
     emc2: [[2,'질량이 바뀌는 비율','pct',0,3]],
+    aria: [[2,'피해','pct',0,10],[3,'같은 마디의 다른 적 하나당 피해','pct',0,5]],
     checkmate: [[1,'앨리스의 피해','pct',0,10],[2,'병정·기사 하나당 피해','pct',0,10]],
     hurl:[[1,'던져진 적 피해','pct',0,10],[2,'충돌한 적 피해','pct',0,10]],
     quake:[[1,'준비 후 피해','pct',0,10]],
@@ -7519,6 +7592,7 @@
     ['인물 특성', 'ARM_SPD', '투신 3번째 팔: 속도', 'num', 0, 150, ['asura.trait']],
     ['인물 특성', 'PETAL_ACT', '검성: 한 행동에 얻는 꽃잎 최대', 'cnt', 0, 6, ['bladesaint.trait', 'kw.꽃잎']],
     ['인물 특성', 'FEAR_MAX', '무사시 즉사까지 두려움', 'num', 1, 9, ['musashi.ult', 'kw.두려움']],
+    ['인물 특성', 'PITCH_MUL', '모차르트 절대음감 피해', 'pct', 0, 5, ['mozart.trait']],
     ['인물 특성', 'BOLT_MUL', '뇌신 번개 구슬 피해', 'pct', 0, 5, ['stormgod.trait']],
     ['인물 특성', 'BOLT_STEP', '뇌신 구슬이 겹칠 때마다', 'pct', 0, 3, ['stormgod.trait']],
     ['필드·폭탄', 'FIELD.STORM_P', '낙뢰 확률', 'pct', 0, 1, ['field.storm', 'kw.낙뢰', 'sp.fieldStorm']],
@@ -7796,6 +7870,7 @@
     cardTargets,
     cardInfo,
     predictTimeline,
+    barOf,
     clone,
     peek,
     isAlone,

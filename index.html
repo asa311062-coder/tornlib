@@ -454,6 +454,29 @@ kbd {
   text-shadow: 0 0 3px #9d5700, 0 0 6px #ffbe32;
   pointer-events: none;
 }
+/* 절대음감(모차르트): 한 마디로 이어진 적들. 다섯 줄과 음표, 양 끝은 마디줄 */
+.tl-item.bar::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -16px;
+  width: 70px;
+  height: 13px;
+  background:
+    radial-gradient(ellipse 5.4px 3.9px at 50% var(--note), #fff9e6 92%, transparent) no-repeat,
+    repeating-linear-gradient(180deg, rgba(245, 200, 104, 0.92) 0 1px, transparent 1px 3px);
+  filter: drop-shadow(0 0 1px rgba(255, 170, 60, 0.5));
+  pointer-events: none;
+}
+.tl-item.bar-a::before {
+  left: 0;
+  width: 66px;
+  border-left: 2px solid #ffe2a0;
+}
+.tl-item.bar-z::before {
+  width: 66px;
+  border-right: 2px solid #ffe2a0;
+}
 @media (prefers-reduced-motion: no-preference) {
   .tl-item.tracked::after {
     animation: timelineSpark 1.1s ease-in-out infinite;
@@ -5819,6 +5842,9 @@ body.phone .tl-item img {
 body.phone .tl-item .tl-arrow {
   font-size: 22px;
 }
+body.phone .tl-item.bar::before {
+  top: 64px;
+}
 body.phone #round {
   display: flex;
   flex-direction: row;
@@ -7965,6 +7991,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ARM_SPD: 25, // 투신 수라의 팔: 1번째 공격력 · 2번째 흡혈 · 3번째 속도
     PETAL_ACT: 2, // 검성: 팀의 디버프로 한 행동에 얻는 꽃잎 상한
     FEAR_MAX: 3, // 무사시: 궁극기가 즉사로 바뀌는 두려움
+    PITCH_MUL: 0.5, // 모차르트 절대음감: 같은 마디의 다른 적에게 번지는 피해
     BOLT_MUL: 0.8,
     BOLT_STEP: 0.25, // 뇌신 번개 구슬: 피해 · 겹칠 때마다 더해지는 양
     VOLLEY_MUL: 1.0, // 광역 궁극기의 빈칸 몫 배율
@@ -8390,6 +8417,12 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     basic:{ name:'광전효과', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
     skill:{ name:'시공간 왜곡', tgt:'warp', fx:[['dmg','T',1.2],['warp']], text:'뒷줄 포함 적 1명에게 공격력 120% 피해 + 그 적의 차례가 내 아군 1명보다 빠르면 서로 맞바꿈' },
     ult:  { name:'E = mc²', tgt:'enemyAny', fx:[['emc2','T',0.35]], text:'고른 적의 질량(최대 체력) 35%만큼 적 모두에게 피해' } },
+  { id:'mozart', name:'신동 작곡가', rar:'legend', row:'back', reach:'ranged', cost:5, hp:30, atk:15, def:0.06, spd:112, trait:'pitch',
+    full:'볼프강 아마데우스 모차르트', years:'1756 – 1791',
+    traitName:'절대음감', traitText:'적 1명을 공격하면 같은 마디의 다른 적에게도 공격력 50% 피해',
+    basic:{ name:'작은 별 변주곡', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
+    skill:{ name:'터키 행진곡', tgt:'enemyAny', fx:[['linger','T'],['dmg','T',1.2]], text:'뒷줄 포함 적 1명의 차례를 다음 적 바로 앞까지 늦추고 공격력 120% 피해' },
+    ult:  { name:'밤의 여왕', tgt:'none', req:'enemyAny', fx:[['aria','enemies',0.8,0.25]], text:'적 모두에게 공격력 80% 피해 · 같은 마디의 다른 적 1명마다 25% 더' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -8445,7 +8478,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   heimdall:['light',60], lumi:['ice',30], orthros:['fire',45], morgana:['dark',45],
   engineer:['thunder',30], conductor:['wind',45], cutpurse:['dark',30], turret:['thunder',35],
   skeleton:['dark',20], hunter:['ice',30], igniter:['fire',30], alice:['rock',45], pawn:['rock',15], whiteknight:['rock',30],
-  musashi:['dark',60], einstein:['light',45],
+  musashi:['dark',60], einstein:['light',45], mozart:['fire',45],
 };
   CHARS.forEach(c => {
     const e = CHAR_EL[c.id];
@@ -8468,7 +8501,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   priest:.15, bard:.15, chrono:.15, alchemist:.15, scribe:.15, strategist:.15, marshal:.15, astrologer:.15,
   druid:.10, puppeteer:.10, necromancer:.10, gambler:.10,
   heimdall:.08,lumi:.08,orthros:.08,morgana:.1,engineer:.05, conductor:.15, cutpurse:.10,
-  igniter:.10, alice:.15, musashi:.10, einstein:.15,
+  igniter:.10, alice:.15, musashi:.10, einstein:.15, mozart:.10,
   dragoon:0.17, bladesaint:.15, spellblade:.15, prophet:.15, asura:.15, mimic:.15, stormgod:.15,
 };
   /** 2026-12 격파 전문: 모든 공격의 속성 약점 격파 +N (실드를 더 깎음) */
@@ -8479,7 +8512,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { musashi:'무사시', einstein:'아인슈타인', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -8577,7 +8610,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
   const FLOWER_DEBUFF = { fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { musashi:1, einstein:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { musashi:1, einstein:1, mozart:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -8792,6 +8825,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   '두려움':'3까지 쌓인다. 가득 찬 적은 무사시의 만리일공에 즉사한다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
   '즉사':'남은 체력·방어막과 상관없이 쓰러진다. 방패 들기가 대신 맞으면 대신 맞은 인물로 따지고, 반사의 거울과 비눗방울에는 막힌다.',
   '질량':'그 인물의 최대 체력. 체력이 깎여 있어도 줄지 않는다.',
+  '마디':'행동 순서에서 사이에 우리 편 차례가 끼지 않고 이어진 적들.',
   '반사':'다음에 받는 공격 1번을 공격한 적에게 그대로 되돌리고, 자신은 피해를 받지 않는다.',
   '정조준':'다음 공격 행동의 모든 타격이 치명타가 된다.',
   '도발':'다음 차례까지 적 인물은 이 인물만 골라 공격할 수 있다.',
@@ -9546,6 +9580,18 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       }
     }
     return out;
+  }
+
+  /** 마디(모차르트): 행동 순서 줄에서 사이에 side 편 차례가 끼지 않고 이어진 적들. 순서가 없는 적은 혼자다 */
+  function barOf(s, side, uid) {
+    const foe = id => (isAuthor(id) ? authorSide(id) : s.units[id].side) !== side,
+      L = predictTimeline(s, 16).map(e => e.id);
+    let a = L.indexOf(String(uid)),
+      b = a;
+    if (a < 0) return [uid];
+    while (a > 0 && foe(L[a - 1])) a--;
+    while (b < L.length - 1 && foe(L[b + 1])) b++;
+    return [...new Set(L.slice(a, b + 1))].filter(id => !isAuthor(id)).map(id => s.units[id].uid);
   }
 
   /** 다음 액터에게 차례를 넘긴다. 시작 처리(작가: 뽑기·잉크, 인물: 방어막 해제)까지 한다. */
@@ -11810,6 +11856,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
             ctx.targetSlot = s.units[tg[0]].slot;
             ctx.targetWide = isWide(s.units[tg[0]]);
           }
+          const bar = CHAR[src.cid].trait === 'pitch' && fx[1] === 'T' && tg.length ? barOf(s, src.side, tg[0]) : [];
           for (const t of tg) {
             if (s.phase === 'over') return;
             const raw = effAtk(src) * mult * (ctx.mul || 1) + ctx.bonus + (src.cid==='elise' && ctx.kind==='ult' ? (src.maxhp-src.hp)*CHAR.elise.ult.lostPower : 0);
@@ -11848,6 +11895,16 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
               if (h2) ctx.dealt = (ctx.dealt || 0) + h2.dmg;
             }
           }
+          // 절대음감(모차르트): 치기 전의 순서로 같은 마디였던 다른 적에게 번진다
+          for (const t of bar) {
+            if (s.phase === 'over' || !s.units[src.uid]) return;
+            if (t === tg[0] || !s.units[t]) continue;
+            const he = dealHit(s, src.uid, t, effAtk(src) * RULES.PITCH_MUL * (ctx.mul || 1), ev, { attack: true, kind: ctx.kind, hitIndex: h, sel: 'bar', aoe: true, critBonus: ctx.critBonus });
+            if (he) {
+              he.pitch = true;
+              ctx.dealt = (ctx.dealt || 0) + he.dmg;
+            }
+          }
           if (s.phase === 'over' || !s.units[src.uid]) return;
           if (ctx.volley && fx[1] === 'enemies' && hits === 1)
             volleyExtra(s, src, tg.length, raw0 => effAtk(src) * mult * RULES.VOLLEY_MUL * (ctx.mul || 1) + ctx.bonus, ev, ctx);
@@ -11883,6 +11940,42 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           ev.push({ t: 'tlShift', uid: ctx.target.uid, kind: 'push', before: t0, after: t.av });
           ev.push({ t: 'tlShift', uid: ctx.target.uid2, kind: 'pull', before: a0, after: a.av });
         }
+        return;
+      }
+      case 'linger': {
+        // 모차르트: 고른 적의 차례를 그다음에 움직일 적 바로 앞까지 늦춘다. 뒤에 적이 없으면 그대로
+        const uid = ctx.target.uid,
+          e = s.tl[uid];
+        if (!e) return;
+        const next = s.board[1 - side]
+          .filter(x => x != null && x !== uid && s.tl[x])
+          .map(x => s.tl[x])
+          .filter(n => n.av > e.av || (n.av === e.av && n.seq > e.seq))
+          .sort((a, b) => a.av - b.av || a.seq - b.seq)[0];
+        if (!next) return;
+        const before = e.av;
+        e.av = next.av;
+        e.seq = next.seq - 0.25;
+        ev.push({ t: 'tlShift', uid, kind: 'push', before, after: e.av });
+        return;
+      }
+      case 'aria': {
+        // 모차르트: 적 모두를 치되, 같은 마디로 묶인 다른 적이 많을수록 세진다 (마디는 첫 음이 울리기 전에 정해진다)
+        const src = s.units[ctx.self];
+        if (!src) return;
+        const raw = m => effAtk(src) * (m + (ctx.addMul || 0)) * (ctx.mul || 1) + ctx.bonus,
+          foes = select(s, side, 'enemies', ctx).map(uid => {
+            const bar = barOf(s, side, uid);
+            return { uid, n: bar.length, bar };
+          });
+        ev.push({ t: 'bars', uid: src.uid, foes });
+        for (const { uid, n } of foes) {
+          if (s.phase === 'over' || !s.units[src.uid]) return;
+          if (!s.units[uid]) continue;
+          const he = dealHit(s, src.uid, uid, raw(fx[2] + fx[3] * (n - 1)), ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+        }
+        if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => raw(fx[2]) * RULES.VOLLEY_MUL, ev, ctx);
         return;
       }
       case 'emc2': {
@@ -13114,7 +13207,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
+        f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
         f[0] === 'ricochet' || f[0] === 'cashout' ||
@@ -14571,6 +14664,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     chars:['bannerman','catapult','strategist','musashi','acrobat','puppeteer'],
     spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','taunt','execute','warcry','bomb'],
     plan:{core:['musashi'],setup:['manuscript','invite'],hold:['inspire','execute']} },
+  { id:'prodigy', name:'극장의 신동', edition:'신규', desc:'적의 차례를 늦춰 한 마디로 모으는 덱. 시간 정지로 적을 모두 맨 뒤에 이어 붙였다면 밤의 여왕을 부를 때다. 흩어져 있을 때는 터키 행진곡으로 두 명씩 잇자.',
+    chars:['warrior','storm','scribe','mozart','strategist','marshal'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','delay','delay','timestop','inspire','bomb','cinders'],
+    plan:{core:['mozart'],setup:['manuscript','invite'],hold:['inspire','timestop']} },
   { id:'relativity', name:'질량과 빛', edition:'신규', desc:'가웨인과 해임달이 버티는 동안 게이지를 모은다. E = mc²는 고른 적의 최대 체력만큼 세지니, 체력이 가장 큰 적을 고르고 헤르메스로 받는 피해를 늘려 두자.',
     chars:['knight','priest','bannerman','einstein','alchemist','heimdall'],
     spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','chain','bomb','execute','royalty'],
@@ -14582,7 +14679,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr']],
-  ['주력 딜러덱', ['oneblade', 'relativity', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['주력 딜러덱', ['oneblade', 'relativity', 'prodigy', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw']],
 ];
@@ -14977,6 +15074,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   {"id":"hero_wildfire","hp":0.88,"fields":[],"level":9,"ch":5,"foe":"불씨를 세는 거인","name":"재가 될 때까지","desc":"쌓인 화상과 독과 장송은 수르트가 한꺼번에 터뜨린다. 많이 쌓인 아군부터 정화하자.","deck":"wildfire","face":"igniter"},
   {"id":"hero_chessboard","hp":1.15,"fields":[],"level":10,"ch":8,"foe":"거울 너머의 소녀","name":"거울 나라의 체스판","desc":"카드 병정은 세 번 움직이면 하얀 기사가 된다. 병정을 먼저 치울지, 앨리스를 쓰러뜨려 한꺼번에 없앨지 고르자.","deck":"chessboard","face":"alice","boss":true},
   {"id":"hero_oneblade","hp":1,"fields":[],"level":10,"ch":7,"foe":"예순 번을 이긴 검호","name":"일필휘지","desc":"무사시의 발도술은 체력이 25% 이하인 아군을 한칼에 쓰러뜨린다. 다친 아군부터 회복하고, 두려움이 셋 쌓이기 전에 정화하자.","deck":"oneblade","face":"musashi","boss":true},
+  {"id":"hero_prodigy","hp":1,"fields":[],"level":10,"ch":6,"foe":"붉은 막 뒤의 신동","name":"극장의 신동","desc":"아군의 차례가 줄줄이 이어질수록 모차르트의 음악이 멀리 번진다. 가속과 당기기로 상대 차례 사이에 끼어들어 마디를 끊자.","deck":"prodigy","face":"mozart","boss":true},
   {"id":"hero_relativity","hp":1,"fields":[],"level":10,"ch":8,"foe":"시계를 늦추는 물리학자","name":"질량과 빛","desc":"체력이 큰 아군일수록 E = mc²가 세진다. 궁극기 게이지가 차기 전에 뒷줄의 아인슈타인을 노리자.","deck":"relativity","face":"einstein","boss":true},
   {"id":"hero_redmoon","hp":0.8,"fields":[],"level":9,"ch":3,"foe":"붉은 달의 검사","name":"열두 시의 역린","desc":"화염이 세 번 쌓이면 추가 공격이 터진다. 코펠리아가 합주를 시작하기 전에 끊고 변신에 대비하자.","deck":"redmoon","face":"kael","boss":true},
 
@@ -15003,7 +15101,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     's13 hero_lonehunt s14 s24 s21 hero_redmoon',
     'p15 hero_tidal',
     'hero_lastbell hero_wildfire hero_sunrise',
-    'p17 hero_vault',
+    'p17 hero_prodigy hero_vault',
     'clock1 clock2 clock4 hero_titan hero_oneblade clock5',
     'clock8 hero_soliloquy hero_chessboard hero_relativity clock10',
     's15 p1 p2 p3 p4 p5',
@@ -15180,6 +15278,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ignite: [[2,'터지는 피해','pct',0,10]],
     sever: [[2,'피해','pct',0,10]],
     emc2: [[2,'질량이 바뀌는 비율','pct',0,3]],
+    aria: [[2,'피해','pct',0,10],[3,'같은 마디의 다른 적 하나당 피해','pct',0,5]],
     checkmate: [[1,'앨리스의 피해','pct',0,10],[2,'병정·기사 하나당 피해','pct',0,10]],
     hurl:[[1,'던져진 적 피해','pct',0,10],[2,'충돌한 적 피해','pct',0,10]],
     quake:[[1,'준비 후 피해','pct',0,10]],
@@ -15367,6 +15466,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ['인물 특성', 'ARM_SPD', '투신 3번째 팔: 속도', 'num', 0, 150, ['asura.trait']],
     ['인물 특성', 'PETAL_ACT', '검성: 한 행동에 얻는 꽃잎 최대', 'cnt', 0, 6, ['bladesaint.trait', 'kw.꽃잎']],
     ['인물 특성', 'FEAR_MAX', '무사시 즉사까지 두려움', 'num', 1, 9, ['musashi.ult', 'kw.두려움']],
+    ['인물 특성', 'PITCH_MUL', '모차르트 절대음감 피해', 'pct', 0, 5, ['mozart.trait']],
     ['인물 특성', 'BOLT_MUL', '뇌신 번개 구슬 피해', 'pct', 0, 5, ['stormgod.trait']],
     ['인물 특성', 'BOLT_STEP', '뇌신 구슬이 겹칠 때마다', 'pct', 0, 3, ['stormgod.trait']],
     ['필드·폭탄', 'FIELD.STORM_P', '낙뢰 확률', 'pct', 0, 1, ['field.storm', 'kw.낙뢰', 'sp.fieldStorm']],
@@ -15644,6 +15744,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     cardTargets,
     cardInfo,
     predictTimeline,
+    barOf,
     clone,
     peek,
     isAlone,
@@ -15837,6 +15938,7 @@ const SHORT_DESC = {
   'igniter.basic':'70% 피해 · 화상 2','igniter.skill':'적 1명의 화상·독·장송을 터뜨리고 지움 · 200%','igniter.ult':'적 모두 화상 1 + 지우지 않고 터뜨림 · 100%',
   'musashi.trait':'적을 쓰러뜨릴 때마다 남은 적 모두 두려움 +1','musashi.basic':'적 1명 100% · 두려움 1','musashi.skill':'적 1명 130% · 남은 체력 25% 이하면 즉사, 아니면 두려움 +1','musashi.ult':'적 1명 300% (뒷줄 가능) · 두려움이 3이면 즉사',
   'einstein.trait':'적의 공격은 치명타가 되지 않음','einstein.basic':'적 1명 100% (뒷줄 가능)','einstein.skill':'적 1명 120% (뒷줄 가능) · 그 적과 내 아군의 차례를 맞바꿈','einstein.ult':'고른 적 최대 체력의 35%만큼 적 모두에게 피해',
+  'mozart.trait':'같은 마디의 다른 적에게도 50%','mozart.basic':'적 1명 100% (뒷줄 가능)','mozart.skill':'적 1명의 차례를 다음 적 앞까지 늦추고 120% (뒷줄 가능)','mozart.ult':'적 모두 80% · 같은 마디의 다른 적마다 +25%',
   'alice.basic':'적 1명 100%','alice.skill':'카드 병정 소환 · 3번 행동하면 하얀 기사','alice.ult':'적 1명 180% + 병정·기사마다 70%',
   'sp.trap':'상대 칸에 덫 · 새로 들어온 적은 다음 차례 쉼','sp.baton':'내 인물 1명과 손의 인물 1명을 교대',
   'sp.bubble':'아군 1명 · 모든 피해 1회 차단', 'sp.iceTag':'적 1명 빙결 · 다음 차례 쉼',
@@ -16272,6 +16374,94 @@ const Sfx = (() => { const kaelSounds={};
     o.start(t);
     o.stop(t + dur + 0.1);
   }
+  /* ---------- 극장의 악기: 포르테피아노 · 현악 · 콜로라투라 · 터키 군악대. 모두 극장의 울림(hall)을 거친다 ----------
+     late: 몇 초 뒤에 낼지. 악보대로 연주하는 쪽(Legend)이 화면의 타격과 정확히 맞추려고 쓴다 */
+  let hallIn = null;
+  const waves = {};
+  function hall() {
+    if (hallIn) return hallIn;
+    const n = Math.floor(ctx.sampleRate * 1.8),
+      ir = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      let low = 0;
+      for (let i = 0; i < n; i++) {
+        const k = i / n;
+        low += (Math.random() * 2 - 1 - low) * (0.62 - 0.5 * k); // 뒤로 갈수록 어두워지는 잔향
+        d[i] = i < 420 ? 0 : low * Math.exp(-k * 6);
+      }
+    }
+    const conv = ctx.createConvolver(),
+      wet = ctx.createGain();
+    hallIn = ctx.createGain();
+    conv.buffer = ir;
+    wet.gain.value = 0.42;
+    hallIn.connect(master);
+    hallIn.connect(conv);
+    conv.connect(wet);
+    wet.connect(master);
+    return hallIn;
+  }
+  const timbre = (key, amps) => waves[key] || (waves[key] = ctx.createPeriodicWave(new Float32Array(amps.length + 1), Float32Array.from([0, ...amps])));
+  /** 한 음. w 배음 · peak 세기 · a 여는 시간 · dur 누르고 있는 시간 · fall 줄어드는 빠르기(초) · rel 놓은 뒤 · lp [여는 밝기, 닫힌 밝기] · det 겹치는 소리들의 어긋남(센트) · vib 떨림(센트) */
+  function voice(hz, o) {
+    if (!ctx || SETTINGS.mute) return;
+    const t = ctx.currentTime + 0.003 + (o.late || 0),
+      end = t + o.dur,
+      rel = o.rel || 0.08,
+      g = ctx.createGain(),
+      f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = 0.4;
+    f.frequency.setValueAtTime(o.lp[0], t);
+    f.frequency.setTargetAtTime(o.lp[1], t, o.fall || 0.3);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(o.peak, t + o.a);
+    g.gain.setTargetAtTime(o.peak * (o.hold || 0), t + o.a, o.fall || 0.3);
+    g.gain.setTargetAtTime(0, Math.max(end, t + o.a + 0.01), rel / 3);
+    f.connect(g);
+    g.connect(hall());
+    for (const c of o.det || [0]) {
+      const s = ctx.createOscillator();
+      s.setPeriodicWave(o.w);
+      s.frequency.setValueAtTime(hz * (o.scoop || 1), t);
+      if (o.scoop) s.frequency.exponentialRampToValueAtTime(hz, t + 0.03);
+      s.detune.value = c;
+      if (o.vib) {
+        const l = ctx.createOscillator(),
+          d = ctx.createGain();
+        l.frequency.value = 6.1;
+        d.gain.setValueAtTime(0, t);
+        d.gain.linearRampToValueAtTime(o.vib, t + 0.22);
+        l.connect(d);
+        d.connect(s.detune);
+        l.start(t);
+        l.stop(end + rel + 0.1);
+      }
+      s.connect(f);
+      s.start(t);
+      s.stop(end + rel * 2 + 0.1);
+    }
+  }
+  /** 짧은 잡음 한 번 (해머 · 심벌즈 · 숨소리) */
+  function puff(type, f0, q, peak, dur, late, a) {
+    if (!ctx || SETTINGS.mute) return;
+    const t = ctx.currentTime + 0.003 + (late || 0),
+      s = ctx.createBufferSource(),
+      f = ctx.createBiquadFilter(),
+      g = ctx.createGain();
+    s.buffer = noiseBuf;
+    f.type = type;
+    f.frequency.value = f0;
+    f.Q.value = q;
+    env(g, t, a || 0.002, peak, dur);
+    s.connect(f);
+    f.connect(g);
+    g.connect(hall());
+    s.start(t, Math.random() * 0.6);
+    s.stop(t + dur + 0.1);
+  }
+  const saw = n => Array.from({ length: n }, (_, i) => 1 / (i + 1));
   return {
     init,
     setMute,
@@ -16351,6 +16541,57 @@ const Sfx = (() => { const kaelSounds={};
       noise(1.2, 'highpass', 5200, 1800, 0.5, 0.24, 0.01);
       [110, 164.8, 220, 277.2, 329.6, 440].forEach((f, i) => tone('sine', f, f * 1.003, 2.6, 0.13, 0.05 + i * 0.02, 0.05));
       tone('sine', 58, 22, 1.6, 0.9, 0.004);
+    },
+    // 모차르트. hz: 음높이 · late: 몇 초 뒤
+    /** 나무 틀에 가죽 해머를 단 옛 피아노: 밝게 튕기고 빨리 잦아든다 */
+    fortepiano(hz, late = 0, vel = 1, dur = 0.42) {
+      if (!ctx || SETTINGS.mute) return;
+      voice(hz, { late, dur, a: 0.0025, peak: 0.36 * vel, hold: 0.12, fall: 0.16 + 60 / hz, rel: 0.12, lp: [Math.min(9000, hz * 9), hz * 2.6], det: [-2.5, 3], w: timbre('fp', [1, 0.62, 0.4, 0.3, 0.16, 0.12, 0.05, 0.05, 0.03]) });
+      puff('bandpass', 2300, 1.2, 0.1 * vel, 0.03, late);
+      puff('lowpass', 320, 0.8, 0.22 * vel, 0.05, late);
+    },
+    /** 현악 합주: 활이 줄을 무는 세찬 첫머리 */
+    strings(hz, late = 0, vel = 1, dur = 0.3) {
+      if (!ctx || SETTINGS.mute) return;
+      voice(hz, { late, dur, a: 0.022, peak: 0.22 * vel, hold: 0.62, fall: 0.12, rel: 0.13, lp: [Math.min(9500, 2600 + hz * 4), 2400 + hz * 1.4], det: [-9, -3, 4, 10], vib: dur > 0.35 ? 14 : 0, w: timbre('bow', saw(22)) });
+      puff('bandpass', 3400, 0.8, 0.05 * vel, 0.05, late, 0.008);
+    },
+    /** 콜로라투라 소프라노: 스타카토는 짧게 끊고, 긴 음에는 떨림을 얹는다 */
+    soprano(hz, late = 0, vel = 1, dur = 0.09) {
+      if (!ctx || SETTINGS.mute) return;
+      voice(hz, { late, dur, a: 0.014, peak: 0.42 * vel, hold: dur > 0.25 ? 0.85 : 0.6, fall: 0.1, rel: dur > 0.25 ? 0.22 : 0.09, lp: [7200, 5200], scoop: 0.955, vib: dur > 0.25 ? 42 : 0, w: timbre('sop', [1, 0.3, hz > 1200 ? 0.07 : 0.17, 0.05, 0.02]) });
+      puff('bandpass', hz * 2, 3, 0.035 * vel, 0.06, late, 0.01);
+    },
+    /** 터키 군악대: 큰북 · 심벌즈 · 방울 */
+    janissary(late = 0, vel = 1, big) {
+      if (!ctx || SETTINGS.mute) return;
+      tone('sine', big ? 96 : 118, big ? 38 : 58, big ? 0.36 : 0.16, (big ? 0.75 : 0.36) * vel, 0.002, late);
+      puff('highpass', 6200, 0.7, (big ? 0.24 : 0.07) * vel, big ? 0.75 : 0.09, late);
+      for (const f of [3170, 4410, 5230]) tone('sine', f, f * 0.998, big ? 0.7 : 0.22, 0.022 * vel, 0.001, late);
+    },
+    /** 심지에 불이 붙는 소리 */
+    wick(late = 0) {
+      puff('bandpass', 1500, 0.8, 0.13, 0.13, late, 0.012);
+      puff('highpass', 5200, 0.6, 0.03, 0.08, late);
+    },
+    /** 무거운 벨벳 막이 걷힌다: 천이 끌리는 소리와 쇠고리 */
+    curtain(k = 1) {
+      noise(0.95 * k, 'bandpass', 420, 1300, 0.6, 0.5, 0.18);
+      noise(1.1 * k, 'lowpass', 260, 120, 0.7, 0.4, 0.2);
+      for (let i = 0; i < 9; i++) puff('bandpass', 3600 + 260 * i, 7, 0.09, 0.05, 0.06 + i * 0.075 * k);
+    },
+    /** 객석의 박수 */
+    ovation(k = 1) {
+      for (let i = 0; i < 34 * k; i++) puff('bandpass', 900 + 1500 * Math.random(), 1.1, 0.05 + 0.07 * Math.random(), 0.03, 0.05 + 0.95 * Math.random() ** 1.3);
+    },
+    /** 수정 조각이 깨진다. k 가 클수록 많이 */
+    crystal(k = 1, late = 0) {
+      if (!ctx || SETTINGS.mute) return;
+      puff('highpass', 4200, 0.6, 0.13 * Math.min(2, k), 0.09 + 0.1 * k, late);
+      for (let i = 0; i < 3 + 5 * k; i++) {
+        const f = 2300 * 2 ** (1.7 * Math.random());
+        tone('sine', f, f * 0.997, 0.14 + 0.5 * Math.random(), 0.035 + 0.03 * Math.random(), 0.001, late + 0.02 + Math.random() ** 1.6 * 0.24 * k);
+      }
     },
     // 거인왕: 땅울림 · 돌 갈라지는 소리 · 산이 우는 소리
     quake(k = 1) {
@@ -16798,9 +17039,9 @@ const Sfx = (() => { const kaelSounds={};
    2. 카드 그림 — canvas 2D 회화풍 일러스트 + 카드 아틀라스
    이미지 슬롯: ART_SLOTS[id] 에 이미지 URL을 넣으면 그 그림으로 교체된다.
    ===================================================================== */
-const ART_SLOTS = {"kael": "art/kael.webp", "kaelFlare": "art/kaelFlare.webp","knight":"art/knight.webp","rogue":"art/rogue.webp","mage":"art/mage.webp","monk":"art/monk.webp","warrior":"art/warrior.webp","archer":"art/archer.webp","priest":"art/priest.webp","bard":"art/bard.webp","alchemist":"art/alchemist.webp","lancer":"art/lancer.webp","scribe":"art/scribe.webp","pyro":"art/pyro.webp","wind":"art/wind.webp","duelist":"art/duelist.webp","bladedancer":"art/bladedancer.webp","paladin":"art/paladin.webp","bannerman":"art/bannerman.webp","vampire":"art/vampire.webp","cavalry":"art/cavalry.webp","hussar":"art/hussar.webp","blacksmith":"art/blacksmith.webp","miko":"art/miko.webp","hexer":"art/hexer.webp","marshal":"art/marshal.webp","astrologer":"art/astrologer.webp","dummy":"art/dummy.webp","skeleton":"art/skeleton.webp","assassin":"art/assassin.jpg","yukionna":"art/yukionna.webp","druid":"art/druid.webp","sniper":"art/sniper.webp","ninja":"art/ninja.webp","berserker":"art/berserker.webp","puppeteer":"art/puppeteer.webp","spiritcaller":"art/spiritcaller.webp","chrono":"art/chrono.webp","necromancer":"art/necromancer.webp","gambler":"art/gambler.webp","grail":"art/grail.webp","mimic":"art/mimic.webp","stormgod":"art/stormgod.webp","dragoon":"art/dragoon.webp","bladesaint":"art/bladesaint.webp","spellblade":"art/spellblade.webp","prophet":"art/prophet.webp","asura":"art/asura.webp","timestop":"art/timestop.webp","cleanrain":"art/cleanrain.webp","blink":"art/blink.webp","rewrite":"art/rewrite.webp","cinders":"art/cinders.webp","renewal":"art/renewal.webp","barrier":"art/barrier.webp","cheer":"art/cheer.webp","clearSky":"art/clearSky.webp","chain":"art/chain.webp","execute":"art/execute.webp","meteor":"art/meteor.webp","gale":"art/gale.webp","swift":"art/swift.webp","expose":"art/expose.webp","inspire":"art/inspire.webp","revelation":"art/revelation.webp","keeneye":"art/keeneye.webp","fog":"art/fog.webp","fieldFog":"art/fieldFog.webp","fieldStorm":"art/fieldStorm.webp","fieldBlaze":"art/fieldBlaze.webp","fieldForest":"art/fieldForest.webp","fieldBlizzard":"art/fieldBlizzard.webp","fieldMoon":"art/fieldMoon.webp","imbue":"art/imbue.webp","press":"art/press.webp","shatter":"art/shatter.webp","revive":"art/revive.webp","awaken":"art/awaken.webp","echo":"art/echo.webp","assault":"art/assault.webp","fieldSwap":"art/fieldSwap.webp","strategist":"art/strategist.webp","acrobat":"art/acrobat.webp","catapult":"art/catapult.webp","storm":"art/storm.webp","inkpot":"art/inkpot.webp","ward":"art/ward.webp","ember":"art/ember.webp","fireball":"art/fireball.webp","heallight":"art/heallight.webp","haste":"art/haste.webp","delay":"art/delay.webp","manuscript":"art/manuscript.webp","double":"art/double.webp","royalty":"art/royalty.webp","invite":"art/invite.webp","scarecrow":"art/scarecrow.webp","bomb":"art/bomb.webp","warcry":"art/warcry.webp","whet":"art/whet.webp","silence":"art/silence.webp","mirror":"art/mirror.webp","recall":"art/recall.webp","shove":"art/shove.webp","siphon":"art/siphon.webp","taunt":"art/taunt.webp","fieldBreak":"art/fieldBreak.webp","wall":"art/wall.webp","aim":"art/aim.webp","swap":"art/swap.webp","ghostwrite":"art/ghostwrite.webp","weaken":"art/weaken.webp","lumi":"art/lumi.jpg","orthros":"art/orthros.jpg","morgana":"art/morgana.jpg","engineer":"art/engineer.jpg","cutpurse":"art/cutpurse.jpg","conductor":"art/conductor.jpg","heimdall":"art/heimdall.jpg","iceTag":"art/iceTag.jpg","bubble":"art/bubble.jpg","turret":"art/turret.jpg","coppelia":"art/coppelia-69.webp","mortis":"art/mortis-69.webp","elise":"art/elise-69.webp","billy":"art/billy-69.webp","leviathan":"art/leviathan-69.webp","faust":"art/faust-69.webp","gilgamesh":"art/gilgamesh-69.webp","phoenix":"art/phoenix-69.webp","musashi":"art/musashi.webp","einstein":"art/einstein.webp"}; // { knight: 'data:image/png;base64,...', fireball: 'art/fireball.png', ... }
+const ART_SLOTS = {"kael": "art/kael.webp", "kaelFlare": "art/kaelFlare.webp","knight":"art/knight.webp","rogue":"art/rogue.webp","mage":"art/mage.webp","monk":"art/monk.webp","warrior":"art/warrior.webp","archer":"art/archer.webp","priest":"art/priest.webp","bard":"art/bard.webp","alchemist":"art/alchemist.webp","lancer":"art/lancer.webp","scribe":"art/scribe.webp","pyro":"art/pyro.webp","wind":"art/wind.webp","duelist":"art/duelist.webp","bladedancer":"art/bladedancer.webp","paladin":"art/paladin.webp","bannerman":"art/bannerman.webp","vampire":"art/vampire.webp","cavalry":"art/cavalry.webp","hussar":"art/hussar.webp","blacksmith":"art/blacksmith.webp","miko":"art/miko.webp","hexer":"art/hexer.webp","marshal":"art/marshal.webp","astrologer":"art/astrologer.webp","dummy":"art/dummy.webp","skeleton":"art/skeleton.webp","assassin":"art/assassin.jpg","yukionna":"art/yukionna.webp","druid":"art/druid.webp","sniper":"art/sniper.webp","ninja":"art/ninja.webp","berserker":"art/berserker.webp","puppeteer":"art/puppeteer.webp","spiritcaller":"art/spiritcaller.webp","chrono":"art/chrono.webp","necromancer":"art/necromancer.webp","gambler":"art/gambler.webp","grail":"art/grail.webp","mimic":"art/mimic.webp","stormgod":"art/stormgod.webp","dragoon":"art/dragoon.webp","bladesaint":"art/bladesaint.webp","spellblade":"art/spellblade.webp","prophet":"art/prophet.webp","asura":"art/asura.webp","timestop":"art/timestop.webp","cleanrain":"art/cleanrain.webp","blink":"art/blink.webp","rewrite":"art/rewrite.webp","cinders":"art/cinders.webp","renewal":"art/renewal.webp","barrier":"art/barrier.webp","cheer":"art/cheer.webp","clearSky":"art/clearSky.webp","chain":"art/chain.webp","execute":"art/execute.webp","meteor":"art/meteor.webp","gale":"art/gale.webp","swift":"art/swift.webp","expose":"art/expose.webp","inspire":"art/inspire.webp","revelation":"art/revelation.webp","keeneye":"art/keeneye.webp","fog":"art/fog.webp","fieldFog":"art/fieldFog.webp","fieldStorm":"art/fieldStorm.webp","fieldBlaze":"art/fieldBlaze.webp","fieldForest":"art/fieldForest.webp","fieldBlizzard":"art/fieldBlizzard.webp","fieldMoon":"art/fieldMoon.webp","imbue":"art/imbue.webp","press":"art/press.webp","shatter":"art/shatter.webp","revive":"art/revive.webp","awaken":"art/awaken.webp","echo":"art/echo.webp","assault":"art/assault.webp","fieldSwap":"art/fieldSwap.webp","strategist":"art/strategist.webp","acrobat":"art/acrobat.webp","catapult":"art/catapult.webp","storm":"art/storm.webp","inkpot":"art/inkpot.webp","ward":"art/ward.webp","ember":"art/ember.webp","fireball":"art/fireball.webp","heallight":"art/heallight.webp","haste":"art/haste.webp","delay":"art/delay.webp","manuscript":"art/manuscript.webp","double":"art/double.webp","royalty":"art/royalty.webp","invite":"art/invite.webp","scarecrow":"art/scarecrow.webp","bomb":"art/bomb.webp","warcry":"art/warcry.webp","whet":"art/whet.webp","silence":"art/silence.webp","mirror":"art/mirror.webp","recall":"art/recall.webp","shove":"art/shove.webp","siphon":"art/siphon.webp","taunt":"art/taunt.webp","fieldBreak":"art/fieldBreak.webp","wall":"art/wall.webp","aim":"art/aim.webp","swap":"art/swap.webp","ghostwrite":"art/ghostwrite.webp","weaken":"art/weaken.webp","lumi":"art/lumi.jpg","orthros":"art/orthros.jpg","morgana":"art/morgana.jpg","engineer":"art/engineer.jpg","cutpurse":"art/cutpurse.jpg","conductor":"art/conductor.jpg","heimdall":"art/heimdall.jpg","iceTag":"art/iceTag.jpg","bubble":"art/bubble.jpg","turret":"art/turret.jpg","coppelia":"art/coppelia-69.webp","mortis":"art/mortis-69.webp","elise":"art/elise-69.webp","billy":"art/billy-69.webp","leviathan":"art/leviathan-69.webp","faust":"art/faust-69.webp","gilgamesh":"art/gilgamesh-69.webp","phoenix":"art/phoenix-69.webp","musashi":"art/musashi.webp","einstein":"art/einstein.webp","mozart":"art/mozart.webp"}; // { knight: 'data:image/png;base64,...', fireball: 'art/fireball.png', ... }
 const ART_IMAGES = {};
-const ART_FOCUS = {"musashi":[.47,.24],"einstein":[.5,.2],"kael":[.52,.35],"kaelFlare":[.48,.39],"assassin":[0.55,0.28],"yukionna":[0.44,0.28],"druid":[0.6,0.3],"sniper":[0.4,0.44],"chrono":[0.43,0.29],"necromancer":[0.49,0.28],"gambler":[0.56,0.28],"grail":[0.43,0.24],"mimic":[0.6,0.31],"stormgod":[0.55,0.24],"dragoon":[0.53,0.29],"bladesaint":[0.53,0.27],"spellblade":[0.59,0.24],"prophet":[0.47,0.3],"asura":[0.52,0.32],"knight":[0.57,0.21],"mage":[0.49,0.3],"rogue":[0.5,0.32],"warrior":[0.56,0.32],"archer":[0.51,0.28],"priest":[0.54,0.29],"bard":[0.48,0.29],"monk":[0.4,0.22],"alchemist":[0.4,0.3],"lancer":[0.55,0.3],"scribe":[0.49,0.32],"strategist":[0.45,0.24],"pyro":[0.49,0.28],"storm":[0.45,0.26],"wind":[0.59,0.25],"duelist":[0.58,0.26],"bladedancer":[0.58,0.28],"paladin":[0.51,0.28],"bannerman":[0.55,0.4],"vampire":[0.55,0.32],"cavalry":[0.52,0.25],"hussar":[0.46,0.29],"acrobat":[0.58,0.55],"blacksmith":[0.52,0.21],"catapult":[0.39,0.36],"miko":[0.48,0.28],"hexer":[0.52,0.28],"marshal":[0.54,0.26],"astrologer":[0.47,0.3],"dummy":[0.47,0.36],"skeleton":[0.46,0.32],"ninja":[0.81,0.34],"berserker":[0.61,0.27],"puppeteer":[0.67,0.3],"spiritcaller":[0.41,0.36],"engineer":[0.43,0.32],"heimdall":[0.5,0.44],"cutpurse":[0.73,0.32],"conductor":[0.61,0.34],"turret":[0.52,0.53],"lumi":[0.4,0.39],"orthros":[0.47,0.47],"morgana":[0.63,0.39],"coppelia":[0.47,0.4],"mortis":[0.52,0.42],"elise":[0.55,0.4],"billy":[0.55,0.44],"leviathan":[0.44,0.47],"faust":[0.51,0.38],"gilgamesh":[0.54,0.36],"phoenix":[0.53,0.4]};
+const ART_FOCUS = {"musashi":[.47,.24],"einstein":[.5,.2],"mozart":[.41,.44],"kael":[.52,.35],"kaelFlare":[.48,.39],"assassin":[0.55,0.28],"yukionna":[0.44,0.28],"druid":[0.6,0.3],"sniper":[0.4,0.44],"chrono":[0.43,0.29],"necromancer":[0.49,0.28],"gambler":[0.56,0.28],"grail":[0.43,0.24],"mimic":[0.6,0.31],"stormgod":[0.55,0.24],"dragoon":[0.53,0.29],"bladesaint":[0.53,0.27],"spellblade":[0.59,0.24],"prophet":[0.47,0.3],"asura":[0.52,0.32],"knight":[0.57,0.21],"mage":[0.49,0.3],"rogue":[0.5,0.32],"warrior":[0.56,0.32],"archer":[0.51,0.28],"priest":[0.54,0.29],"bard":[0.48,0.29],"monk":[0.4,0.22],"alchemist":[0.4,0.3],"lancer":[0.55,0.3],"scribe":[0.49,0.32],"strategist":[0.45,0.24],"pyro":[0.49,0.28],"storm":[0.45,0.26],"wind":[0.59,0.25],"duelist":[0.58,0.26],"bladedancer":[0.58,0.28],"paladin":[0.51,0.28],"bannerman":[0.55,0.4],"vampire":[0.55,0.32],"cavalry":[0.52,0.25],"hussar":[0.46,0.29],"acrobat":[0.58,0.55],"blacksmith":[0.52,0.21],"catapult":[0.39,0.36],"miko":[0.48,0.28],"hexer":[0.52,0.28],"marshal":[0.54,0.26],"astrologer":[0.47,0.3],"dummy":[0.47,0.36],"skeleton":[0.46,0.32],"ninja":[0.81,0.34],"berserker":[0.61,0.27],"puppeteer":[0.67,0.3],"spiritcaller":[0.41,0.36],"engineer":[0.43,0.32],"heimdall":[0.5,0.44],"cutpurse":[0.73,0.32],"conductor":[0.61,0.34],"turret":[0.52,0.53],"lumi":[0.4,0.39],"orthros":[0.47,0.47],"morgana":[0.63,0.39],"coppelia":[0.47,0.4],"mortis":[0.52,0.42],"elise":[0.55,0.4],"billy":[0.55,0.44],"leviathan":[0.44,0.47],"faust":[0.51,0.38],"gilgamesh":[0.54,0.36],"phoenix":[0.53,0.4]};
 // 로컬 파일에서 열면 WebGL에 사용할 수 있는 내장 원본을 읽는다. 웹에서는 기존 art/*.webp를 사용한다.
 if (location.protocol === 'file:') {
   await new Promise(resolve => {
@@ -33729,6 +33970,11 @@ const SIGIL = {
     for (let i = 0; i < 9; i++) { c.beginPath(); for (let x = 0; x <= 100; x += 4) { const y = 40 + i * 7 + 26 * Math.exp(-((x - 50) ** 2) / 260) * (i / 8); x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
     c.beginPath(); c.arc(50, 44, 13, 0, 7); c.fill();
   }],
+  mozart: ['#2a0608', '#b5832c', c => {
+    for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(4, 40 + i * 9); c.quadraticCurveTo(50, 22 + i * 9, 96, 40 + i * 9); c.stroke(); }
+    for (const [x, y] of [[34, 68], [66, 60]]) { c.beginPath(); c.ellipse(x, y, 8, 5.6, -0.4, 0, 7); c.fill(); c.fillRect(x + 5, y - 40, 2.6, 40); }
+    c.beginPath(); c.moveTo(39, 28); c.lineTo(73.6, 20); c.lineTo(73.6, 27); c.lineTo(39, 35); c.fill();
+  }],
   trap: ['#0c1a12', '#3f6a3c', c => {
     c.beginPath(); c.arc(50, 56, 32, 0, 7); c.stroke();
     for (let i = 0; i < 12; i++) { c.save(); c.translate(50, 56); c.rotate(i * Math.PI / 6); c.beginPath(); c.moveTo(-6, -31); c.lineTo(0, -15); c.lineTo(6, -31); c.fill(); c.restore(); }
@@ -40684,10 +40930,27 @@ function refreshTimeline(force) {
   }
   applyTimeline(tlPreview || tlList, !!tlPreview);
 }
+/** 절대음감: 모차르트의 상대편 차례가 둘 이상 이어진 구간 (엔진 barOf 와 같은 기준) */
+function timelineBars(list) {
+  const L = list.filter(e => !e.now).map(e => ({ e, side: actorMeta(e.id)?.side, who: E.isAuthor(e.id) ? '' : e.id })),
+    out = new Map();
+  for (const sd of [0, 1]) {
+    if (!aliveCid('mozart', sd)) continue;
+    for (let i = 0; i < L.length; i++) {
+      let j = i;
+      while (j < L.length && L[j].side === 1 - sd) j++;
+      const run = L.slice(i, j);
+      if (new Set(run.map(x => x.who).filter(Boolean)).size > 1) run.forEach((x, k) => out.set(x.e, { a: !k, z: k === run.length - 1 }));
+      i = Math.max(i, j);
+    }
+  }
+  return out;
+}
 function applyTimeline(list, isPreview) {
   const seen = {};
   const base = {};
   tlList.filter(e => !e.now).forEach((e, i) => (base[e.key] = i));
+  const bars = timelineBars(list);
   let fi = -1;
   list.forEach((e, i) => {
     if (!e.now) fi++;
@@ -40714,6 +40977,13 @@ function applyTimeline(list, isPreview) {
     }
     it.el.classList.toggle('now', !!e.now);
     it.el.classList.toggle('author', !!meta.author);
+    {
+      const m = bars.get(e);
+      it.el.classList.toggle('bar', !!m);
+      it.el.classList.toggle('bar-a', !!m?.a);
+      it.el.classList.toggle('bar-z', !!m?.z);
+      if (m) it.el.style.setProperty('--note', [9.5, 6.5, 3.5, 8, 5][i % 5] + 'px');
+    }
     it.tx = e.now ? 0 : 96 + (i - (list[0] && list[0].now ? 1 : 0)) * 70;
     it.ts = e.now ? 1.25 : 1;
     it.to = 1;
@@ -40742,7 +41012,7 @@ function applyTimeline(list, isPreview) {
       tlItems[k].to = 0;
       tlItems[k].tx += 0;
       tlItems[k].dead = true;
-      tlItems[k].el.classList.remove('tracked');
+      tlItems[k].el.classList.remove('tracked', 'bar');
     }
   tlEl.classList.toggle('preview', !!isPreview);
 }
@@ -41012,7 +41282,7 @@ function unitKeywordHTML(c) {
       mimic: ['되받은 소리'],
       bolt: ['번개 구슬'],
       lone: ['외톨이'],
-    }[c.trait] || { musashi: ['두려움', '즉사'], einstein: ['질량'], igniter: ['점화'], alice: ['카드 병정', '하얀 기사'] }[c.id] || []
+    }[c.trait] || { musashi: ['두려움', '즉사'], einstein: ['질량'], mozart: ['마디'], igniter: ['점화'], alice: ['카드 병정', '하얀 기사'] }[c.id] || []
   )
     .map(k => `<div class="tt-kw gl" style="color:#ffe6b0">${k}: ${E.KEYWORDS[k]}</div>`)
     .join('');
@@ -41202,6 +41472,10 @@ function unitEffects(u) {
     add(bad, '시한폭탄', `차례가 끝나면 터짐 — 이 인물 ${E.RULES.BOMB_DMG}, 상하좌우 한 칸 ${E.RULES.BOMB_NEAR} 피해`, '다음 차례 끝', '', '#ff8a3a');
   if (u.st.snare) add(bad, '덫에 걸림', K['덫에 걸림'], '다음 차례', '', '#d8b46a');
   if (u.st.fear) add(bad, `두려움 ${u.st.fear}/${E.RULES.FEAR_MAX}`, K['두려움'], '', '', '#e8e2da');
+  if (aliveCid('mozart', 1 - u.side)) {
+    const n = E.barOf(G.state, 1 - u.side, u.uid).length;
+    if (n > 1) add(bad, `마디 ${n}명`, '모차르트가 이 중 1명을 공격하면 나머지도 함께 맞는다', '행동 순서대로', '', '#f0c465');
+  }
   if (aliveCid('einstein', 1 - u.side)) add(bad, '치명타 없음', '아인슈타인이 무대에 있는 동안 그 편을 공격해도 치명타가 나지 않는다', '', '', '#9fd8ff');
   if (u.st.frozen) add(bad, '빙결', K['빙결'], '다음 차례', '', '#a8ecff');
   else if (u.st.frost) add(bad, `서리 ${u.st.frost}/${E.RULES.FROST_MAX}`, K['서리'], '', '', '#a8ecff');
@@ -44141,7 +44415,7 @@ function randomSpells(pool) {
 }
 /* ---------- 편성 ---------- */
 const DEFAULT_TEAM = ['knight', 'rogue', 'archer', 'warrior', 'mage', 'priest'];
-const NEW_CHARS = ['musashi','einstein','alice','igniter','hunter','atlas','kael','coppelia','mortis','elise','billy','leviathan','faust','gilgamesh','phoenix','heimdall','lumi','orthros','morgana','engineer', 'conductor', 'cutpurse', 'stormgod', 'mimic', 'asura', 'grail', 'bannerman', 'blacksmith', 'catapult', 'necromancer', 'prophet', 'gambler'];
+const NEW_CHARS = ['mozart','musashi','einstein','alice','igniter','hunter','atlas','kael','coppelia','mortis','elise','billy','leviathan','faust','gilgamesh','phoenix','heimdall','lumi','orthros','morgana','engineer', 'conductor', 'cutpurse', 'stormgod', 'mimic', 'asura', 'grail', 'bannerman', 'blacksmith', 'catapult', 'necromancer', 'prophet', 'gambler'];
 if (!Array.isArray(SETTINGS.team)) SETTINGS.team = DEFAULT_TEAM.slice();
 SETTINGS.team = SETTINGS.team.filter(id => E.CHAR[id] && !E.CHAR[id].summon);
 /* 선발(starters)과 후보를 따로 기억한다 — 선발을 빼면 그 자리는 빈 채로 남고, 후보가 저절로 올라오지 않는다 */
@@ -83039,6 +83313,7 @@ const GrandStage = (() => {
   /**
    * o.sky: `vec3 sky(vec3 d)` 를 담은 GLSL · o.floor: `vec3 deck(vec3 w, float r, vec3 c)` 를 담은 GLSL (없으면 거울만)
    * o.reach: 하늘이 놓이는 거리. 카메라에서 이보다 먼 것은 하늘에 가린다
+   * o.walls: 벽이 있는 방. 먼 바닥을 하늘빛으로 흐리지 않고 deck 이 그린 벽을 그대로 둔다
    * o.uni: 두 셰이더가 함께 쓰는 변수 { 이름: 숫자|Color|Vector } — 돌려주는 u 로 바꾼다
    */
   function openRealm(o) {
@@ -83110,7 +83385,7 @@ const GrandStage = (() => {
             float edge=uR-r+(fb(w.xz*1.7)-.5)*1.5;
             if(edge<0.) discard;
             vec3 V=normalize(w-uCam);
-            float far=smoothstep(13.,42.,r);
+            float far=${o.walls ? '0.' : 'smoothstep(13.,42.,r)'};
             vec2 n=(vec2(ns(w.xz*2.3+t*.55),ns(w.xz*2.3+9.7-t*.47))-.5+.5*(vec2(ns(w.xz*6.1-t*.9),ns(w.xz*6.1+31.+t*.8))-.5))*uRip*(1.-far);
             vec3 lit=vec3(0.);
             for(int i=0;i<6;i++){
@@ -88158,11 +88433,12 @@ const Tale = (() => {
   return { enlist, march, promote, scatter, ignite, trapSet, trapSpring, snare, batonOut, restBadge, syncTraps };
 })();
 /* =====================================================================
-   전설 인물 — 무사시 · 아인슈타인
+   전설 인물 — 무사시 · 아인슈타인 · 모차르트
    · 먹 그림: 붓 한 획을 털 하나하나로 그어 그림을 만들고(Brush), 화면 위에 겹겹이 놓고 움직인다(openScroll).
      그림이 덮은 자리는 마지막 후처리 패스가 톤 매핑 없이 내보낸다 (uInk · INK_MASK)
    · 무사시: 곧은 한 획(cutLine)이 모든 기술의 바탕. 즉사한 적은 카드가 두 동강 난다(cleave)
    · 아인슈타인: 식을 분필로 쓰고(formula), 탁자가 휘어지는 시공간의 그물이 된다(fabric)
+   · 모차르트: 실제 곡을 연주하고(score · perform), 음 하나하나가 촛불을 켜거나 적을 때린다(tap)
    ===================================================================== */
 const Legend = (() => {
   const T = THREE,
@@ -90878,6 +91154,1327 @@ const Legend = (() => {
   }
   RareStage.arrivals.einstein = eclipse1919;
   CHOREO.einstein = { basic: photoelectric, skill: curved, ult: massEnergy };
+
+  /* =====================================================================
+     모차르트 — 붉은 막 · 금빛 극장 · 촛불 · 오선지
+     · 장면마다 실제 곡을 연주하고, 음 하나하나가 촛불을 켜거나 적을 때린다 (score · perform · tap)
+     · 등장: 막이 오르는 무대 (K.525) · 기본기: 촛불 켠 살롱의 건반 (K.265)
+       전투 스킬: 객석을 휘도는 오선지와 행진하는 음표 (K.331) · 궁극기: 불 꺼진 무대, 무너지는 샹들리에 (K.620)
+     ===================================================================== */
+  const GILT = C(3.3, 2, 0.7),
+    CANDLE = C(4.4, 2.5, 0.8),
+    IVORY = C(3.8, 3.4, 2.7),
+    RUBY = C(2.6, 0.2, 0.18);
+  const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 },
+    semis = n => STEP[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0) + 12 * +n.at(-1), // 반음 자리
+    hz = n => 440 * 2 ** ((semis(n) - 57) / 12);
+  /** 악보: '음:길이' 를 띄어 쓴다 (길이는 unit 의 배수, - 는 쉼표) → [{ n, hz, at, len }] */
+  function score(src, unit, at = 0) {
+    const out = [];
+    for (const k of src.trim().split(/\s+/)) {
+      const [n, l = 1] = k.split(':');
+      if (n !== '-') out.push({ n, hz: hz(n), at, len: l * unit, i: out.length });
+      at += l * unit;
+    }
+    return out;
+  }
+  /** 소리는 화면보다 조금 앞서 예약해 둔다 → 화면이 버벅여도 박자는 흔들리지 않는다 */
+  const perform = (t, cue, notes, fn) => {
+    for (const e of notes) cue(Math.max(0, e.at - 90), () => fn(e, Math.max(0, (e.at - t) / 1000 / playSpeed)));
+  };
+  /** 음 하나의 타격: 카드가 튀고, 그 음의 몫만큼 체력 막대가 준다 (k: 지금까지 친 몫). 마지막 음은 c.impact 가 온전히 매듭짓는다 */
+  function tap(c, k, o = {}) {
+    for (const h of c.hits) {
+      const v = units[h.uid];
+      if (!v || !v.alive || v.inside || h.bubble || h.mirrored || h.reflected) continue;
+      const main = !h.pitch;
+      if (h.hpLoss > 0) v.setHP(Math.max(1, h.hp + Math.round(h.hpLoss * (1 - k))));
+      v.knockBack(V3((Math.random() - 0.5) * 0.08, 0, Math.sign(v.home.z - c.uv.home.z) * (o.push || 0.09) * (main ? 1 : 0.6)));
+      if (o.spark !== false && (main || Math.random() < 0.6)) sparks(v.chest.clone().add(V3((Math.random() - 0.5) * 0.5, 0.1 + Math.random() * 0.4, 0.12)), main ? 7 : 4, { speed: 2.1, up: 1.6, life: 0.34, w: 0.014, colors: [GILT, IVORY], gravity: 4 });
+    }
+  }
+  /** 장면에 나오지 않는 카드를 잠시 비운다 */
+  function vacate(keep) {
+    const list = Object.values(units).filter(v => !keep.includes(v) && v.root.visible),
+      free = () => {
+        if (epicStages.delete(free)) for (const v of list) v.root.visible = true;
+      };
+    for (const v of list) v.root.visible = false;
+    epicStages.add(free);
+    return free;
+  }
+  /** 카드에서 약점 · 상태 표식만 잠시 감춘다 (체력 막대는 남긴다) */
+  function trim(views) {
+    const list = views.flatMap(v => [v.stMesh, v.ultMesh, v.elMesh, v.elGlow, v.cutMesh].filter(m => m && m.visible).map(m => [v, m])),
+      free = () => {
+        if (epicStages.delete(free)) for (const [v, m] of list) if (v.alive) m.visible = true;
+      };
+    for (const [, m] of list) m.visible = false;
+    epicStages.add(free);
+    return free;
+  }
+  /** 같은 마디의 적들을 표적 곁으로 불러 세울 자리. side: 한쪽으로만(±1), 세로 화면에서는 위로 줄을 선다. list 는 오선이 지나는 차례 */
+  function gather(tv, foes, side = 0) {
+    const seats = new Map([[tv, V3()]]),
+      tall = camera.aspect < 1;
+    foes
+      .filter(v => v !== tv)
+      .sort((a, b) => a.home.x - b.home.x)
+      .forEach((v, i) => {
+        const n = i >> 1,
+          d = i % 2 ? 1 : -1;
+        seats.set(v, tall ? V3(d * 0.62, 1.24 + 1.12 * n, -0.5 - 0.4 * n) : side ? V3(side * (1.28 + 0.74 * i), 0.26 * i, -0.3 - 0.55 * i) : V3(d * (1.36 + 1.15 * n), 0, -0.3 - 0.45 * n));
+      });
+    const list = [...seats.keys()];
+    if (!tall) list.sort((a, b) => seats.get(a).x - seats.get(b).x);
+    return { seats, list, more: list.length - 1 };
+  }
+  /** 맞는 카드들을 세워 객석처럼 보이게 한다. 뒷줄은 더 높이 선다. seats: gather 의 자리. set(0~1) · free() */
+  function rise(views, lift = 0, tv = null, seats = null) {
+    const front = Math.max(...views.map(v => v.home.z)),
+      marks = trim(views),
+      free = () => {
+        if (!epicStages.delete(free)) return;
+        marks();
+        for (const v of views) {
+          v.offset.set(0, 0, 0);
+          v.extraRot.set(0, 0, 0);
+        }
+      };
+    epicStages.add(free);
+    return {
+      free,
+      set(k, sway = 0) {
+        views.forEach((v, i) => {
+          const q = seats && seats.get(v),
+            up = q ? q.y : front - v.home.z > 0.6 ? 0.8 : 0;
+          v.offset.set(q ? k * (tv.home.x + q.x - v.home.x) : 0, k * (0.6 + lift + up) + 0.02 * Math.sin(sway + i), q ? k * (tv.home.z + q.z - v.home.z) : 0);
+          v.extraRot.set(lean(v, 1.12 * k), 0.035 * k * Math.sin(sway * 0.8 + i * 1.7), 0);
+        });
+      },
+    };
+  }
+  /** 마디: 이어진 적들의 카드 뒤로 다섯 줄을 긋고 양 끝을 세로줄로 닫는다. at(v): 줄이 지나는 자리 */
+  function barStaff(g, views, row = null) {
+    const list = row || views.slice().sort((a, b) => a.home.x - b.home.x || a.home.z - b.home.z),
+      mats = list.slice(1).map((v, i) => {
+        const m = fxQuad(
+          fxMat(
+            { k: { value: 0 }, hit: { value: 0 }, len: { value: 1 }, e: { value: new T.Vector2(i === 0 ? 1 : 0, i + 2 === list.length ? 1 : 0) } },
+            `uniform float k,hit,len; uniform vec2 e;
+            void main(){
+              float y=v.y*6.-1., l=abs(y-clamp(floor(y+.5),0.,4.)), px=fwidth(y), line=smoothstep(.045+px,.01,l), x=v.x*len, on=step(-.1,y)*step(y,4.1);
+              float bar=e.x*smoothstep(.045,.02,abs(x-.06))+e.y*(smoothstep(.02,.008,abs(len-.17-x))+smoothstep(.05,.025,abs(len-.06-x)));
+              float w=exp(-sq(v.x-fract(t*.9))*50.);
+              gl_FragColor=vec4((vec3(2.1,1.25,.42)*(line*(.75+1.6*w+2.4*hit)+bar*on*1.8)+vec3(.6,.27,.06)*exp(-sq((v.y-.5)*3.4))*(.22+.5*hit))*a*smoothstep(k+.02,k-.02,v.x),1.);
+            }`,
+          ),
+          2,
+        );
+        g.add(m);
+        return m;
+      });
+    return {
+      set(k, t, hit = 0, a = 1) {
+        const P = list.map(v => v.root.position.clone().add(V3(0, 0.52, -0.3)));
+        if (P.length > 1) {
+          const d0 = P[1].clone().sub(P[0]).normalize(),
+            d1 = P.at(-1).clone().sub(P.at(-2)).normalize();
+          P[0].addScaledVector(d0, -0.78);
+          P[P.length - 1].addScaledVector(d1, 0.78);
+        }
+        mats.forEach((m, i) => {
+          const d = P[i + 1].clone().sub(P[i]),
+            len = d.length(),
+            x = d.clone().normalize(),
+            z = x.clone().cross(V3(0, 1, 0)).normalize();
+          m.position.lerpVectors(P[i], P[i + 1], 0.5);
+          m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, z.clone().cross(x), z));
+          m.scale.set(len, 0.78, 1);
+          m.u.len.value = len;
+          m.u.k.value = 1.05 * sat(k * mats.length - i);
+          m.u.t.value = t * 0.001;
+          m.u.hit.value = hit;
+          m.u.a.value = a;
+        });
+      },
+    };
+  }
+  /** 조각들을 한 덩어리로: [도형, 색, 자리잡기(m)] */
+  function fuse(parts) {
+    const P = [],
+      N = [],
+      K = [];
+    for (const [geo, col, place] of parts) {
+      const q = geo.index ? geo.toNonIndexed() : geo,
+        m = new T.Object3D();
+      if (place) place(m);
+      m.updateMatrix();
+      q.applyMatrix4(m.matrix);
+      P.push(...q.attributes.position.array);
+      N.push(...q.attributes.normal.array);
+      for (let i = 0; i < q.attributes.position.count; i++) K.push(col.r, col.g, col.b);
+      if (q !== geo) q.dispose();
+      geo.dispose();
+    }
+    const out = new T.BufferGeometry();
+    out.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    out.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
+    out.setAttribute('color', new T.Float32BufferAttribute(K, 3));
+    return out;
+  }
+  /** 옻칠 · 상아 · 금박. 촛불 방에 놓인 것처럼 위와 앞에서 따뜻한 빛을 받는다 (방의 조명이 꺼져 있어도 보인다) */
+  const lacquer = (o = {}) =>
+    new T.ShaderMaterial({
+      uniforms: { uN: { value: noiseTex }, lit: { value: 1 }, a: { value: 1 } },
+      transparent: !!o.fade,
+      side: o.side || T.FrontSide,
+      vertexShader: `attribute vec3 color; varying vec3 n,e,k,p; void main(){ k=color; p=position; mat4 M=modelMatrix;
+        #ifdef USE_INSTANCING
+          M=modelMatrix*instanceMatrix;
+        #endif
+        vec4 w=M*vec4(position,1.); n=normalize(mat3(M)*normal); e=cameraPosition-w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `varying vec3 n,e,k,p; uniform float lit,a; ${NOISE}
+        void main(){
+          vec3 N=normalize(n), V=normalize(e), R=reflect(-V,N); float metal=smoothstep(.15,.5,k.r-k.b*1.6), f=pow(1.-max(0.,dot(N,V)),3.);
+          float key=max(0.,dot(N,normalize(vec3(-.45,.8,.5)))), fill=max(0.,dot(N,normalize(vec3(.7,.25,.6))));
+          float gl=pow(max(0.,dot(R,normalize(vec3(-.4,.75,.45)))),26.)+.6*pow(max(0.,dot(R,normalize(vec3(.65,.35,.6)))),40.);
+          float env=smoothstep(-.2,.9,R.y)*.55+smoothstep(.14,.0,abs(R.y-.12))*.5;
+          vec3 c=k*(.10+1.05*key*vec3(1.,.82,.58)+.42*fill*vec3(1.,.55,.32))*(1.-.55*metal);
+          c+=mix(vec3(1.5,1.05,.6)*(gl*1.1+f*.35),k*(env*2.1+gl*4.),metal);
+          gl_FragColor=vec4(c*lit,a);
+        }`,
+    });
+  const EBONY = C(0.02, 0.017, 0.018),
+    BONE = C(0.86, 0.78, 0.62),
+    BRASS = C(0.95, 0.6, 0.2),
+    WALNUT = C(0.115, 0.036, 0.014),
+    CLOTH = C(0.62, 0.03, 0.035);
+  const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+  /** 촛불의 불꽃. u.k: 켜진 정도 (1 을 넘으면 확 타오른다) */
+  const flame = (order = 26) =>
+    fxQuad(
+      fxMat(
+        { k: { value: 0 }, id: { value: Math.random() * 40 } },
+        `uniform float k,id;
+        void main(){
+          vec2 p=(v-vec2(.5,.30))*vec2(2.,2.4); float w=ns(vec2(t*2.7+id,3.))-.5, y=p.y;
+          p.x+=w*.34*max(0.,y)*max(0.,y); float s=max(.001,min(1.3,k)), h=clamp(y/(s*1.15),-.2,1.);
+          float wide=.20*s*pow(max(0.,h+.12),.55)*pow(max(0.,1.-h),.75), d=abs(p.x)-wide;
+          float body=smoothstep(.035,-.05,d)*step(-.1,h)*step(h,1.), core=smoothstep(.02,-.10,d)*smoothstep(1.,.25,h);
+          vec3 c=mix(vec3(3.2,.75,.10),vec3(5.,3.4,1.5),core)*body*(.75+.4*h)+vec3(.15,.35,1.3)*smoothstep(.16,.0,abs(h-.0))*body*.8;
+          float r=length((v-vec2(.5,.42))*2.); c+=vec3(1.5,.62,.16)*(exp(-r*6.)*.95+exp(-r*2.8)*.16)*k*(.92+.3*w);
+          gl_FragColor=vec4(c*a*smoothstep(1.,.75,r)*step(.004,k),1.);
+        }`,
+      ),
+      order,
+      0.95,
+    );
+  /** 놋쇠 촛대에 꽂은 초. h: 촛대의 높이 */
+  function candle(h, s = 1) {
+    const m = new T.Group(),
+      body = new T.Mesh(
+        fuse([
+          [new T.CylinderGeometry(0.035, 0.04, 0.3, 12), C(0.9, 0.82, 0.62), o => o.position.set(0, h + 0.17, 0)],
+          [new T.CylinderGeometry(0.085, 0.045, 0.05, 16), BRASS, o => o.position.set(0, h + 0.015, 0)],
+          [new T.CylinderGeometry(0.014, 0.02, h, 8), BRASS, o => o.position.set(0, h / 2, 0)],
+          [new T.SphereGeometry(0.036, 12, 8), BRASS, o => o.position.set(0, h * 0.55, 0)],
+          [new T.CylinderGeometry(0.05, 0.13, 0.05, 18), BRASS, o => o.position.set(0, 0.025, 0)],
+        ]),
+        lacquer(),
+      ),
+      fire = flame();
+    fire.position.y = h + 0.42;
+    m.add(body, fire);
+    m.scale.setScalar(s);
+    m.k = 0;
+    m.goal = 0;
+    m.fire = fire;
+    /** goal 로 차오르며 켜진다. 막 켜질 때 한 번 크게 타오른다 */
+    m.burn = (t, dt) => {
+      m.k = damp(m.k, m.goal, 14, dt);
+      if (m.goal > 1) m.goal = damp(m.goal, 1, 5, dt);
+      fire.u.k.value = m.k;
+      fire.u.t.value = t * 0.001;
+      fire.quaternion.copy(camera.quaternion);
+      body.material.uniforms.lit.value = 0.35 + 0.75 * m.k;
+    };
+    return m;
+  }
+
+  /* ---------- 극장 ---------- */
+  const THEATRE = `
+    vec3 gilt(float k){ return mix(vec3(.030,.011,.002),mix(vec3(.52,.23,.045),vec3(2.1,1.35,.55),smoothstep(.55,1.,k)),smoothstep(0.,.8,k)); }
+    float relief(vec2 q){ vec2 c=fract(q)-.5; c.x=abs(c.x); float r=length(c), n=atan(c.y,c.x);
+      return .6*smoothstep(0.,.14,.36+.09*cos(n*5.+.6)-r)+.55*smoothstep(.09,.02,abs(r-.19)); }
+    vec3 carved(vec2 q){ float h=relief(q), x=relief(q+vec2(.035,0.))-h, y=relief(q+vec2(0.,.035))-h; return gilt(clamp(.36+1.1*(x*.45-y)+.22*h,0.,1.)); }
+    // 벨벳: 깊은 골은 새까맣고, 결을 스치는 빛에서만 붉게 산다
+    vec3 velvet(float u,float y,float lit,float low){
+      float s=sin(u)+.42*sin(u*2.17+1.3)+.22*sin(u*4.3+y*.5), k=cos(u)+.91*cos(u*2.17+1.3)+.94*cos(u*4.3+y*.5);
+      float d=clamp(.5+.36*s,0.,1.), g=clamp(.5+.34*k,0.,1.);
+      vec3 c=mix(vec3(.016,.0005,.0015),vec3(.50,.014,.020),pow(d,1.7)*(.28+.72*g))+vec3(1.25,.12,.07)*pow(d,4.)*pow(g,3.)*.5;
+      return c*(lit+low*exp(-y*.40)); }
+    // 난간의 꽃줄: 장미 매듭 사이에 늘어진 화환
+    vec3 garland(vec2 q){ float x=fract(q.x)-.5, y=q.y-.5, s=abs(x), r=length(vec2(.5-s,y-.18)*vec2(1.,.62)), n=atan(y-.18,.5-s);
+      float rope=smoothstep(.085,.02,abs(y+.02+.42*(.25-x*x)*1.6-.10))*(.7+.3*sin(x*70.)), rose=smoothstep(.13,.09,r-.022*cos(n*6.))*(.65+.5*cos(r*52.)), drop=smoothstep(.05,.02,abs(.5-s))*step(-.42,y)*step(y,.1)*.7;
+      return gilt(clamp(.16+.10*q.y+.85*max(rope,max(rose,drop)),0.,1.)); }
+    // 칸막이 좌석 한 칸. x -.5~.5 · g 0(난간)~1 · h 칸마다 다른 수
+    vec3 loge(float x,float g,vec4 h,float beat){
+      float s=abs(x), w=.72+.4*ns(vec2(t*4.+h.x*30.,h.y*9.));
+      vec3 c=mix(vec3(.012,.0015,.002),vec3(.21,.042,.015),exp(-sq(x*3.)-sq((g-.40)*3.))*w);
+      for(int i=0;i<3;i++){ // 어둠 속 관객: 머리와 어깨, 높이 올린 머리. 박자에 맞춰 까딱인다
+        float j=float(i)-1.; vec4 r=rnd(floor(h.xy*200.)+vec2(j*3.,i==1?9.:2.)); if(r.w<.25) continue;
+        vec2 m=vec2(x*2.7-j*.62-(r.x-.5)*.22,(g-.015*beat*(r.z>.5?1.:.5))*1.32-.20-.10*r.y);
+        float hd=length(m*vec2(1.,.82))-.105, wig=length((m-vec2(0.,.10+.05*r.z))*vec2(1.,.8))-.085*step(.45,r.y)-.01, sh=length((m+vec2(0.,.30))*vec2(.72,1.))-.19, d=min(hd,min(wig,sh));
+        c=mix(vec3(.006,.0015,.002)+vec3(.85,.36,.10)*exp(-abs(d)*34.)*.32*w,c,smoothstep(0.,.02,d)); }
+      float e=mix(.45,.29,smoothstep(.12,.62,g)); if(s>e) c=velvet((s-e)*(90.-50.*g)+1.,(1.-g)*2.,.62,0.)*(.5+.5*smoothstep(e,e+.05,s));
+      float q=g-.13*sq(x*2.), p=.80; if(q>p-.13) c=velvet((q-p)*64.+x*3.,1.,.60,0.)*smoothstep(p-.13,p-.09,q); c+=gilt(.9)*smoothstep(.014,.005,abs(q-p+.13))*.8;
+      return c; }
+    vec3 lamp(vec2 l,float id){ return (vec3(4.2,2.3,.75)*exp(-dot(l,l)*90.)+vec3(1.25,.52,.14)*exp(-length(l)*3.4)*.62)*(.75+.4*ns(vec2(t*5.+id*7.,id))); }
+    float arch(vec2 p,float w,float h){ float y=p.y-(h-w*.42); return y<0.?abs(p.x)-w:length(vec2(p.x,y/.42))-w; }`;
+  const STAGE = {
+    sky: `
+      ${THEATRE}
+      vec3 beyond(vec3 o,vec3 d){ // 막 뒤: 겹겹이 물러나는 금빛 문과 햇살 조각
+        for(int i=0;i<4;i++){
+          float f=float(i), s=(uO.z-uDeep-.9-f*1.5-o.z)/min(d.z,-.001); vec2 p=(o+d*s).xy-vec2(uO.x,0.);
+          float w=4.5-.78*f, h=6.1-.62*f, a=arch(p,w,h);
+          if(a>0.){
+            vec3 c=mix(vec3(.10,.012,.008),vec3(.34,.10,.025),f/3.)*(.35+.65*fb(p*1.4+f*9.));
+            c+=gilt(.55+.45*sin(a*26.))*smoothstep(.34,.30,a)*(.8+.35*f)+vec3(1.9,.95,.26)*exp(-a*5.)*(.45+.35*f);
+            return c*uGlow;
+          }
+        }
+        float s=(uO.z-uDeep-7.-o.z)/min(d.z,-.001); vec2 p=(o+d*s).xy-vec2(uO.x,2.5); float r=length(p), n=atan(p.y,p.x);
+        float ray=pow(.5+.5*sin(n*30.),3.)*.7+pow(.5+.5*sin(n*17.+1.),6.)*.6;
+        vec3 c=vec3(1.5,.72,.17)*(.35+ray*smoothstep(.55,.95,r)*exp(-r*.32))+vec3(4.6,3.1,1.3)*exp(-r*r*.9)+gilt(.9)*smoothstep(.10,.0,abs(r-.78))*1.3;
+        return c*uGlow;
+      }
+      vec3 house(vec3 o,vec3 d){
+        float s=(uO.z-uDeep-o.z)/min(d.z,-.001); vec2 p=(o+d*s).xy-vec2(uO.x,0.); float x=abs(p.x), a=arch(p,5.3,6.9), T=6.9;
+        vec3 c;
+        if(a<0.){
+          float k=clamp(p.y/T,0.,1.), e=uOpen*5.3*mix(.97,.20,pow(k,1.6)), b=x-e;
+          if(b>0.){
+            float u=b/(5.3-e);
+            c=velvet(u*46.+sign(p.x)*1.7+uOpen*2.*sin(k*4.)+.35*sin(t*1.1+p.x*.8)*(.3+uOpen),p.y,.05+.85*uLit,1.55*uLit);
+            float hem=smoothstep(.30,.27,p.y)+smoothstep(.13,.10,b)*step(.004,uOpen);
+            c=mix(c,gilt(.35+.5*ns(vec2(p.x*46.,floor(p.y*9.))))*(.12+1.1*uLit),clamp(hem,0.,1.));
+            c*=mix(1.,smoothstep(0.,.5,b)*.7+.3,uOpen);
+          } else c=beyond(o,d);
+          // 위에 드리운 장식막과 금술
+          float w=p.x*1.18, q=.62+.52*abs(sin(w)), h=-a>0.?(T-.42*0.-p.y-(sq(x/5.3)*.55*2.2)):0.;
+          if(h<q){ c=velvet(sin(w)*(5.+h*5.)+h*6.,h*2.,.10+.8*uLit,.0); c=mix(c,gilt(.4+.6*ns(vec2(p.x*60.,2.)))*(.15+1.1*uLit),smoothstep(q-.17,q-.13,h)); }
+          else c*=.35+.65*smoothstep(q,q+.7,h);
+        } else if(a<1.05){
+          float n=atan(p.y-4.6,p.x); vec2 q=p.y>4.7?vec2(n*4.6,a*1.9):vec2(a*1.9,p.y*1.35);
+          c=carved(q*1.05); c=mix(c,gilt(.75),smoothstep(.10,.05,abs(a-.07))+smoothstep(.09,.04,abs(a-.99))); c*=(.10+.55*uLit)*(.55+.6*exp(-p.y*.2));
+        } else {
+          vec2 q=vec2((x-6.5)/2.7,(p.y-.75)/1.92), id=floor(q), f=q-id; f.x-=.5; // 옆 칸막이 좌석
+          if(q.y<0.||x<6.5) c=vec3(.05,.007,.008)*(.5+.8*fb(p*.9));
+          else {
+            c=f.y<.31?garland(vec2(f.x*3.,f.y/.31)):mix(loge(f.x,(f.y-.31)/.69,rnd(id*vec2(sign(p.x),1.)+40.),0.),gilt(.45+.5*cos((abs(f.x)-.5)*70.)),smoothstep(.45,.46,abs(f.x)));
+            c+=lamp(vec2((abs(f.x)-.5)*2.7,(f.y-.52)*1.92),id.x*3.+id.y);
+          }
+          c*=.62*uLit;
+        }
+        if(a<0.&&x>uOpen*5.3) c+=(c*vec3(4.6,3.7,2.8)+vec3(.075,.012,.006))*uSpot*smoothstep(1.06,.82,length(vec2(p.x/3.7,(p.y-3.3)/3.5)));
+        return c;
+      }
+      vec3 sky(vec3 d){ return house(uCam,d); }`,
+    floor: `__SKY__
+      vec3 deck(vec3 w,float r,vec3 c){
+        float z=uO.z-uDeep-w.z;
+        if(z>0.) return house(uCam,normalize(w-uCam));
+        float b=w.x*2.6, n=ns(vec2(floor(b)*7.,w.z*.7)), gap=smoothstep(.0,.05,abs(fract(b)-.5)*2.-.0);
+        vec3 wood=mix(vec3(.050,.018,.007),vec3(.105,.042,.016),fb(vec2(b*3.,w.z*.5)))*(.7+.6*n)*mix(.35,1.,smoothstep(.02,.07,.5-abs(fract(b)-.5)));
+        return c*.55+wood*(.10+uLit*1.25)*(.35+1.2*exp(-r*r*.05))+vec3(.9,.42,.12)*exp(z*.9)*.30*uLit+vec3(1.3,.72,.22)*exp(z*.6)*uOpen*uGlow*exp(-sq((w.x-uO.x)*.28))*.5+(wood*4.6+vec3(.03,.014,.005))*uSpot*smoothstep(uPool,uPool-.35,length(w.xz-uO.xz));
+      }`,
+    base: C(0.002, 0.001, 0.001),
+    rim: C(2.6, 1.3, 0.4),
+    refl: 0.5,
+    ripple: 0.004,
+    dim: 0.55,
+    reach: 13,
+    walls: true,
+  };
+  STAGE.floor = STAGE.floor.replace('__SKY__', () => STAGE.sky);
+  const stageUni = (at, deep) => ({ uOpen: 0, uLit: 0, uGlow: 0, uSpot: 0, uPool: 1.7, uDeep: deep, uO: V3(at.x, 0, at.z) });
+  const stageRealm = (at, deep = 6.5) => openRealm({ ...STAGE, center: at.clone().setY(0), uni: stageUni(at, deep) });
+
+  const SALON = {
+    sky: `
+      ${THEATRE}
+      vec3 sconce(vec2 q,float id){ // 벽 촛대: 초점이 나간 불빛
+        float f=.8+.35*ns(vec2(t*5.+id*9.,id)); vec2 a=vec2(abs(q.x)-.20,q.y);
+        return (vec3(4.2,2.3,.75)*exp(-dot(a*vec2(1.5,1.),a*vec2(1.5,1.))*120.)+vec3(1.25,.52,.14)*exp(-length(q)*2.3)*.62)*f+gilt(.7)*smoothstep(.03,.01,abs(length(a+vec2(0.,.22))-.16))*step(q.y,-.2)*.5; }
+      vec3 panel(vec2 p){
+        float P=2.7, id=floor(p.x/P+.5); vec2 q=vec2(p.x-id*P,p.y);
+        vec3 damask=mix(vec3(.105,.014,.016),vec3(.19,.030,.030),smoothstep(.35,.65,relief(p*1.5+.25)))*(.5+.5*fb(p*.8));
+        vec3 c=damask;
+        vec2 b=vec2(.92,1.45), m=abs(q-vec2(0.,2.75))-b+.22; float e=length(max(m,0.))+min(max(m.x,m.y),0.)-.22;
+        bool mir=mod(id,2.)==0.;
+        if(e<0.&&mir){ // 거울: 맞은편 촛불이 비친다
+          vec2 g=q*vec2(2.4,2.1)+vec2(id*3.,0.); vec4 h=rnd(floor(g)+31.); vec2 k=fract(g)-.5-(h.xy-.5)*.5;
+          c=vec3(.060,.030,.018)+vec3(1.5,.7,.22)*step(.5,h.z)*(smoothstep(.17,.13,length(k))*.42+exp(-length(k)*7.)*.35)*(.7+.4*ns(vec2(t*4.,h.w*50.))); c*=.75+.5*smoothstep(.6,-.4,q.x+q.y*.3-1.);
+        }
+        c=mix(c,gilt(.5+.5*cos(e*60.))*.62,smoothstep(.10,.08,abs(e)));
+        c=mix(c,carved(vec2(q.x*1.5,p.y*1.5))*.45,smoothstep(.42,.38,length((q-vec2(0.,4.42))*vec2(.75,1.))));
+        // 굽도리와 처마
+        if(p.y<.98){ c=vec3(.085,.030,.016)*(.6+.5*fb(vec2(p.x*.7,p.y*7.))); vec2 s=abs(vec2(q.x,p.y-.5))-vec2(1.05,.28); float k=max(s.x,s.y); c=mix(c,gilt(.6)*.5,smoothstep(.035,.02,abs(k))); }
+        c=mix(c,gilt(.75)*.6,smoothstep(.05,.03,abs(p.y-.98)));
+        if(p.y>4.75){ c=carved(vec2(p.x*1.1,(p.y-4.75)*1.4))*.42; if(p.y>5.4) c=vec3(.16,.075,.040)*(.6+.5*fb(p)); }
+        float iq=floor(p.x/P); c+=sconce(vec2(p.x-(iq+.5)*P,p.y-2.55),iq);
+        return c;
+      }
+      vec3 room(vec3 o,vec3 d){
+        float s=(uO.z-uDeep-o.z)/min(d.z,-.001), side=sign(d.x+1e-4), q=(uO.x+side*6.6-o.x)/(d.x+side*1e-4);
+        vec3 c=s<q ? panel(vec2((o+d*s).x-uO.x,(o+d*s).y)) : panel(vec2((o+d*q).z*side,(o+d*q).y))*.8;
+        return c*uLit;
+      }
+      vec3 sky(vec3 d){ return room(uCam,d); }`,
+    floor: `__SKY__
+      vec3 deck(vec3 w,float r,vec3 c){
+        if(w.z<uO.z-uDeep||abs(w.x-uO.x)>6.6) return room(uCam,normalize(w-uCam));
+        vec2 p=w.xz*1.7, q=vec2(p.x+p.y,p.x-p.y); float k=mod(floor(q.x)+floor(q.y),2.); vec2 f=abs(fract(q)-.5);
+        vec3 wood=mix(vec3(.070,.024,.009),vec3(.130,.055,.021),k)*(.75+.5*fb(k>.5?q*vec2(1.,7.):q*vec2(7.,1.)))*mix(.4,1.,smoothstep(.5,.46,max(f.x,f.y)));
+        return c*.7+wood*uLit*(.35+.9*exp(-r*r*.07));
+      }`,
+    base: C(0.002, 0.001, 0.001),
+    rim: C(2.4, 1.2, 0.4),
+    refl: 0.62,
+    ripple: 0.003,
+    dim: 0.5,
+    reach: 13,
+    walls: true,
+  };
+  SALON.floor = SALON.floor.replace('__SKY__', () => SALON.sky);
+  const salonUni = (at, deep) => ({ uLit: 0, uDeep: deep, uO: V3(at.x, 0, at.z) });
+
+  const HOUSE = {
+    sky: `
+      ${THEATRE}
+      vec3 tiers(vec3 o,vec3 d){
+        vec2 q=o.xz-uO.xz-vec2(0.,1.5), k=d.xz; float A=dot(k,k), B=dot(q,k), R=9.5, s=(-B+sqrt(max(0.,B*B-A*(dot(q,q)-R*R))))/max(1e-4,A);
+        vec3 P=o+d*s; float n=atan(P.x-uO.x,-(P.z-uO.z-1.5)), y=P.y-.75, H=1.92, F=floor(y/H), f=y/H-F, N=22., cx=n*N/6.2832*1.0, id=floor(cx), x=fract(cx)-.5;
+        vec3 c;
+        if(y<0.) c=vec3(.09,.012,.012)*(.6+.5*fb(vec2(n*9.,P.y*3.)))+gilt(.6)*smoothstep(-.12,-.08,y)*.5;
+        else if(F<4.){
+          c=f<.31?garland(vec2(cx*3.,f/.31)):mix(loge(x,(f-.31)/.69,rnd(vec2(id+7.,F*5.+2.)),uBeat),gilt(.45+.5*cos((abs(x)-.5)*70.)),smoothstep(.45,.46,abs(x)));
+          c+=lamp(vec2((abs(x)-.5)*2.7,(f-.52)*1.92),id+F*3.);
+        } else { // 천장화의 가장자리
+          float g=y/H-4.; c=mix(carved(vec2(cx*2.,g*1.6))*.7,vec3(.30,.13,.055)*(.5+.7*fb(vec2(n*3.,g*2.))),smoothstep(.45,.5,g)); c+=gilt(.8)*smoothstep(.03,.01,abs(g-.47));
+        }
+        return c*(1.-.10*max(0.,F))*uLit;
+      }
+      vec3 sky(vec3 d){ return tiers(uCam,d); }`,
+    floor: `__SKY__
+      vec3 deck(vec3 w,float r,vec3 c){
+        vec2 q=w.xz-uO.xz-vec2(0.,1.5); float R=length(q), n=atan(q.x,-q.y);
+        if(R>9.5) return tiers(uCam,normalize(w-uCam));
+        float ring=smoothstep(.05,.02,abs(R-3.3))+smoothstep(.03,.015,abs(R-3.5)), star=smoothstep(.0,.05,.5+.5*cos(n*16.)-R/3.3);
+        vec3 k=mix(vec3(.085,.007,.009),vec3(.15,.012,.014),fb(w.xz*3.))*(.8+.4*star*step(R,3.3));
+        return c*.30+(k+vec3(.62,.31,.08)*ring*.8)*uLit*(.45+.8*exp(-r*r*.06));
+      }`,
+    base: C(0.002, 0.001, 0.001),
+    rim: C(2.6, 1.3, 0.4),
+    refl: 0.5,
+    ripple: 0.004,
+    dim: 0.5,
+    reach: 30,
+    walls: true,
+  };
+  HOUSE.floor = HOUSE.floor.replace('__SKY__', () => HOUSE.sky);
+  const houseUni = at => ({ uLit: 0, uBeat: 0, uO: V3(at.x, 0, at.z) });
+  setTimeout(() => GrandStage.kit.warm([{ ...STAGE, uni: stageUni(V3(), 6.5) }, { ...SALON, uni: salonUni(V3(), 6) }, { ...HOUSE, uni: houseUni(V3()) }]), 9800);
+
+  /* ---------- 등장: 막이 오른다 — 아이네 클라이네 나흐트무지크 K.525 ----------
+     첫 두 마디의 음 아홉 개. 음마다 촛불이 하나씩, 음높이만큼 높은 촛대에 켜지고 마지막 음에 무대 한가운데로 나온다 */
+  async function premiere(nv, dest) {
+    const g = stageGroup(),
+      realm = stageRealm(dest, 6),
+      U = realm.u,
+      filmBars = film({ bars: true }),
+      T0 = 420,
+      E8 = 190,
+      tune = score('G5:2 - D5 G5:2 - D5 G5 D5 G5 B5 D6:2', E8, T0),
+      Z = tune[8].at,
+      END = Z + 1500,
+      low = semis('D5'),
+      lights = tune.map((e, i) => {
+        const m = candle(0.42 + (semis(e.n) - low) * 0.085),
+          x = (i - 4) / 4;
+        m.position.set(dest.x + x * 2.7, 0, dest.z - 1.35 + 1.15 * x * x);
+        g.add(m);
+        return m;
+      });
+    let last = 0,
+      open = 0,
+      lit = 0,
+      show = null;
+    nv.root.position.copy(nv.home);
+    nv.root.visible = false;
+    BGM.duck((END + 400) / playSpeed);
+    cam(dest, 0, 1.05, 5.3, { y: 1.75, z: -1.6 }, 50, 5.5);
+    await play(
+      g,
+      END,
+      (_, t, cue) => {
+        const dt = Math.min(60, t - last) / 1000,
+          n = tune.filter(e => t >= e.at).length;
+        last = t;
+        realm.reveal(ease.outCubic(phase(t, 0, 420)) * (1 - ease.inCubic(phase(t, END - 560, END - 40))));
+        lit = damp(lit, 0.1 + 0.1 * n, 9, dt);
+        open = damp(open, n < 5 ? 0 : [0.07, 0.2, 0.4, 0.66, 1][n - 5], n === 9 ? 7 : 11, dt);
+        U.uLit.value = lit;
+        U.uGlow.value = 0.42 * smooth(open * 1.4) + 0.3 * pulse(t, Z + 60, 170);
+        U.uSpot.value = 0.9 * smooth(phase(t, Z - 260, Z + 40)) * (1 - phase(t, END - 560, END - 200));
+        U.uOpen.value = open;
+        for (const m of lights) m.burn(t, dt);
+        // 막 사이로 걸어 나와 한 바퀴 돌고, 마지막 음에 멈춰 선다
+        if (nv.root.visible) {
+          const k = ease.inOutCubic(phase(t, Z - 3 * E8, Z)),
+            bow = Math.sin(Math.PI * phase(t, Z + 330, Z + 980)),
+            up1 = (1 - smooth(phase(t, Z + 980, Z + 1250))) * 1.12;
+          nv.offset.set(0, 0.62 * (up1 / 1.12) + 0.5 * Math.sin(Math.PI * k) * (1 - k), -4.6 * (1 - k));
+          nv.extraRot.set(lean(nv, up1 - 0.55 * bow), TAU * (1 - k), 0);
+        }
+        tune.forEach((e, i) =>
+          cue(e.at, () => {
+            lights[i].goal = 1.7;
+            const p = lights[i].position.clone().setY(lights[i].fire.position.y + 0.05);
+            sparks(p, 6, { speed: 0.9, up: 2, life: 0.5, w: 0.012, colors: [CANDLE, GILT], gravity: 1.5 });
+            realm.ring(lights[i].position, 0.5, 2.6, 0.6);
+          }),
+        );
+        perform(t, cue, tune, (e, late) => {
+          const big = e.i === 8;
+          for (const [k, v] of [[1, 0.9], [0.5, 0.95], [0.25, 0.6]]) Sfx.strings(e.hz * k, late, v * (big ? 1.25 : 1), (e.len / 1000) * (big ? 1.6 : 0.72));
+          Sfx.wick(late);
+          if (big) for (const x of ['G4', 'B4', 'G5']) Sfx.strings(hz(x), late, 0.7, 0.6);
+        });
+        cue(280, () => (show = vacate([nv])));
+        cue(END - 330, () => show());
+        cue(Z - 5 * E8 + 60, () => Sfx.curtain(1));
+        cue(Z - 3 * E8, () => {
+          nv.root.position.copy(nv.home).add(V3(0, 0.6, -4.6));
+          nv.root.visible = true;
+          cam(dest, 0, 1.45, 4.9, { y: 1.1, z: -0.8 }, 48, 4);
+        });
+        cue(Z, () => {
+          Sfx.land();
+          CamRig.shake(0.26);
+          realm.ring(dest, 1.5, 8, 1.1);
+          ringBurst(up(dest, 0.06), V3(0, 1, 0), GILT.clone(), 3.4, 620);
+          sparks(up(dest, 0.3), 46, { speed: 3.8, up: 2, life: 0.9, w: 0.022, colors: [GILT, IVORY, CANDLE], gravity: 2.4 });
+          for (const m of lights) m.goal = 1.9;
+        });
+        cue(Z + 160, () => {
+          Sfx.ovation(1);
+          petals(dest, 46);
+        });
+        cue(END - 420, () => cam(dest, 0.3, 2.9, 4.8, { y: 0.4 }, 46, 3));
+      },
+      () => {
+        realm.dispose();
+        if (show) show();
+        nv.root.visible = true;
+        nv.offset.set(0, 0, 0);
+        nv.extraRot.set(0, 0, 0);
+      },
+    );
+    landed(nv);
+    filmBars.free();
+    updatePanels();
+    CamRig.reset(2.4);
+  }
+  /** 객석에서 던진 장미 꽃잎 */
+  function petals(at, n) {
+    for (let i = 0; i < few(n); i++)
+      PN.emit({
+        pos: at.clone().add(V3((Math.random() - 0.5) * 4.4, 2.3 + 1.5 * Math.random(), 0.4 + Math.random() * 1.4)),
+        vel: V3((Math.random() - 0.5) * 1.3, -0.5 - 0.7 * Math.random(), -0.6 * Math.random()),
+        age: 0,
+        life: 1.1 + 0.9 * Math.random(),
+        c1: i % 3 ? C(0.62, 0.02, 0.035) : C(0.9, 0.1, 0.1),
+        size: 0.045 + 0.04 * Math.random(),
+        g: 0.5,
+      });
+  }
+
+  /* ---------- 작은 별 변주곡 K.265 ----------
+     촛불 켠 살롱. 건반이 눌릴 때마다 해머가 현을 때리고, 적에게 매인 현이 떨며 카드를 친다 */
+  const KEYS = ['G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6', 'D6', 'E6', 'F6', 'G6'];
+  function clavier(g, at) {
+    const root = new T.Group(),
+      W = 0.29,
+      half = (KEYS.length * W) / 2,
+      dark = lacquer(),
+      put = (parts, p) => {
+        const m = new T.Mesh(fuse(parts), dark);
+        m.position.copy(p);
+        root.add(m);
+        return m;
+      };
+    root.position.copy(at);
+    // 옛 포르테피아노는 흰 건반과 검은 건반의 색이 요즘과 반대다
+    const keys = KEYS.map((n, i) => {
+      const m = put([[box(W - 0.018, 0.1, 1.12), EBONY, o => o.position.set(0, 0, 0.56)], [box(W - 0.03, 0.012, 0.02), BRASS, o => o.position.set(0, 0.03, 1.125)]], V3((i + 0.5) * W - half, 0.5, -0.52));
+      m.dip = 0;
+      return m;
+    });
+    KEYS.forEach((n, i) => {
+      if (i < KEYS.length - 1 && 'ACDFG'.includes(n[0])) put([[box(0.14, 0.12, 0.68), BONE, o => o.position.set(0, 0, 0.34)]], V3((i + 1) * W - half, 0.59, -0.52));
+    });
+    put(
+      [
+        [box(half * 2 + 0.5, 0.42, 1.5), WALNUT, o => o.position.set(0, 0.2, 0.06)],
+        [box(0.23, 0.36, 1.5), WALNUT, o => o.position.set(-half - 0.13, 0.54, 0.06)],
+        [box(0.23, 0.36, 1.5), WALNUT, o => o.position.set(half + 0.13, 0.54, 0.06)],
+        [box(half * 2 + 0.5, 0.34, 0.09), WALNUT, o => o.position.set(0, 0.68, -0.6)],
+        [box(half * 2 + 0.1, 0.022, 0.012), BRASS, o => o.position.set(0, 0.79, -0.548)],
+        [box(half * 2 + 0.1, 0.022, 0.012), BRASS, o => o.position.set(0, 0.63, -0.548)],
+        [box(half * 2, 0.02, 0.05), CLOTH, o => o.position.set(0, 0.565, -0.53)],
+        [box(half * 2 + 0.5, 0.03, 0.02), BRASS, o => o.position.set(0, 0.33, 0.815)],
+        [box(0.2, 0.022, 0.012), BRASS, o => o.position.set(-half - 0.13, 0.7, 0.815)],
+        [box(0.2, 0.022, 0.012), BRASS, o => o.position.set(half + 0.13, 0.7, 0.815)],
+      ],
+      V3(),
+    );
+    const hammers = keys.map(k => put([[box(0.028, 0.028, 0.34), C(0.4, 0.2, 0.08), o => o.position.set(0, 0, -0.17)], [box(0.075, 0.15, 0.085), C(0.55, 0.36, 0.2), o => o.position.set(0, 0.03, -0.35)]], V3(k.position.x, 0.8, -0.66)));
+    g.add(root);
+    return { root, keys, hammers, dark, half, W };
+  }
+  const wire = () =>
+    fxQuad(
+      fxMat(
+        { amp: { value: 0 }, n: { value: 3 }, fade: { value: 1 } },
+        `uniform float amp,n,fade;
+        void main(){
+          float y=v.y*2.-1., w=amp*.62*sin(v.x*3.14159*n)*cos(t*95.), b=amp*.62*abs(sin(v.x*3.14159*n));
+          float px=fwidth(y)*1.1, l=smoothstep(.02+px,.0,abs(y-w)), h=smoothstep(b+.03,b*.7,abs(y))*amp;
+          gl_FragColor=vec4((vec3(1.05,.62,.22)*l*(.55+4.*amp)+vec3(3.6,1.9,.6)*h*(.35+.65*exp(-sq((v.x-1.)*3.))))*a*smoothstep(0.,.03,v.x),1.);
+        }`,
+      ),
+      24,
+    );
+  async function littleStar(c) {
+    const { tv } = c;
+    if (!tv) return;
+    const foes = c.shotViews().filter((v, i, l) => l.indexOf(v) === i),
+      g = stageGroup(),
+      at = V3(tv.home.x, 0, tv.home.z + 1.75),
+      realm = openRealm({ ...SALON, center: at.clone(), uni: salonUni(tv.home, 3.6) }),
+      filmBars = film({ bars: true }),
+      T0 = 470,
+      Q = 178,
+      tune = score('C5 C5 G5 G5 A5 A5 G5:2', Q, T0),
+      bass = score('C3 C4 E4 C4 F4 C4 E4:2', Q, T0),
+      F = tune[6].at,
+      END = F + 780,
+      piano = clavier(g, at),
+      strings = piano.keys.map((k, i) => {
+        const m = wire();
+        m.A = at.clone().add(V3(k.position.x, 0.96, -1));
+        m.u.n.value = 2 + (i % 3);
+        m.amp = 0;
+        g.add(m);
+        return m;
+      }),
+      lights = [-1, 1].flatMap(s => [0, 1].map(i => {
+        const m = candle(0.16 + 0.12 * i, 1.05);
+        m.position.set(at.x + s * (piano.half + 0.02 + 0.24 * i), 0.8, at.z - 0.42);
+        m.goal = 1.2;
+        g.add(m);
+        return m;
+      })),
+      row = gather(tv, foes),
+      stand = rise(foes, 0.42, tv, row.seats),
+      staff = barStaff(g, foes, row.list);
+    let last = 0,
+      show = null,
+      ring = 0;
+    BGM.duck((END + 200) / playSpeed);
+    cam(at, 0.3, 2.25, 2.55, { y: 1.02, z: -1.35 }, 50, 8);
+    await play(
+      g,
+      END,
+      (_, t, cue) => {
+        const dt = Math.min(60, t - last) / 1000,
+          k = ease.outCubic(phase(t, 0, 380)) * (1 - ease.inCubic(phase(t, END - 430, END - 30))),
+          n = tune.filter(e => t >= e.at).length;
+        last = t;
+        realm.reveal(k);
+        realm.u.uLit.value = 0.85 + 0.35 * phase(n, 0, 7);
+        stand.set(smooth(phase(t, 120, 420)) * (1 - smooth(phase(t, END - 430, END - 60))), t * 0.002);
+        piano.root.position.y = -1.5 * (1 - ease.outBack(phase(t, 60, 400))) - 1.7 * ease.inCubic(phase(t, END - 400, END - 60));
+        for (const m of lights) {
+          m.position.y = 0.8 + piano.root.position.y;
+          m.burn(t, dt);
+        }
+        ring *= Math.exp(-dt * 7);
+        staff.set(phase(t, T0 - 60, T0 + 260), t, ring * 0.4, 0.55 - 0.55 * phase(t, END - 420, END - 200));
+        for (const m of piano.keys) {
+          m.dip = damp(m.dip, 0, 13, dt);
+          m.rotation.x = 0.075 * m.dip;
+        }
+        piano.hammers.forEach((h, i) => (h.rotation.x = 1.15 - 1.15 * sat(piano.keys[i].dip * 1.4)));
+        strings.forEach((m, i) => {
+          m.amp *= Math.exp(-dt * 2.6);
+          const B = tv.root.position.clone().add(V3((i - 7) * 0.062, 0.3 + 0.055 * Math.abs(i - 7), 0.06)),
+            A = m.A.clone().setY(m.A.y + piano.root.position.y),
+            d = B.clone().sub(A),
+            len = d.length(),
+            z = camera.position.clone().sub(A).normalize(),
+            y = z.clone().cross(d).normalize();
+          m.position.copy(A).addScaledVector(d, 0.5);
+          m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(d.normalize(), y, d.clone().cross(y)));
+          m.scale.set(len, 0.34, 1);
+          m.u.amp.value = m.amp;
+          m.u.t.value = t * 0.001;
+          m.u.a.value = k * phase(t, 260, 460);
+        });
+        cue(260, () => (show = vacate(foes)));
+        cue(END - 210, () => show());
+        perform(t, cue, tune, (e, late) => Sfx.fortepiano(e.hz, late, e.i === 6 ? 1.25 : 1, e.len / 1000 + 0.12));
+        perform(t, cue, bass, (e, late) => Sfx.fortepiano(e.hz, late, 0.5, e.len / 1000));
+        for (const e of tune) {
+          const i = KEYS.indexOf(e.n);
+          cue(e.at - 45, () => (piano.keys[i].dip = 1));
+          cue(e.at, () => {
+            strings[i].amp = 1;
+            ring = 1;
+            const p = strings[i].A;
+            sparks(p, 5, { speed: 1.2, up: 1.8, life: 0.3, w: 0.012, colors: [GILT], gravity: 3 });
+            if (e.i < 6) {
+              tap(c, (e.i + 1) / 8);
+              CamRig.shake(0.05);
+            }
+          });
+        }
+        cue(F, () => {
+          for (const j of [3, 7, 10]) strings[j].amp = 1;
+          Sfx.fortepiano(hz('C5'), 0, 0.7, 0.6);
+          const p = tv.chest.clone().add(V3(0, 0.3, 0.1));
+          flashLight(p, 0xffc56a, 12, 240);
+          ringBurst(p, camera.position.clone().sub(p), GILT.clone(), 1.7, 340);
+          sparks(p, 30, { speed: 3.4, up: 1.8, life: 0.55, w: 0.02, colors: [GILT, IVORY], gravity: 3 });
+          c.impact(null, { hitstop: 60, shake: 0.32, sparks: false, knock: 0.24, heavy: true });
+        });
+      },
+      () => {
+        realm.dispose();
+        stand.free();
+        if (show) show();
+      },
+    );
+    filmBars.free();
+    CamRig.reset(2.4);
+  }
+
+  /* ---------- 터키 행진곡 K.331 ----------
+     객석을 휘도는 오선지 길. 깃털 모자를 쓴 음표들이 발맞춰 내려와 제 음에 한 명씩 적에게 뛰어든다 */
+  function staffRoad(path, wide, bank) {
+    const N = 150,
+      pos = [],
+      uv = [],
+      ix = [],
+      nor = [];
+    const len = path.getLength();
+    const frame = s => {
+      const p = path.getPointAt(s),
+        q = path.getTangentAt(s),
+        flat = q.clone().cross(V3(0, 1, 0)).normalize(),
+        w = flat.multiplyScalar(Math.cos(bank(s))).add(V3(0, Math.sin(bank(s)), 0)).normalize(),
+        n = w.clone().cross(q).normalize();
+      return { p, q, w, n };
+    };
+    for (let i = 0; i <= N; i++) {
+      const s = i / N,
+        { p, w, n } = frame(s);
+      for (const e of [-0.5, 0.5]) {
+        pos.push(...p.clone().addScaledVector(w, e * wide).toArray());
+        uv.push(s, e + 0.5);
+        nor.push(...n.toArray());
+      }
+      if (i) ix.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    geo.setIndex(ix);
+    const m = new T.Mesh(
+      geo,
+      fxMat(
+        { k: { value: 0 }, tail: { value: 0 }, len: { value: len / wide }, beat: { value: 0 } },
+        `varying vec3 n,e; uniform float k,tail,len,beat;
+        void main(){
+          if(v.x>k||v.x<tail) discard;
+          float x=v.x*len, y=v.y*8.-2., px=fwidth(y), l=abs(y-clamp(floor(y+.5),0.,4.));
+          vec3 c=vec3(.80,.66,.43)*(.72+.35*fb(vec2(x*3.,v.y*4.))); c*=1.-.45*sq(v.y*2.-1.)*fb(vec2(x*5.,v.y*9.));
+          float ink=smoothstep(.055+px*.8,.035,l), bar=smoothstep(.035,.02,abs(fract(x/2.6)-.5)*2.6)*step(0.,y)*step(y,4.);
+          c=mix(c,vec3(.035,.018,.012),clamp(ink*.9+bar*.9,0.,1.));
+          float ed=min(v.y,1.-v.y); c=mix(c,vec3(1.5,.86,.27)*(.75+.5*ns(vec2(x*9.,1.))),smoothstep(.045,.035,ed));
+          vec3 N=normalize(n), V=normalize(e); float d=abs(dot(N,normalize(vec3(-.3,.8,.55))));
+          c*=(.34+.80*d)*vec3(1.,.86,.66)*(1.+.25*beat); c+=vec3(2.4,1.2,.35)*(exp(-(k-v.x)*len*1.6)*.7);
+          gl_FragColor=vec4(c,a);
+        }`,
+        { add: false, vert: 'varying vec2 v; varying vec3 n,e; void main(){ v=uv; vec4 w=modelMatrix*vec4(position,1.); n=mat3(modelMatrix)*normal; e=cameraPosition-w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }' },
+      ),
+    );
+    m.material.depthWrite = true;
+    m.renderOrder = 3;
+    m.frustumCulled = false;
+    m.u = m.material.uniforms;
+    m.frame = frame;
+    m.len = len;
+    return m;
+  }
+  /** 행진하는 음표: 검은 머리와 기둥, 꼬리 두 갈래(16분음표), 붉은 깃털 모자. 발은 따로 움직인다 */
+  const soldier = () =>
+    fuse([
+      [new T.SphereGeometry(0.15, 18, 12), EBONY, o => (o.scale.set(1.22, 0.9, 0.9), (o.rotation.z = 0.32), o.position.set(0, 0.24, 0))],
+      [box(0.034, 0.66, 0.034), EBONY, o => o.position.set(0.155, 0.58, 0)],
+      [box(0.2, 0.06, 0.03), EBONY, o => (o.position.set(0.25, 0.8, 0), (o.rotation.z = -0.55))],
+      [box(0.2, 0.06, 0.03), EBONY, o => (o.position.set(0.25, 0.67, 0), (o.rotation.z = -0.55))],
+      [new T.CylinderGeometry(0.085, 0.062, 0.15, 14), CLOTH, o => o.position.set(0.155, 0.97, 0)],
+      [new T.CylinderGeometry(0.09, 0.09, 0.024, 14), BRASS, o => o.position.set(0.155, 0.9, 0)],
+      [new T.CylinderGeometry(0.094, 0.094, 0.018, 14), BRASS, o => o.position.set(0.155, 1.045, 0)],
+      [new T.SphereGeometry(0.05, 10, 8), C(0.82, 0.76, 0.66), o => (o.scale.set(0.8, 1.9, 0.8), (o.rotation.z = -0.14), o.position.set(0.165, 1.15, 0))],
+      [new T.TorusGeometry(0.152, 0.012, 6, 24), BRASS, o => (o.scale.set(1.2, 0.9, 1), (o.rotation.z = 0.32), o.position.set(0, 0.24, 0))],
+    ]);
+  async function rondo(c) {
+    const { tv } = c;
+    if (!tv) return;
+    const foes = c.shotViews().filter((v, i, l) => l.indexOf(v) === i),
+      g = stageGroup(),
+      at = tv.home.clone().setY(0),
+      realm = openRealm({ ...HOUSE, center: at, uni: houseUni(at) }),
+      filmBars = film({ bars: true }),
+      T0 = 760,
+      S16 = 88,
+      tune = score('B4 A4 G#4 A4 C5:2 -:2 D5 C5 B4 C5 E5:2 -:2 F5 E5 D#5 E5 B5 A5 G#5 A5 B5 A5 G#5 A5 C6:4', S16, T0),
+      N = tune.length,
+      F = tune[N - 1].at,
+      END = F + 1050,
+      accent = [4, 9, N - 1],
+      sx = tv.home.x > 0.4 ? -1 : 1, // 길이 들어오는 쪽
+      P = (x, y, z) => V3(at.x - sx * x, y, at.z + z),
+      path = new T.CatmullRomCurve3([P(-9.6, 5.6, 1.5), P(-7.6, 5.3, -4.6), P(-1.6, 4.7, -7), P(4.8, 3.9, -5.2), P(6, 3, -0.6), P(3.9, 2.05, 1.7), P(1.75, 1.35, 1.35), P(0.95, 1.2, 0.8)], false, 'centripetal'),
+      road = staffRoad(path, 1.35, s => mix(0.95, 0.42, smooth(phase(s, 0.6, 0.95)))),
+      SPAN = (road.len / 0.36) * S16, // 길 전체를 걷는 데 걸리는 시간: 음표 사이가 0.36
+      troop = new T.InstancedMesh(soldier(), lacquer({ side: T.DoubleSide }), N),
+      feet = [0, 1].map(() => new T.InstancedMesh(fuse([[box(0.12, 0.05, 0.07), BRASS, o => o.position.set(0.02, 0.025, 0)], [box(0.024, 0.12, 0.024), EBONY, o => o.position.set(0, 0.09, 0)]]), lacquer(), N)),
+      dummy = new T.Object3D(),
+      row = gather(tv, foes, sx),
+      stand = rise(foes, 0, tv, row.seats),
+      staff = barStaff(g, foes, row.list),
+      wide = camera.aspect < 1 ? 0 : Math.min(3, row.more); // 곁에 선 적만큼 넓게 잡는다
+    for (const m of [troop, ...feet]) {
+      m.frustumCulled = false;
+      m.renderOrder = 5;
+      g.add(m);
+    }
+    g.add(road);
+    let last = 0,
+      show = null,
+      beat = 0,
+      ring = 0;
+    BGM.duck((END + 200) / playSpeed);
+    cam(at, sx * 1.1, 2.35, 5.4, { x: -sx * 1, y: 1.75, z: -0.6 }, 54, 5);
+    await play(
+      g,
+      END,
+      (_, t, cue) => {
+        const dt = Math.min(60, t - last) / 1000,
+          k = ease.outCubic(phase(t, 0, 460)) * (1 - ease.inCubic(phase(t, END - 480, END - 40)));
+        last = t;
+        beat *= Math.exp(-dt * 9);
+        ring *= Math.exp(-dt * 7);
+        realm.reveal(k);
+        realm.u.uLit.value = 0.92 + 0.35 * beat;
+        realm.u.uBeat.value = beat;
+        stand.set(smooth(phase(t, 160, 480)) * (1 - smooth(phase(t, END - 480, END - 80))), t * 0.002);
+        staff.set(phase(t, T0 - 100, T0 + 300), t, ring * 0.4, 0.7 - 0.7 * phase(t, END - 420, END - 200));
+        road.u.k.value = 1.01 * ease.inOutCubic(phase(t, 60, T0 - 40));
+        road.u.tail.value = 1.01 * ease.inCubic(phase(t, F + 120, END - 260));
+        road.u.beat.value = beat;
+        const goal = tv.root.position.clone().add(V3(0, 0.75, 0.25));
+        for (let i = 0; i < N; i++) {
+          const e = tune[i],
+            left = e.at - t,
+            s = 1 - (left - 150) / SPAN,
+            step = (t - T0) / (S16 * 2),
+            hop = Math.abs(Math.sin((step * Math.PI) / 1)),
+            seen = s <= 1 ? smooth(phase(road.u.k.value, s, s + 0.02)) : 1;
+          let size = 0.86 * seen;
+          if (left <= 0 || s < 0) size = 0;
+          const f = road.frame(clamp(s, 0, 1));
+          dummy.up.set(0, 1, 0);
+          // 카메라를 향해 옆으로 선 채 길을 따라 걷는다
+          dummy.position.copy(f.p).addScaledVector(f.n, 0.01);
+          const leap = phase(left, 150, 0);
+          dummy.quaternion.copy(camera.quaternion);
+          dummy.rotateZ(0.13 * Math.sin(step * Math.PI) + (s > 1 ? -sx * leap * 5.2 : 0));
+          if (s > 1) dummy.position.lerp(goal, leap).add(V3(0, 0.75 * Math.sin(Math.PI * leap), 0));
+          else dummy.position.y += 0.1 * hop;
+          dummy.scale.set(size * (sx > 0 ? 1 : 1), size, size);
+          dummy.updateMatrix();
+          troop.setMatrixAt(i, dummy.matrix);
+          feet.forEach((m, j) => {
+            const w = Math.max(0, Math.sin((step + j) * Math.PI)),
+              q = dummy.position.clone();
+            dummy.position.add(V3((j ? 0.07 : -0.07) * size, (0.05 + 0.07 * w - 0.06) * size, 0.02));
+            dummy.updateMatrix();
+            m.setMatrixAt(i, dummy.matrix);
+            dummy.position.copy(q);
+          });
+        }
+        for (const m of [troop, ...feet]) m.instanceMatrix.needsUpdate = true;
+        cue(360, () => (show = vacate(foes)));
+        cue(END - 400, () => show());
+        cue(30, () => Sfx.whoosh());
+        cue(T0 - 300, () => cam(at, sx * (0.75 + 0.25 * wide), 1.95, 4.5 + 0.25 * wide, { x: sx * (0.32 * wide - 0.75), y: 1.4, z: -0.4 }, 52, 1.6));
+        perform(t, cue, tune, (e, late) => {
+          const big = accent.includes(e.i);
+          Sfx.fortepiano(e.hz, late, big ? 1.2 : 0.95, e.len / 1000 + 0.05);
+          Sfx.fortepiano(e.hz * 2, late, big ? 0.4 : 0.26, e.len / 1000);
+          if (big || e.i % 4 === 0 || e.i === 5) Sfx.janissary(late, big ? 1 : 0.75, big);
+          if (big) for (const x of e.i === N - 1 ? ['A2', 'A3', 'E4', 'A4'] : ['A2', 'E4']) Sfx.fortepiano(hz(x), late, 0.7, 0.35);
+        });
+        for (const e of tune) {
+          const big = accent.includes(e.i);
+          cue(e.at, () => {
+            beat = big ? 1.3 : 0.6;
+            ring = 1;
+            if (e.i < N - 1) {
+              tap(c, (e.i + 1) / (N + 2), { push: big ? 0.16 : 0.07 });
+              CamRig.shake(big ? 0.2 : 0.06);
+            }
+            if (big && e.i < N - 1) cymbal(goal, 1.5);
+          });
+        }
+        cue(tune[4].at, () => c.applyType(['tlShift']));
+        cue(F - 260, () => cam(at, sx * (0.3 + 0.4 * wide), 1.75, 3.9 + 0.3 * wide, { x: sx * 0.5 * wide, y: 1.15 + (camera.aspect < 1 && row.more ? 0.5 : 0), z: -0.2 }, 50, 5));
+        cue(F, () => {
+          cymbal(goal, 2.6);
+          Sfx.crystal(0.3);
+          flashLight(goal, 0xffc56a, 34, 300);
+          CamRig.shake(0.35);
+          realm.ring(at, 1.6, 9, 1);
+          sparks(goal, 60, { speed: 5.4, up: 2.2, life: 0.8, w: 0.026, len: 0.08, colors: [GILT, IVORY, RUBY], gravity: 3.4 });
+          c.impact(null, { hitstop: 100, shake: 0.5, sparks: false, knock: 0.34, heavy: true });
+        });
+        cue(F + 200, () => Sfx.ovation(0.8));
+      },
+      () => {
+        realm.dispose();
+        stand.free();
+        if (show) show();
+      },
+    );
+    filmBars.free();
+    CamRig.reset(2.4);
+  }
+  /** 심벌즈: 두드린 놋쇠 판이 번쩍이며 울려 퍼진다 */
+  function cymbal(p, r) {
+    const g = stageGroup(),
+      m = fxQuad(
+        fxMat(
+          { k: { value: 0 } },
+          `uniform float k; void main(){ vec2 p=v*2.-1.; float r=length(p), n=atan(p.y,p.x), f=.16+.84*(1.-pow(1.-k,2.6)); if(r>1.) discard;
+            float disc=smoothstep(f,f-.03,r), lines=.6+.4*sin(r*150.), sheen=pow(abs(cos(n*1.+k*5.)),18.)+.6*pow(abs(cos(n*1.+1.9+k*4.)),26.);
+            float rim=exp(-sq((r-f)*34.)); gl_FragColor=vec4((vec3(2.6,1.45,.42)*(disc*lines*sheen*.8+disc*.05)+vec3(3.8,2.4,.9)*rim)*pow(1.-k,1.5)*a,1.); }`,
+          { depth: false },
+        ),
+        31,
+        r * 2,
+      );
+    m.position.copy(p);
+    g.add(m);
+    return play(g, 380, k => {
+      m.u.k.value = k;
+      m.quaternion.copy(camera.quaternion);
+    });
+  }
+
+  /* ---------- 밤의 여왕 (마술피리 K.620, 14번) ----------
+     불 꺼진 극장. 붉은 막에 여왕의 그림자가 드리우고, 스타카토 고음마다 머리 위 샹들리에의 수정이 깨져 쏟아진다.
+     첫 번째 높은 바(F6)에 사슬이 끊기고, 두 번째에 샹들리에가 통째로 떨어진다 */
+  const QUEEN = [
+    900,
+    1000,
+    c => {
+      const shape = (pts, close = true) => {
+        c.beginPath();
+        c.moveTo(pts[0][0], pts[0][1]);
+        for (const p of pts.slice(1)) p.length === 2 ? c.lineTo(...p) : p.length === 4 ? c.quadraticCurveTo(...p) : c.bezierCurveTo(...p);
+        if (close) c.closePath();
+        c.fill();
+      };
+      c.fillStyle = '#000';
+      // 왕관: 부챗살처럼 뻗은 가시
+      for (let i = 0; i < 9; i++) {
+        const L = i % 2 ? 78 : 138 - 7 * Math.abs(i - 4);
+        c.save();
+        c.translate(450, 262);
+        c.rotate(((i - 4) / 4) * 0.98);
+        c.beginPath();
+        c.moveTo(-17, -46);
+        c.quadraticCurveTo(-5, -52 - L * 0.5, 0, -56 - L);
+        c.quadraticCurveTo(5, -52 - L * 0.5, 17, -46);
+        c.fill();
+        c.beginPath();
+        c.arc(0, -58 - L, i % 2 ? 6 : 10, 0, TAU);
+        c.fill();
+        c.restore();
+      }
+      shape([[392, 240], [450, 186, 508, 240], [512, 266], [450, 238, 388, 266]]);
+      // 얼굴 · 올린 머리 · 목 · 귀걸이
+      c.beginPath();
+      c.ellipse(450, 278, 42, 54, 0, 0, TAU);
+      c.fill();
+      for (const x of [-1, 1]) {
+        c.beginPath();
+        c.ellipse(450 + x * 38, 268, 20, 30, x * 0.3, 0, TAU);
+        c.fill();
+        c.beginPath();
+        c.ellipse(450 + x * 45, 322, 5, 13, 0, 0, TAU);
+        c.fill();
+      }
+      shape([[432, 318], [434, 350, 420, 372], [480, 372], [466, 350, 468, 318]]);
+      // 어깨 · 잘록한 허리 · 종 모양 치마
+      shape([[360, 392], [384, 366, 432, 364], [468, 364], [516, 366, 540, 392], [528, 440, 498, 492], [488, 516, 492, 534], [612, 580, 684, 720], [736, 850, 756, 1000], [144, 1000], [164, 850, 216, 720], [288, 580, 408, 534], [412, 516, 402, 492], [372, 440, 360, 392]]);
+      // 치켜든 두 팔: 손끝까지 가늘어지고, 팔꿈치 아래로 긴 소매가 흘러내린다
+      for (const s of [-1, 1]) {
+        c.save();
+        c.translate(450, 0);
+        c.scale(s, 1);
+        shape([[70, 384], [130, 386, 182, 340], [222, 286, 238, 214], [240, 190, 234, 172], [232, 160, 240, 158], [246, 164, 250, 176], [250, 160, 256, 150], [264, 150, 262, 170], [266, 158, 274, 156], [280, 160, 272, 182], [274, 190, 266, 214], [258, 300, 214, 368], [160, 430, 78, 428]]);
+        shape([[196, 330], [234, 298, 254, 250], [286, 340, 296, 450], [300, 540, 322, 640], [262, 590, 232, 520], [208, 470, 168, 404]]);
+        c.restore();
+      }
+    },
+  ];
+  /** 샹들리에의 수정: 저마다 제 음에 떨어져 고른 적 위에서 깨진다. t 초 */
+  function crystals(list) {
+    const oct = new T.OctahedronGeometry(1, 0),
+      geo = new T.InstancedBufferGeometry();
+    oct.computeVertexNormals();
+    geo.setAttribute('position', oct.attributes.position);
+    geo.setAttribute('normal', oct.attributes.normal);
+    geo.instanceCount = list.length;
+    const put = (n, k, f) => geo.setAttribute(n, new T.InstancedBufferAttribute(new Float32Array(list.flatMap(f)), k));
+    put('aP', 4, d => [d.p.x, d.p.y, d.p.z, d.s]);
+    put('aV', 4, d => [d.v.x, d.v.y, d.v.z, d.at]);
+    put('aD', 1, d => [d.down || 0]); // 이미 내려와 있던 만큼
+    put('aR', 4, d => [Math.random() * 6.28, 4 + 9 * Math.random(), Math.random(), d.life]);
+    const m = new T.Mesh(
+      geo,
+      new T.ShaderMaterial({
+        uniforms: { t: { value: 0 }, at: { value: V3() }, sway: { value: new T.Vector3() }, lit: { value: 1 }, ring: { value: 0 }, a: { value: 1 } },
+        transparent: true,
+        vertexShader: `attribute vec4 aP,aV,aR; attribute float aD; uniform float t; uniform vec3 at,sway; varying vec3 n,e; varying float h,z;
+          mat3 rot(float a,float b){ float s=sin(a),c=cos(a),p=sin(b),q=cos(b); return mat3(c,0.,-s,0.,1.,0.,s,0.,c)*mat3(1.,0.,0.,0.,q,p,0.,-p,q); }
+          void main(){
+            float s=max(0.,t-aV.w), f=step(aV.w,t); vec3 o=aP.xyz; vec2 k=sway.xy*o.y;
+            o.xz+=sway.xy*(-o.y+.6); o.y+=dot(sway.xy,o.xz)*.8-mix(sway.z,aD,f);
+            vec3 w=at+o+aV.xyz*s-vec3(0.,.5*GRAV*s*s,0.);
+            h=aR.z; z=f*step(aR.w,s); mat3 R=rot(aR.x+f*aR.y*s+(1.-f)*.25*sin(t*2.+aR.x),f*aR.y*.7*s);
+            vec3 q=R*(position*vec3(.42,1.,.42)*aP.w*(1.+.75*f)*(1.-z)); n=R*normalize(normal*vec3(1.,.42,1.)); w+=q; e=cameraPosition-w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+          }`.replace('GRAV', '15.'),
+        fragmentShader: `varying vec3 n,e; varying float h,z; uniform float lit,ring,t,a;
+          void main(){
+            if(z>.5) discard; vec3 N=normalize(n), V=normalize(e), R=reflect(-V,N); if(!gl_FrontFacing) N=-N;
+            float g=pow(max(0.,dot(R,normalize(vec3(-.3,.85,.4)))),22.)+pow(max(0.,dot(R,normalize(vec3(.75,.1,.6)))),30.)+pow(max(0.,dot(R,normalize(vec3(-.8,-.15,.5)))),30.), f=pow(1.-abs(dot(N,V)),2.);
+            vec3 p=.5+.5*cos(6.2832*(dot(R,vec3(.9,.5,.3))*1.6+h+vec3(0.,.33,.67)));
+            vec3 c=vec3(.30,.155,.055)*(.35+.65*abs(R.y))+vec3(1.1,.72,.36)*f+mix(vec3(4.2,3.3,2.),p*4.5,.35)*g+vec3(2.6,1.8,1.)*ring*(.15+f);
+            gl_FragColor=vec4(c*lit,(.55+.45*clamp(f+g+ring*.4,0.,1.))*a);
+          }`,
+      }),
+    );
+    m.frustumCulled = false;
+    m.renderOrder = 27;
+    m.u = m.material.uniforms;
+    return m;
+  }
+  const RINGS = [
+    [0.5, 0.72],
+    [1.05, 0.28],
+    [1.65, -0.2],
+  ];
+  function lustre(g) {
+    const frame = new T.Mesh(
+        fuse([
+          ...RINGS.map(([r, y]) => [new T.TorusGeometry(r, 0.035, 8, 56), BRASS, o => ((o.rotation.x = Math.PI / 2), o.position.set(0, y, 0))]),
+          ...RINGS.map(([r, y]) => [new T.CylinderGeometry(r * 0.985, r * 0.95, 0.09, 56, 1, true), BRASS, o => o.position.set(0, y - 0.05, 0)]),
+          [new T.CylinderGeometry(0.05, 0.09, 1.5, 14), BRASS, o => o.position.set(0, 0.55, 0)],
+          [new T.SphereGeometry(0.17, 18, 12), BRASS, o => o.position.set(0, 0.95, 0)],
+          [new T.SphereGeometry(0.22, 18, 12), BRASS, o => (o.scale.set(1, 0.7, 1), o.position.set(0, -0.15, 0))],
+          ...Array.from({ length: 12 }, (_, i) => [new T.CylinderGeometry(0.016, 0.022, 1.66, 7), BRASS, o => ((o.rotation.order = 'YXZ'), (o.rotation.y = (i / 12) * TAU), (o.rotation.z = Math.PI / 2 - 0.16), o.position.set(Math.cos((i / 12) * TAU) * 0.82, -0.08, -Math.sin((i / 12) * TAU) * 0.82))]),
+          ...Array.from({ length: 12 }, (_, i) => [new T.CylinderGeometry(0.028, 0.032, 0.22, 10), C(0.9, 0.82, 0.62), o => o.position.set(Math.cos((i / 12) * TAU) * 1.65, -0.03, Math.sin((i / 12) * TAU) * 1.65)]),
+          ...Array.from({ length: 6 }, (_, i) => [new T.CylinderGeometry(0.026, 0.03, 0.2, 10), C(0.9, 0.82, 0.62), o => o.position.set(Math.cos((i / 6) * TAU + 0.3) * 1.05, 0.44, Math.sin((i / 6) * TAU + 0.3) * 1.05)]),
+        ]),
+        lacquer({ side: T.DoubleSide }),
+      ),
+      root = new T.Group(),
+      fires = [...Array.from({ length: 12 }, (_, i) => V3(Math.cos((i / 12) * TAU) * 1.65, 0.2, Math.sin((i / 12) * TAU) * 1.65)), ...Array.from({ length: 6 }, (_, i) => V3(Math.cos((i / 6) * TAU + 0.3) * 1.05, 0.66, Math.sin((i / 6) * TAU + 0.3) * 1.05))].map(p => {
+        const m = flame(28);
+        m.position.copy(p);
+        m.scale.setScalar(0.62);
+        root.add(m);
+        return m;
+      });
+    root.add(frame);
+    g.add(root);
+    return { root, frame, fires };
+  }
+  async function nightQueen(c) {
+    const { uv, tv } = c,
+      foes = c.shotViews().filter((v, i, l) => l.indexOf(v) === i);
+    if (!foes.length) return;
+    const heart = foes.reduce((p, v) => p.add(v.home), V3()).divideScalar(foes.length).setY(0),
+      front = Math.max(...foes.map(v => v.home.z)),
+      at = V3(heart.x, 0, heart.z),
+      g = stageGroup(),
+      realm = stageRealm(at, 5.4),
+      U = realm.u,
+      filmBars = film({ bars: true }),
+      ev = c.seg.find(e => e.t === 'bars'),
+      T0 = 820,
+      E8 = 154,
+      //   여린 올림 넷 → 스타카토 여덟 → 내달리는 여덟 → 높은 바 → 다시 높은 바 → 맺음
+      tune = score('A5:.5 G5:.5 A5:.5 Bb5:.5 C6 C6 C6 C6 C6 C6 C6 C6 F5 F5 F5 C5 G5 G5 G5 C5 A5 F5 A5 C6 F6 C6 D6 Bb5 A5 F5 A5 C6 F6 C6 D6 Bb5 C6:3', E8, T0),
+      high = tune.filter(e => e.n === 'F6').map(e => e.at),
+      [X1, X2] = high,
+      END = X2 + 1650,
+      FALL = 0.34, // 수정이 떨어지는 데 걸리는 시간(초)
+      TOP = 5.25,
+      hung = lustre(g),
+      beats = tune.filter(e => e.i >= 4 && e.at < X2 && e.at !== X1), // 수정이 적에게 닿는 음
+      shadow = fxQuad(
+        fxMat(
+          { map: { value: canvasSheet('밤의여왕', ...QUEEN).map }, k: { value: 0 }, sing: { value: 0 } },
+          `uniform sampler2D map; uniform float k,sing;
+          void main(){
+            vec2 p=v; p.x+=.006*sin(v.y*7.+t*1.3)+.0045*sin(v.x*64.); p.y+=.004*sin(t*1.7); p=(p-vec2(.5,.0))*vec2(1.-.03*sing,1.-.05*sing)+vec2(.5,.0);
+            float s=0., b=.0045; for(int i=0;i<8;i++){ float n=float(i)*.7854; s+=texture2D(map,p+b*vec2(cos(n),sin(n))).a; } s/=8.;
+            float in1=step(.004,p.x)*step(p.x,.996)*step(p.y,.996)*smoothstep(.166,.176,v.y);
+            gl_FragColor=vec4(vec3(.006,.0004,.001),s*in1*k*.95);
+          }`,
+          { add: false },
+        ),
+        -3,
+        6.1,
+        6.8,
+      ),
+      list = [];
+    // 수정을 매단다: 테두리마다 두 줄, 사이에 늘어진 사슬, 아래에는 소쿠리
+    const hang = (p, s) => list.push({ p, s, v: V3(), at: 1e9, life: 9 });
+    for (const [r, y] of RINGS) {
+      const n = Math.round(few(46) * (0.4 + r * 0.62));
+      for (let i = 0; i < n; i++) {
+        const q = (i / n) * TAU;
+        hang(V3(Math.cos(q) * r, y - 0.2 - 0.05 * (i % 2), Math.sin(q) * r), 0.085);
+        if (i % 2) hang(V3(Math.cos(q) * r, y - 0.4, Math.sin(q) * r), 0.115);
+      }
+    }
+    for (let j = 0; j < 12; j++)
+      for (let i = 1; i < few(9); i++) {
+        const k = i / few(9),
+          q = (j / 12) * TAU,
+          r = mix(1.62, 1.05, k);
+        hang(V3(Math.cos(q) * r, mix(-0.2, 0.26, k) - 0.3 * Math.sin(k * Math.PI), Math.sin(q) * r), 0.05);
+      }
+    for (let j = 0; j < 5; j++)
+      for (let i = 0; i < few(26 - j * 5); i++) {
+        const q = ((i + j * 0.5) / few(26 - j * 5)) * TAU,
+          r = 1.15 * Math.cos((j / 5) * 1.45);
+        hang(V3(Math.cos(q) * r, -0.55 - 0.62 * Math.sin((j / 5) * 1.45), Math.sin(q) * r), 0.085);
+      }
+    hang(V3(0, -1.32, 0), 0.24);
+    // 음마다 떨어질 몫: 고른 적을 돌아가며 노린다
+    const order = list.map((_, i) => i).sort(() => Math.random() - 0.5),
+      per = Math.floor((list.length * 0.55) / beats.length);
+    beats.forEach((e, i) => {
+      const v = foes[i % foes.length];
+      for (let j = 0; j < per; j++) {
+        const d = list[order.pop()],
+          to = v.home.clone().add(V3((Math.random() - 0.5) * 0.9, 0.95 + (front - v.home.z > 0.6 ? 0.8 : 0) + 0.5 * Math.random(), 0.1)),
+          T1 = FALL * (0.9 + 0.2 * Math.random());
+        d.at = e.at / 1000 - T1;
+        d.life = T1;
+        d.v = to.sub(d.p).sub(V3(at.x, TOP, at.z)).divideScalar(T1).add(V3(0, 0.5 * 15 * T1, 0));
+      }
+    });
+    // 남은 것은 통째로 떨어질 때 사방으로 터진다
+    const LOW = 1.35,
+      crash = (X2 - 10) / 1000;
+    for (const i of order) {
+      const d = list[i],
+        a = Math.random() * TAU,
+        s = 3 + 7 * Math.random();
+      d.at = crash;
+      d.down = TOP - LOW;
+      d.life = 0.5 + 0.7 * Math.random();
+      d.v = V3(Math.cos(a) * s, 1.5 + 5.5 * Math.random(), Math.sin(a) * s * 0.8 + 1.5);
+    }
+    const glass = crystals(list),
+      stand = rise(foes),
+      groups = [...new Set((ev ? ev.foes : []).filter(f => f.n > 1).map(f => String(f.bar.slice().sort())))].map(k => barStaff(g, k.split(',').map(u => units[u]).filter(Boolean)));
+    glass.u.at.value.set(at.x, TOP, at.z);
+    g.add(shadow, glass);
+    shadow.position.set(at.x, 2.3, at.z - 5.3);
+    let last = 0,
+      show = null,
+      sing = 0,
+      swing = 0,
+      vs = 0,
+      hit = 0,
+      cut = 0;
+    BGM.duck((END + 300) / playSpeed);
+    cam(at, 0, 1.2, 6.5, { y: 3.05, z: -0.5 }, 57, 5);
+    await play(
+      g,
+      END,
+      (_, t, cue) => {
+        const dt = Math.min(60, t - last) / 1000,
+          k = ease.outCubic(phase(t, 0, 460)) * (1 - ease.inCubic(phase(t, END - 620, END - 60))),
+          drop = t < X2 - 330 ? 0 : ease.inCubic(phase(t, X2 - 330, X2)),
+          gone = t >= X2;
+        last = t;
+        realm.reveal(k);
+        sing *= Math.exp(-dt * 7);
+        hit *= Math.exp(-dt * 6);
+        U.uOpen.value = 0;
+        U.uLit.value = 0.2 + 0.1 * sing + (gone ? 1.1 * Math.exp(-(t - X2) / 260) - 0.1 * phase(t, X2, X2 + 400) : 0);
+        U.uSpot.value = (0.95 + 0.4 * sing) * smooth(phase(t, 420, 760)) * (1 - smooth(phase(t, X2 + 420, X2 + 1000)));
+        U.uPool.value = 3.2;
+        stand.set(smooth(phase(t, 200, 560)) * (1 - smooth(phase(t, END - 620, END - 100))), t * 0.002);
+        shadow.u.t.value = t * 0.001;
+        shadow.u.k.value = smooth(phase(t, 480, 900)) * (1 - smooth(phase(t, X2 + 500, X2 + 1200)));
+        shadow.u.sing.value = sing;
+        // 매달린 채 흔들리다가, 사슬이 끊기면 크게 기운다
+        vs += (-swing * 26 - vs * 1.6) * dt;
+        swing += vs * dt;
+        const lurch = cut * 0.34 * (1 - Math.exp(-(t - X1) / 90)),
+          Y = TOP + 3.4 * (1 - ease.outCubic(phase(t, 120, 820))) - lurch * 0.8 - (TOP - LOW) * drop,
+          tilt = swing * 0.5 + lurch * 0.75 * (1 + 0.25 * Math.sin((t - X1) * 0.012));
+        const slump = ease.outCubic(phase(t, X2, X2 + 260));
+        hung.root.position.set(at.x + 0.5 * slump, mix(Y, 0.16, slump) + 0.16 * Math.abs(Math.sin(slump * 7)) * (1 - slump), mix(at.z, front + 1.55, slump));
+        hung.root.rotation.set(0.34 * slump, 0.5 * slump, mix(tilt, -0.42, slump));
+        hung.root.visible = t < END - 420;
+        hung.frame.material.uniforms.lit.value = gone ? 1.1 - 0.75 * phase(t, X2 + 200, X2 + 1100) : 0.55 + 0.5 * smooth(phase(t, 300, 900)) + 0.8 * sing;
+        hung.fires.forEach((m, i) => {
+          m.u.k.value = gone ? 1.3 * (1 - phase(t, X2 + 90 + (i * 197) % 520, X2 + 240 + (i * 197) % 520)) : 0.95 * smooth(phase(t, 380 + i * 22, 620 + i * 22)) * (1 + 0.7 * sing);
+          m.u.t.value = t * 0.001;
+          m.quaternion.copy(hung.root.quaternion).invert().multiply(camera.quaternion);
+        });
+        glass.u.t.value = t * 0.001;
+        glass.u.sway.value.set(tilt, 0, TOP - Y);
+        glass.u.lit.value = 0.35 + 0.75 * smooth(phase(t, 420, 900));
+        glass.u.ring.value = 0.7 * sing;
+        groups.forEach(s => s.set(phase(t, 560, T0), t, hit * 0.45, 0.62 - 0.62 * phase(t, X2 + 200, X2 + 700)));
+        cue(300, () => (show = vacate(foes)));
+        cue(END - 520, () => show());
+        cue(120, () => Sfx.gust());
+        cue(420, () => Sfx.wick());
+        cue(560, () => {
+          for (const f of ev ? ev.foes : []) if (units[f.uid] && f.n > 1) popLabel(units[f.uid].worldTop, `마디 ${f.n}명 · +${25 * (f.n - 1)}%`, 'critl');
+          c.applyType(['bars']);
+        });
+        cue(T0 + 200, () => cam(at, 0, 1.3, 6, { y: 2.85, z: -0.5 }, 56, 1.1));
+        perform(t, cue, tune, (e, late) => {
+          const F6 = e.n === 'F6',
+            end = e.at === X2,
+            final = e.i === tune.length - 1;
+          Sfx.soprano(e.hz, late, F6 ? 1.3 : e.i < 4 ? 0.8 : 1, end ? 0.5 : final ? 0.55 : F6 ? 0.15 : Math.min(0.1, (e.len / 1000) * 0.62));
+          if (e.i >= 4 && !final) Sfx.crystal(F6 ? 1.6 : 0.32, late);
+          // 현악: 두 음에 한 번씩 짧게 받쳐 준다
+          if (e.i >= 4 && (e.i - 4) % 2 === 0) {
+            const chord = e.i < 12 ? [['F3', 'A4', 'F4'], ['E3', 'G4', 'C5'], ['D3', 'A4', 'F4'], ['C3', 'A4', 'F4']][(e.i - 4) >> 1] : (e.i >> 1) % 2 ? ['C3', 'E4', 'G4'] : ['F3', 'A4', 'C5'];
+            for (const x of chord) Sfx.strings(hz(x), late, F6 ? 1 : 0.5, 0.1);
+          }
+          if (end || final) for (const x of ['F2', 'F3', 'C4', 'A4', 'F5']) Sfx.strings(hz(x), late, end ? 1.1 : 0.7, 0.5);
+        });
+        beats.forEach((e, i) =>
+          cue(e.at - FALL * 1000, () => {
+            // 깨져 떨어지는 줄기
+            const to = foes[i % foes.length].chest.clone().add(V3(0, 0.55, 0.1));
+            streaks(
+              Array.from({ length: few(9) }, (_, j) => {
+                const a = (i * 2.4 + j * 0.13) % TAU,
+                  p = V3(at.x + Math.cos(a) * 1.5, glass.u.at.value.y - glass.u.sway.value.z - 0.3, at.z + Math.sin(a) * 1.5),
+                  q = to.clone().add(rndDir().multiplyScalar(0.35));
+                return { p, v: q.sub(p).divideScalar(FALL).add(V3(0, 7.5 * FALL, 0)), at: Math.random() * 0.03, life: FALL, w: 0.012 + 0.014 * Math.random(), len: 0.09, c: j % 3 ? IVORY : C(2.6, 3, 4) };
+              }),
+              { gravity: 15 },
+            );
+          }),
+        );
+        for (const e of tune) {
+          cue(e.at, () => {
+            sing = e.n === 'F6' ? 1.6 : e.i < 4 ? 0.35 : 0.8;
+            vs += (e.i % 2 ? 1 : -1) * (e.n === 'F6' ? 0.9 : 0.16);
+            const b = beats.indexOf(e);
+            if (b < 0) return;
+            hit = 1;
+            tap(c, ((b + 1) / (beats.length + 1)) * 0.62, { push: 0.07, spark: false });
+            CamRig.shake(0.07);
+            const v = foes[b % foes.length],
+              p = v.chest.clone().add(V3(0, 0.62, 0.15));
+            sparks(p, 20, { speed: 3.6, up: 2.2, life: 0.46, w: 0.02, colors: [IVORY, C(3, 3.2, 4), GILT], gravity: 6 });
+          });
+        }
+        cue(X1, () => {
+          // 사슬이 끊긴다
+          cut = 1;
+          Sfx.clink();
+          Sfx.glass();
+          CamRig.shake(0.42);
+          hit = 1.6;
+          tap(c, 0.7, { push: 0.2 });
+          const p = V3(at.x, TOP, at.z);
+          ringBurst(p, camera.position.clone().sub(p), IVORY.clone(), 3.6, 460);
+          sparks(p, 70, { speed: 6, up: 1.2, life: 0.8, w: 0.02, len: 0.06, colors: [IVORY, GILT, C(3, 3.2, 4)], gravity: 7 });
+          RareStage.shockLens(p, true);
+        });
+        cue(X2 - 330, () => {
+          Sfx.whoosh();
+          cam(at, 0, 1.5, 5.9, { y: 1.5, z: -0.3 }, 52, 8);
+        });
+        cue(X2, () => {
+          const p = V3(at.x, 0.9, at.z + 0.3);
+          Sfx.explode();
+          Sfx.glass();
+          Sfx.crystal(2);
+          flashLight(p, 0xffd9a0, 30, 420);
+          CamRig.shake(0.95);
+          realm.ring(at, 2, 12, 1.3);
+          nova(V3(at.x, 0.05, at.z), { a: GILT.clone().multiplyScalar(0.42), b: IVORY.clone().multiplyScalar(0.26), r: 4.2, ms: 900, column: 0, dome: false });
+          RareStage.shockLens(p, true);
+          for (const [n, s, w] of [[90, 9, 0.026], [70, 5.5, 0.034]]) sparks(p, n, { speed: s, up: 1.7, life: 1, w, len: 0.07, colors: [IVORY, C(3, 3.3, 4.2), GILT, RUBY], gravity: 6 });
+          c.impact(null, { hitstop: 130, shake: 0.8, sparks: false, knock: 0.42, heavy: true });
+        });
+        cue(X2 + 260, () => Sfx.crystal(1.2));
+        cue(X2 + 620, () => Sfx.crystal(0.6));
+      },
+      () => {
+        realm.dispose();
+        stand.free();
+        if (show) show();
+      },
+    );
+    await c.eachExtra(async v => {
+      Sfx.crystal(0.8);
+      sparks(v.chest.clone().add(V3(0, 0.5, 0)), 22, { speed: 3.4, up: 2, life: 0.5, w: 0.018, colors: [IVORY, GILT], gravity: 6 });
+    }, 110);
+    filmBars.free();
+    CamRig.reset(2.2);
+  }
+  RareStage.arrivals.mozart = premiere;
+  CHOREO.mozart = { basic: littleStar, skill: rondo, ult: nightQueen };
 
   return { dread, fearUp, cleave };
 })();
@@ -93836,7 +95433,8 @@ const BGM = (() => {
     g0 = null,
     busy = '',
     buf = null,
-    bufId = '';
+    bufId = '',
+    hush = 0; // 이때까지는 작게 (인물이 직접 연주하는 동안)
   async function load(id) {
     if (bufId === id) return buf;
     const bin = atob(window.BGM_DATA[id][0]),
@@ -93861,6 +95459,11 @@ const BGM = (() => {
       out.connect(c.destination);
     }
     out.gain.setTargetAtTime(vol(), c.currentTime, 0.08);
+  }
+  /** 인물이 직접 연주하는 동안 배경음악을 줄인다 */
+  function duck(ms) {
+    hush = performance.now() + ms;
+    if (out) out.gain.setTargetAtTime(vol() * 0.06, Sfx.ctx().currentTime, 0.12);
   }
   function stop(t) {
     if (!src) return;
@@ -93926,7 +95529,7 @@ const BGM = (() => {
     if (document.hidden || !Sfx.ctx()) return;
     play(pick());
     if (out) {
-      const k = G.over && G.mode !== 'menu' ? 0.35 : 1;
+      const k = (G.over && G.mode !== 'menu' ? 0.35 : 1) * (performance.now() < hush ? 0.06 : 1);
       out.gain.setTargetAtTime(vol() * k, Sfx.ctx().currentTime, 0.5);
     }
   }, 600);
@@ -93951,7 +95554,7 @@ const BGM = (() => {
       },
       true,
     );
-  return { play, setVol, now: () => cur };
+  return { play, setVol, duck, now: () => cur };
 })();
 $('#btn-bgm').onclick = () => {
   SETTINGS.noBgm = !SETTINGS.noBgm;
