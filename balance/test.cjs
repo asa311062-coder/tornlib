@@ -4,40 +4,77 @@ const assert=require('node:assert/strict');
 const E=require('./engine.js');
 const sim=require('./sim.js');
 const heroes=E.CHARS.filter(c=>!c.summon);
-let count=0;
-for (const {id:focus} of [...heroes,...E.SPELLS]) {
-  assert(E.BALANCE.some(x=>x.path.startsWith((E.SPELL[focus]?'s.':'c.')+focus+'.')),focus);
-  for (const {id:party} of E.AI_DECKS) {
-    const [{main,control,other}]=sim.parties({focus,party});
-    for (const t of [main,control]) {
-      assert.equal(t.chars.length,6);
+
+for(const d of E.AI_DECKS)assert(E.rareOk(d.chars),d.id);
+
+// 승률판: 같은 번호는 늘 같은 판이고, 짜인 편성은 게임 규칙을 지킨다.
+{
+  const seen={deck:{},team:{}};
+  for(const pool of ['deck','team'])for(let i=0;i<4*sim.LAP;i++){
+    const m=sim.pair(pool,i);
+    assert.deepEqual(m,sim.pair(pool,i));
+    for(const t of m.sides){
       assert.equal(new Set(t.chars).size,6);
-      t.chars.slice(0,3).forEach((k,i)=>assert(E.canStart(k,t.chars.slice(0,i))));
+      if(pool==='team')t.chars.slice(0,3).forEach((k,n)=>assert(E.canStart(k,t.chars.slice(0,n))));
       assert.equal(t.spells.length,14);
-      assert(t.spells.every(id=>E.SPELL[id] && t.spells.filter(x=>x===id).length<=2));
+      assert(t.spells.every(id=>E.SPELL[id]));
+      if(t.id)seen.deck[t.id]=(seen.deck[t.id]||0)+1;
     }
-    assert.equal(main.deck.filter((x,i)=>x!==control.deck[i]).length,1);
-    const list=E.SPELL[focus]?'spells':'chars';
-    assert.equal(main[list].filter(k=>k===focus).length,1);
-    assert(!control[list].includes(focus));
-    assert(control[list].includes(other));
-    count++;
   }
+  assert(Object.values(seen.deck).every(n=>n<=4));
+  for(let i=0;i<6;i+=2){
+    const [a,b]=[sim.pair('team',i),sim.pair('team',i+1)];
+    assert.deepEqual(a.sides,b.sides);assert.notEqual(a.first,b.first);
+    const code=sim.play('team',i),r=sim.read(code);
+    assert.equal(code,sim.play('team',i));
+    assert([-1,0,1].includes(r.win)&&r.round>0&&r.round<=24);
+  }
+  console.log('OK battles');
 }
-for(const focus of ['fireball','conductor','lumi','morgana','orthros','engineer','cutpurse','heimdall']){
-  const cfg={focus,seed:317,patches:[{}]};
-  const tests=sim.parties(cfg);
-  const d=sim.trial(0,cfg,tests);
-  const edited=sim.trial(0,{...cfg,patches:[{},E.SPELL[focus]?{'s.fireball.cost':0}:{['c.'+focus+'.hp']:100}]},tests);
-  assert.deepEqual(d.cur,edited.baseline);
-  assert.deepEqual(tests,sim.parties(cfg));
-  assert.deepEqual(d,sim.trial(0,cfg,tests));
-  assert(Object.values(d.cur.metrics).every(Number.isFinite));
+
+// 함께 올린 기록(base.js)은 지금 게임 파일의 수치로 잰 것이어야 한다. 어긋나면 node balance/measure.cjs 로 새로 만든다.
+const read=name=>require('node:fs').readFileSync(require('node:path').join(__dirname,name),'utf8');
+const browser={Battles:sim};
+new Function('window',read('base.js'))(browser);
+{
+  const {deck,team,patch}=browser.LAB_BASE;
+  assert.deepEqual(patch,{});
+  assert.equal(deck.length,team.length);
+  assert.equal(deck.length%(3*sim.LAP),0);
+  for(const [pool,all] of Object.entries({deck,team}))for(let i=0;i<30;i++){
+    const at=i*37%(all.length/3);
+    assert.equal(sim.play(pool,at),all.slice(at*3,at*3+3),pool+at);
+  }
+  console.log('OK shipped results',2*deck.length/3);
 }
-const fire={focus:'fireball',seed:317,patches:[{}]};
-const metric=sim.trial(1,fire,sim.parties(fire)).cur.metrics;
-assert(metric.seen && metric.afford && metric.legal && metric.played && metric.casts);
-console.log('OK', count, 'fixtures, baseline, deterministic replay, spell usage');
+
+// 수치를 고치면 그 인물이 나온 판만 비우고, 되돌리면 다시 재지 않고 채운다.
+{
+  const store={};
+  const Lab=new Function('window','Battles','localStorage','navigator',read('lab.js')+';return window.BalanceLab')(browser,sim,{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}},{});
+  const lab=new Lab({version:1,shipped:browser.LAB_BASE,touch:p=>p.startsWith('c.')?[p.split('.')[1]]:['*'],onStep(){},onIdle(){}});
+  lab.on=false;
+  const holes=pool=>lab.cur[pool].map((c,i)=>c?-1:i).filter(i=>i>=0);
+  lab.sync({},{});
+  assert.equal(lab.left,0);
+  assert(lab.same());
+  lab.sync({},{'c.knight.hp':40});
+  for(const pool of ['deck','team'])assert.deepEqual(holes(pool),lab.cur[pool].map((_,i)=>i).filter(i=>sim.pair(pool,i).sides.some(t=>t.chars.includes('knight'))));
+  assert(lab.left>0&&lab.left<lab.goal.deck);
+  const before=lab.stats().hero.knight;
+  assert.equal(before.now,before.was);
+  const [i]=holes('team');
+  E.applyBalance({'c.knight.hp':40});
+  lab.take({run:lab.run,pool:'team',list:[[i,sim.play('team',i)]]});
+  E.applyBalance({});
+  lab.sync({},{});
+  assert.equal(lab.left,0);
+  lab.sync({},{'c.knight.hp':40});
+  assert(lab.cur.team[i]);
+  lab.sync({},{'r.EMPOWER':9});
+  assert.equal(lab.left,lab.goal.deck+lab.goal.team);
+  console.log('OK lab');
+}
 
 // 아수라의 체력 증가는 적 인물별로 한 번, 회복과 동시에 처리해야 한다.
 function asuraCase({actor=1,kind='basic',foe='mage',injury=0,arms=0,ally=false}={}){
@@ -267,7 +304,7 @@ console.log('OK Asura');
   const s=battle({3:'engineer',4:'coppelia',5:'druid'},{0:'knight',1:'warrior'});
   assert.deepEqual(E.aliveUnits(s,0).map(x=>x.shield),[3,3,3]);
   s.sides[0].ink=0;use(s,2,'skill',1);
-  assert.equal(s.units[1].ult,25);assert.equal(s.sides[0].ink,1);
+  assert.equal(s.units[1].ult,E.CHAR.coppelia.skill.fx[0][2]);assert.equal(s.sides[0].ink,1);
   s.sides[0].ink=5;
   use(s,1,'ult');use(s,3,'skill');
   assert.equal(s.units[6].shield,4);assert.equal(s.units[7].shield,5);
@@ -298,7 +335,7 @@ console.log('OK Asura');
   m.units[1].hp=1;use(m,4,'basic',1);assert.equal(m.units[4].st.dirge,2);
   t.hp=3;t.st.dirge=8;t.st.vow=1;
   const ev=use(m,2,'ult');
-  assert.deepEqual(ev.filter(e=>e.t==='hit').map(e=>e.dmg),[40,10,5]);
+  assert.deepEqual(ev.filter(e=>e.t==='hit').map(e=>e.dmg),[8,2,1].map(n=>n*E.CHAR.mortis.ult.perDirge));
   assert.equal(m.units[4].st.dirge,1);assert.equal(m.units[5].st.dirge,1);
   const a=battle({0:'elise'},{0:'warrior'}),u=a.units[1],w=a.units[2];
   a.sides[0].ink=5;
@@ -308,7 +345,7 @@ console.log('OK Asura');
   use(a,1,'skill',2);assert.equal(u.hp,1);
   w.st.vigN=0;
   const h=use(a,1,'ult',2).find(e=>e.t==='hit');
-  assert.equal(h.dmg,Math.round((E.effAtk(u)*1.8+(u.maxhp-1)*.8)*(h.crit?1+E.RULES.CRIT_DMG:1)));
+  assert.equal(h.dmg,Math.round((E.effAtk(u)*E.CHAR.elise.ult.fx[0][2]+(u.maxhp-1)*.8)*(h.crit?1+E.RULES.CRIT_DMG:1)));
   const doomed=battle({0:'warrior',4:'coppelia'},{0:'mortis',1:'warrior'});
   doomed.units[2].hp=1;doomed.units[2].shield=0;doomed.units[2].st.dirge=2;
   use(doomed,2,'ult');
@@ -317,7 +354,7 @@ console.log('OK Asura');
   assert.equal(E.advance(doomed).find(e=>e.t==='turn').uid,1);
   const solo=battle({4:'coppelia'},{1:'knight'});
   solo.sides[0].ink=0;use(solo,1,'skill',1);
-  assert.equal(solo.units[1].ult,55);
+  assert.equal(solo.units[1].ult,30+E.CHAR.coppelia.skill.fx[0][2]);
   const prowl=battle({0:'mortis'},{1:'knight',4:'engineer'});
   use(prowl,3,'ult');
   const turret=prowl.units[4];
@@ -411,7 +448,7 @@ console.log('OK Asura');
    assert.equal(new Set(st.chars).size,6);
    assert.equal(st.chars.length,6);
    assert(st.chars.every(id=>E.CHAR[id]&&!E.CHAR[id].summon));
-   assert(st.chars.filter(id=>E.CHAR[id].rar).length<=2);
+   assert(E.rareOk(st.chars));
    assert(st.chars.slice(0,3).some(id=>E.CHAR[id].row==='front'));
    st.chars.slice(0,3).forEach((x,k)=>assert(E.canStart(x,st.chars.slice(0,k))));
    assert.equal(st.spells.length,14);
@@ -475,15 +512,4 @@ console.log('OK Asura');
    assert(Math.abs(boosted/N-E.RULES.CRIT_RATE-E.RULES.FIELD.MOON_CRIT)<.02);
    console.log('OK moon',side,N,normal,boosted);
  }
-}
-
-// The stored league table covers every selectable deck exactly once.
-{
- const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'app.js'),'utf8');
- const trial=JSON.parse(src.match(/const DECK_TRIAL = (.*);/)[1]);
- assert.deepEqual(Object.keys(trial.results).sort(),E.AI_DECKS.map(d=>d.id).sort());
- assert.equal(trial.games,4*(E.AI_DECKS.length-1));
- const total=Object.values(trial.results).reduce((v,[a,b,d])=>v+a+b+d/2,0);
- assert.equal(total,trial.games*E.AI_DECKS.length/2);
- console.log('OK full league',total);
 }
