@@ -659,6 +659,7 @@ console.log('OK Asura');
   // 모차르트: 마디(내 편 차례가 끼지 않고 이어진 적들) · 번지는 절대음감 · 늦추기 · 마디만큼 세지는 궁극기
   assert(!E.rareOk(['mozart','einstein',...commons.slice(0,4)])&&!E.canStart('mozart',[]));
   const order=(s,list)=>list.forEach((u,i)=>{const id=typeof u==='string'?u:String(u.uid);s.tl[id].av=10+i*3;s.tl[id].seq=i;});
+  const forte=E.RULES.FORTE_RATE;E.RULES.FORTE_RATE=0; // 강한 음은 아래에서 따로 본다
   const score=()=>{s=start({1:'knight',4:'mozart'},{0:'warrior',1:'knight',2:'rogue',4:'mage'});const [w,k,r,g]=[0,1,2,4].map(n=>at(s,1,n));return {z:at(s,0,4),me:at(s,0,1),w,k,r,g};};
   const bar=u=>E.barOf(s,0,u.uid).slice().sort((a,b)=>a-b);
   let p=score();
@@ -686,5 +687,23 @@ console.log('OK Asura');
   const first=u=>hits(ev).find(h=>h.uid===u.uid&&!h.extra),[,A,B]=E.CHAR.mozart.ult.fx[0].slice(1);
   if(![p.w,p.g].some(u=>first(u).crit))assert(Math.abs(first(p.w).dmg/first(p.g).dmg-(A+2*B)/A)<.15);
   assert.equal(new Set(hits(ev).map(h=>h.uid)).size,4);
+
+  // 음표마다의 몫 · 강한 음 · 기절
+  p=score();order(s,[p.w,p.k,p.me,p.r,p.g,'A0','A1']);s.tl[p.z.uid].av=60;
+  ev=use(s,p.z,'basic',{uid:p.w.uid});
+  let note=hits(ev)[0];
+  assert.equal(note.notes.length,E.CHAR.mozart.basic.notes);
+  assert(!note.strong.length&&!hits(ev)[1].notes&&!ev.some(e=>e.t==='stun'),'번진 피해는 음표를 굴리지 않는다');
+  E.RULES.FORTE_RATE=1;
+  p=score();for(const u of [p.w,p.k,p.r,p.g]){u.hp=u.maxhp=900;u.def=0;}
+  order(s,[p.w,p.k,p.me,p.r,p.g,'A0','A1']);s.tl[p.z.uid].av=60;
+  ev=use(s,p.z,'basic',{uid:p.w.uid});note=hits(ev)[0];
+  assert.equal(note.strong.length,note.notes.length);
+  assert(Math.abs(note.notes.reduce((a,b)=>a+b,0)-(1+note.notes.length*E.RULES.FORTE_MUL))<1e-9);
+  assert(p.w.st.stun===1&&!p.k.st.stun&&ev.filter(e=>e.t==='stun').length===1,'노린 적만 한 번 기절한다');
+  for(const k in s.tl)s.tl[k].av=50;s.tl[p.w.uid].av=0;s.current=null;s.phase='ready';
+  ev=E.advance(s);
+  assert(ev.some(e=>e.t==='stunOff')&&p.w.st.stun===0&&s.current===null,'기절한 차례를 쉬고 풀린다');
+  E.RULES.FORTE_RATE=forte;
   console.log('OK legends');
 }

@@ -97,6 +97,43 @@ body {
     3px -3px 0 #000,
     -3px 3px 0 #000;
 }
+.dmg.note {
+  font-size: 32px;
+  color: #ffe6a8;
+  text-shadow:
+    0 0 2px #000,
+    0 0 14px rgba(255, 176, 60, 0.95),
+    2px 2px 0 #1c0a00,
+    -2px -2px 0 #1c0a00,
+    2px -2px 0 #1c0a00,
+    -2px 2px 0 #1c0a00;
+}
+.dmg.note.far {
+  font-size: 23px;
+  color: #ffd08a;
+}
+.dmg.forte {
+  font-size: 66px;
+  color: #fff0c0;
+  text-shadow:
+    0 0 4px #000,
+    0 0 26px rgba(255, 60, 30, 1),
+    3px 3px 0 #5a0404,
+    -3px -3px 0 #5a0404,
+    3px -3px 0 #5a0404,
+    -3px 3px 0 #5a0404;
+}
+.dmg.forte::after {
+  content: '!';
+}
+.fxlabel.forte {
+  border-color: #ffb23a;
+  color: #fff2c4;
+  font-size: 24px;
+  font-weight: 900;
+  background: rgba(96, 6, 8, 0.92);
+  box-shadow: 0 0 24px rgba(255, 70, 40, 0.85);
+}
 .dmg.spell {
   color: #ffb26a;
 }
@@ -7992,6 +8029,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     PETAL_ACT: 2, // 검성: 팀의 디버프로 한 행동에 얻는 꽃잎 상한
     FEAR_MAX: 3, // 무사시: 궁극기가 즉사로 바뀌는 두려움
     PITCH_MUL: 0.5, // 모차르트 절대음감: 같은 마디의 다른 적에게 번지는 피해
+    FORTE_RATE: 0.06, // 모차르트의 음표 하나가 강한 음이 될 확률
+    FORTE_MUL: 0.6, // 강한 음 하나의 추가 피해 (공격력의 몇 배)
     BOLT_MUL: 0.8,
     BOLT_STEP: 0.25, // 뇌신 번개 구슬: 피해 · 겹칠 때마다 더해지는 양
     VOLLEY_MUL: 1.0, // 광역 궁극기의 빈칸 몫 배율
@@ -8417,12 +8456,12 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     basic:{ name:'광전효과', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
     skill:{ name:'시공간 왜곡', tgt:'warp', fx:[['dmg','T',1.2],['warp']], text:'뒷줄 포함 적 1명에게 공격력 120% 피해 + 그 적의 차례가 내 아군 1명보다 빠르면 서로 맞바꿈' },
     ult:  { name:'E = mc²', tgt:'enemyAny', fx:[['emc2','T',0.35]], text:'고른 적의 질량(최대 체력) 35%만큼 적 모두에게 피해' } },
-  { id:'mozart', name:'신동 작곡가', rar:'legend', row:'back', reach:'ranged', cost:5, hp:30, atk:15, def:0.06, spd:112, trait:'pitch',
+  { id:'mozart', name:'신동 작곡가', rar:'legend', row:'back', reach:'ranged', cost:5, hp:30, atk:13, def:0.06, spd:112, trait:'pitch',
     full:'볼프강 아마데우스 모차르트', years:'1756 – 1791',
-    traitName:'절대음감', traitText:'적 1명을 공격하면 같은 마디의 다른 적에게도 공격력 50% 피해',
-    basic:{ name:'작은 별 변주곡', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
-    skill:{ name:'터키 행진곡', tgt:'enemyAny', fx:[['linger','T'],['dmg','T',1.2]], text:'뒷줄 포함 적 1명의 차례를 다음 적 바로 앞까지 늦추고 공격력 120% 피해' },
-    ult:  { name:'밤의 여왕', tgt:'none', req:'enemyAny', fx:[['aria','enemies',0.8,0.25]], text:'적 모두에게 공격력 80% 피해 · 같은 마디의 다른 적 1명마다 25% 더' } },
+    traitName:'절대음감', traitText:'적 1명을 공격하면 같은 마디의 다른 적에게도 공격력 50% 피해 · 떨어지는 음표마다 6% 확률로 강한 음 (공격력 60% 추가 피해 + 기절)',
+    basic:{ name:'작은 별 변주곡', tgt:'enemyAny', notes:7, fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 음표 7개로 공격력 100% 피해' },
+    skill:{ name:'터키 행진곡', tgt:'enemyAny', notes:10, fx:[['linger','T'],['dmg','T',1.2]], text:'뒷줄 포함 적 1명의 차례를 다음 적 바로 앞까지 늦추고 음표 10개로 공격력 120% 피해' },
+    ult:  { name:'밤의 여왕', tgt:'none', req:'enemyAny', notes:5, fx:[['aria','enemies',0.8,0.25]], text:'적 모두에게 음표 5개씩 공격력 80% 피해 · 같은 마디의 다른 적 1명마다 25% 더' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -8737,8 +8776,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'baton',     name:'바통 터치',  cat:'진형',     cost:3, rar:'rare',   tgt:'baton', fx:[['baton']],                   text:'내 인물 1명을 체력 그대로 손으로 돌리고, 손의 인물 1명을 그 자리에 바로 냄' },
   { id:'bomb',      name:'시한폭탄',   cat:'방해',     cost:2, rar:'rare',   tgt:'enemyAny', cond:'noBomb', fx:[['bomb','T']], text:'적 1명의 다음 차례가 끝나면 터짐 · 그 적 22, 상하좌우 한 칸 11 피해' },
 ];
-  /** 합동 공격에 나설 수 있는 인물: 소환물·허수아비가 아니고, 다운·빙결되지 않음 */
-  const ableUnit = u => !!u && !CHAR[u.cid].summon && !CHAR[u.cid].passive && !(u.st.broken > 0) && !(u.st.frozen > 0);
+  /** 합동 공격에 나설 수 있는 인물: 소환물·허수아비가 아니고, 다운·빙결·기절되지 않음 */
+  const ableUnit = u => !!u && !CHAR[u.cid].summon && !CHAR[u.cid].passive && !(u.st.broken > 0) && !(u.st.frozen > 0) && !(u.st.stun > 0);
   /* 마법 카드 등급 — 성능이 아니라 '얼마나 특이한가'로 나눈다 (비쌀수록 높은 등급이 많을 뿐). 덱에는 영웅·전설은 1장, 나머지는 2장까지 */
   // prettier-ignore
   const SPELL_GRADE = {
@@ -8826,6 +8865,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   '즉사':'남은 체력·방어막과 상관없이 쓰러진다. 방패 들기가 대신 맞으면 대신 맞은 인물로 따지고, 반사의 거울과 비눗방울에는 막힌다.',
   '질량':'그 인물의 최대 체력. 체력이 깎여 있어도 줄지 않는다.',
   '마디':'행동 순서에서 사이에 우리 편 차례가 끼지 않고 이어진 적들.',
+  '강한 음':'모차르트가 노린 적에게 떨어지는 음표마다 6% 확률로 울린다. 공격력 60% 추가 피해를 주고 기절시킨다. 마디로 번진 피해에서는 울리지 않는다.',
+  '기절':'다음 차례를 쉰다. 정화하면 풀린다.',
   '반사':'다음에 받는 공격 1번을 공격한 적에게 그대로 되돌리고, 자신은 피해를 받지 않는다.',
   '정조준':'다음 공격 행동의 모든 타격이 치명타가 된다.',
   '도발':'다음 차례까지 적 인물은 이 인물만 골라 공격할 수 있다.',
@@ -9182,6 +9223,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         purse: 6,
         bomb: 0,
         snare: 0,
+        stun: 0,
         march: 0,
         fear: 0,
       },
@@ -9858,6 +9900,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           u.st.snare = 0;
           ev.push({ t: 'snareOff', uid: u.uid, quiet: true });
         }
+        if (u.st.stun > 0) {
+          u.st.stun = 0;
+          ev.push({ t: 'stunOff', uid: u.uid, quiet: true });
+        }
         tickWard(u, ev);
         bombTick(s, u, ev);
         if (s.units[id]) endTurnTimeline(s, id);
@@ -9866,14 +9912,14 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         if (s.phase !== 'over') s.phase = 'ready';
         return ev;
       }
-      const held = u.st.frozen > 0 || u.st.snare > 0;
+      const held = u.st.frozen > 0 || u.st.snare > 0 || u.st.stun > 0;
       if (u.st.broken > 0 && !held) {
         u.st.broken = 0;
         u.tough = u.toughMax;
         ev.push({ t: 'recover', uid: u.uid, tough: u.tough, act: true });
       }
       if (held) {
-        // 빙결·덫: 풀리며 이번 차례는 넘긴다 (다운이 겹쳐 있었으면 함께 일어남)
+        // 빙결·덫·기절: 풀리며 이번 차례는 넘긴다 (다운이 겹쳐 있었으면 함께 일어남)
         if (u.st.broken > 0) {
           u.st.broken = 0;
           u.tough = u.toughMax;
@@ -9886,6 +9932,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         if (u.st.snare > 0) {
           u.st.snare = 0;
           ev.push({ t: 'snareOff', uid: u.uid });
+        }
+        if (u.st.stun > 0) {
+          u.st.stun = 0;
+          ev.push({ t: 'stunOff', uid: u.uid });
         }
         tickWard(u, ev);
         bombTick(s, u, ev);
@@ -10152,10 +10202,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       if (q.kind === 'thirst') u.st.thirstQ = 0;
       if (q.kind === 'salvo') u.st.salvoQ = 0;
       if(u.inside)continue;
-      if (u.st.broken > 0 || u.st.frozen > 0) {
+      if (u.st.broken > 0 || u.st.frozen > 0 || u.st.stun > 0) {
         ev.push({ t: 'fuBlocked', uid: u.uid, kind: q.kind });
         continue;
-      } // 다운·빙결 중에는 터지지 않음 (갈증·포탄은 가득 찬 채 남음)
+      } // 다운·빙결·기절 중에는 터지지 않음 (갈증·포탄은 가득 찬 채 남음)
       const fsel = FU_SEL[q.kind] || 'reach3';
       const tg = q.kind==='inferno' ? q.targets.filter(id=>s.units[id]&&!s.units[id].inside) :
         select(s, u.side, fsel, { self: u.uid });
@@ -11338,9 +11388,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         s.units[t.uid] &&
         s.units[srcUid] &&
         !t.st.broken &&
-        !t.st.frozen
+        !t.st.frozen &&
+        !t.st.stun
       ) {
-        // 다운·빙결 중에는 반격하지 못함
+        // 다운·빙결·기절 중에는 반격하지 못함
         ev.push({ t: 'counterStart', uid: t.uid, target: srcUid, vow: t.st.vow > 0 });
         const power=(natural?(t.st.vow?RULES.VOW_COUNTER:RULES.COUNTER):0)+(t.st.horn ? CHAR.heimdall.ult.hornPower : 0);
         if(t.st.horn)grant(s,t,'horn',0,null,ev);
@@ -11504,6 +11555,24 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   }
 
   const AOE_SEL = { kaelThree:true, low3: true, enemies: true, enemyFront: true, adjacent: true, behind: true, chain2: true, reach3: true };
+  /** 음표(모차르트): 음표 수(notes)만큼 나뉘어 떨어지고, 저마다 낮은 확률로 강한 음이 된다. add: 강한 음의 추가 피해 (AI 예측은 기대값) */
+  function rollNotes(s, src, kind) {
+    const n = (CHAR[src.cid][kind] || {}).notes || 1,
+      strong = [];
+    if (s.evalMode) return { n, strong, add: n * RULES.FORTE_RATE * RULES.FORTE_MUL };
+    for (let i = 0; i < n; i++) if (rngNext(s) < RULES.FORTE_RATE) strong.push(i);
+    return { n, strong, add: strong.length * RULES.FORTE_MUL };
+  }
+  /** 친 뒤: 음표마다의 몫을 적어 두고(화면이 음에 맞춰 나눠 보여 준다), 강한 음이 울렸으면 기절시킨다 */
+  function ringNotes(s, h, r, base, ev) {
+    if (!h || h.bubble || h.mirrored) return;
+    h.strong = r.strong;
+    h.notes = Array.from({ length: r.n }, (_, i) => base / r.n + (r.strong.includes(i) ? RULES.FORTE_MUL : 0));
+    const u = s.units[h.uid];
+    if (!r.strong.length || !u || s.phase === 'over' || CHAR[u.cid].passive || u.st.stun) return;
+    u.st.stun = 1;
+    ev.push({ t: 'stun', uid: u.uid });
+  }
   /** 서리 쌓기. 5가 되면 얼어붙고 서리는 0. 이미 얼어 있으면 쌓이지 않는다. */
   function addFrost(s, u, n, ev) {
     if (!u || u.st.frozen) return;
@@ -11859,7 +11928,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           const bar = CHAR[src.cid].trait === 'pitch' && fx[1] === 'T' && tg.length ? barOf(s, src.side, tg[0]) : [];
           for (const t of tg) {
             if (s.phase === 'over') return;
-            const raw = effAtk(src) * mult * (ctx.mul || 1) + ctx.bonus + (src.cid==='elise' && ctx.kind==='ult' ? (src.maxhp-src.hp)*CHAR.elise.ult.lostPower : 0);
+            const notes = CHAR[src.cid].trait === 'pitch' && fx[1] === 'T' ? rollNotes(s, src, ctx.kind) : null;
+            const raw = effAtk(src) * (mult + (notes ? notes.add : 0)) * (ctx.mul || 1) + ctx.bonus + (src.cid==='elise' && ctx.kind==='ult' ? (src.maxhp-src.hp)*CHAR.elise.ult.lostPower : 0);
             const he = dealHit(s, src.uid, t, raw, ev, {
               attack: true,
               kind: ctx.kind,
@@ -11872,6 +11942,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
               superMul: ctx.superMul,
             });
             if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+            if (notes) ringNotes(s, he, notes, mult, ev);
             // 추격(경기병): 나보다 속도가 20 이상 느린 적이면 같은 적을 50%로 한 번 더
             const tu = s.units[t];
             if (
@@ -11972,8 +12043,11 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         for (const { uid, n } of foes) {
           if (s.phase === 'over' || !s.units[src.uid]) return;
           if (!s.units[uid]) continue;
-          const he = dealHit(s, src.uid, uid, raw(fx[2] + fx[3] * (n - 1)), ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          const notes = rollNotes(s, src, ctx.kind),
+            m = fx[2] + fx[3] * (n - 1),
+            he = dealHit(s, src.uid, uid, raw(m + notes.add), ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
           if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+          ringNotes(s, he, notes, m, ev);
         }
         if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => raw(fx[2]) * RULES.VOLLEY_MUL, ev, ctx);
         return;
@@ -12838,6 +12912,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
             u.st.bounty +
             (u.st.bomb || 0) +
             u.st.snare +
+            u.st.stun +
             u.st.fear;
           const wasFrozen = u.st.frozen > 0;
           const hadX = u.st.xweak > 0;
@@ -12857,6 +12932,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
             u.st.xweak =
             u.st.bomb =
             u.st.snare =
+            u.st.stun =
             u.st.fear =
               0;
           u.xwEl = null;
@@ -13795,7 +13871,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         (st.windup ? 3 : 0) -
         st.poison * (st.poison + 1) * 0.45 -
         st.frost * 1.3 -
-        (st.frozen || st.snare ? 5 + off * 2.2 : 0) +
+        (st.frozen || st.snare || st.stun ? 5 + off * 2.2 : 0) +
         st.march * 6 + // 승급이 가까운 병정
         (isHidden(s, u) ? 5 + u.hp * 0.25 : 0) -
         (st.bounty ? 8 + u.hp * 0.5 + off * 0.8 + st.bounty * 1.5 : 0) + // 현상금: 받는 피해 2배
@@ -15353,6 +15429,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     superMul: ['다운된 적 초격파 배수', 'mul', 1, 10],
     soulAdd: ['영혼 1개당 추가 피해', 'pct', 0, 3],
     manaScale: ['마력 1당 추가 피해', 'pct', 0, 3],
+    notes: ['음표 수', 'cnt', 1, 12],
   };
   const CHAR_ARGS = {
     brk: ['속성 약점 격파 추가', 'pct', 0, 5],
@@ -15467,6 +15544,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ['인물 특성', 'PETAL_ACT', '검성: 한 행동에 얻는 꽃잎 최대', 'cnt', 0, 6, ['bladesaint.trait', 'kw.꽃잎']],
     ['인물 특성', 'FEAR_MAX', '무사시 즉사까지 두려움', 'num', 1, 9, ['musashi.ult', 'kw.두려움']],
     ['인물 특성', 'PITCH_MUL', '모차르트 절대음감 피해', 'pct', 0, 5, ['mozart.trait']],
+    ['인물 특성', 'FORTE_RATE', '모차르트 강한 음 확률 (음표마다)', 'pct', 0, 1, ['mozart.trait', 'kw.강한 음']],
+    ['인물 특성', 'FORTE_MUL', '모차르트 강한 음 추가 피해', 'pct', 0, 5, ['mozart.trait', 'kw.강한 음']],
     ['인물 특성', 'BOLT_MUL', '뇌신 번개 구슬 피해', 'pct', 0, 5, ['stormgod.trait']],
     ['인물 특성', 'BOLT_STEP', '뇌신 구슬이 겹칠 때마다', 'pct', 0, 3, ['stormgod.trait']],
     ['필드·폭탄', 'FIELD.STORM_P', '낙뢰 확률', 'pct', 0, 1, ['field.storm', 'kw.낙뢰', 'sp.fieldStorm']],
@@ -15938,7 +16017,7 @@ const SHORT_DESC = {
   'igniter.basic':'70% 피해 · 화상 2','igniter.skill':'적 1명의 화상·독·장송을 터뜨리고 지움 · 200%','igniter.ult':'적 모두 화상 1 + 지우지 않고 터뜨림 · 100%',
   'musashi.trait':'적을 쓰러뜨릴 때마다 남은 적 모두 두려움 +1','musashi.basic':'적 1명 100% · 두려움 1','musashi.skill':'적 1명 130% · 남은 체력 25% 이하면 즉사, 아니면 두려움 +1','musashi.ult':'적 1명 300% (뒷줄 가능) · 두려움이 3이면 즉사',
   'einstein.trait':'적의 공격은 치명타가 되지 않음','einstein.basic':'적 1명 100% (뒷줄 가능)','einstein.skill':'적 1명 120% (뒷줄 가능) · 그 적과 내 아군의 차례를 맞바꿈','einstein.ult':'고른 적 최대 체력의 35%만큼 적 모두에게 피해',
-  'mozart.trait':'같은 마디의 다른 적에게도 50%','mozart.basic':'적 1명 100% (뒷줄 가능)','mozart.skill':'적 1명의 차례를 다음 적 앞까지 늦추고 120% (뒷줄 가능)','mozart.ult':'적 모두 80% · 같은 마디의 다른 적마다 +25%',
+  'mozart.trait':'같은 마디의 다른 적에게도 50% · 음표마다 6% 확률로 60% 추가 피해 + 기절','mozart.basic':'적 1명 100% (뒷줄 가능) · 음표 7개','mozart.skill':'적 1명의 차례를 다음 적 앞까지 늦추고 120% (뒷줄 가능) · 음표 10개','mozart.ult':'적 모두 80% · 같은 마디의 다른 적마다 +25% · 음표 5개씩',
   'alice.basic':'적 1명 100%','alice.skill':'카드 병정 소환 · 3번 행동하면 하얀 기사','alice.ult':'적 1명 180% + 병정·기사마다 70%',
   'sp.trap':'상대 칸에 덫 · 새로 들어온 적은 다음 차례 쉼','sp.baton':'내 인물 1명과 손의 인물 1명을 교대',
   'sp.bubble':'아군 1명 · 모든 피해 1회 차단', 'sp.iceTag':'적 1명 빙결 · 다음 차례 쉼',
@@ -34472,6 +34551,15 @@ function drawIcon(ctx, name, x, y, s, col) {
       ctx.bezierCurveTo(-2, -2, 2, -2, 0, -15);
       ctx.fill();
       break;
+    case 'stun':
+      // 비틀거리는 음표와 별
+      ctx.rotate(-0.22);
+      ctx.beginPath();
+      ctx.ellipse(-5, 9, 6.6, 4.8, -0.4, 0, 7);
+      ctx.fill();
+      ctx.fillRect(-0.4, -14, 2.6, 23);
+      ctx.fill(new Path2D('M1-14Q4-8 10-6Q12-1 9 4Q10-3 1-6Z'));
+      break;
     case 'snare':
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -38623,6 +38711,7 @@ class UnitView {
       ['taunt', st.flagSrc ? bannerMark : tauntMark],
       ['quake', v => Colossus.zone(v)],
       ['snare', v => Tale.snare(v)],
+      ['stun', v => Legend.dazed(v)],
       ['fear', v => Legend.dread(v)],
     ]) {
       const key = k + 'Fx';
@@ -38800,6 +38889,7 @@ class UnitView {
       'bombFx',
       'quakeFx',
       'snareFx',
+      'stunFx',
       'fearFx',
     ])
       if (this[k]) {
@@ -38858,6 +38948,7 @@ class UnitView {
     if (st.poison) list.push(['poison', st.poison, '#7aff5a']);
     if (this.cid === 'pawn') list.push(['march', (st.march || 0) + '/' + E.CHAR.alice.skill.march, '#ffe2a0']);
     if (st.snare) list.push(['snare', '', '#e0b85a']);
+    if (st.stun) list.push(['stun', '', '#ffc46a']);
     if (st.fear) list.push(['fear', st.fear >= E.RULES.FEAR_MAX ? '즉사' : String(st.fear), st.fear >= E.RULES.FEAR_MAX ? '#ff4a4a' : '#e8e2da']);
     if (st.frozen) list.push(['frozen', '', '#9ae0ff']);
     else if (st.frost) list.push(['frost', st.frost, '#bfe8ff']);
@@ -41282,7 +41373,7 @@ function unitKeywordHTML(c) {
       mimic: ['되받은 소리'],
       bolt: ['번개 구슬'],
       lone: ['외톨이'],
-    }[c.trait] || { musashi: ['두려움', '즉사'], einstein: ['질량'], mozart: ['마디'], igniter: ['점화'], alice: ['카드 병정', '하얀 기사'] }[c.id] || []
+    }[c.trait] || { musashi: ['두려움', '즉사'], einstein: ['질량'], mozart: ['마디', '강한 음', '기절'], igniter: ['점화'], alice: ['카드 병정', '하얀 기사'] }[c.id] || []
   )
     .map(k => `<div class="tt-kw gl" style="color:#ffe6b0">${k}: ${E.KEYWORDS[k]}</div>`)
     .join('');
@@ -41471,6 +41562,7 @@ function unitEffects(u) {
   if (u.st.bomb)
     add(bad, '시한폭탄', `차례가 끝나면 터짐 — 이 인물 ${E.RULES.BOMB_DMG}, 상하좌우 한 칸 ${E.RULES.BOMB_NEAR} 피해`, '다음 차례 끝', '', '#ff8a3a');
   if (u.st.snare) add(bad, '덫에 걸림', K['덫에 걸림'], '다음 차례', '', '#d8b46a');
+  if (u.st.stun) add(bad, '기절', K['기절'], '다음 차례', '', '#ffc46a');
   if (u.st.fear) add(bad, `두려움 ${u.st.fear}/${E.RULES.FEAR_MAX}`, K['두려움'], '', '', '#e8e2da');
   if (aliveCid('mozart', 1 - u.side)) {
     const n = E.barOf(G.state, 1 - u.side, u.uid).length;
@@ -41744,6 +41836,7 @@ function unitTipHTML0(uid) {
   if (u.st.aim) st.push(`정조준: 다음 공격 확정 치명타`);
   if (u.st.taunt) st.push(`도발: 적이 이 인물만 공격`);
   if (u.st.snare) st.push(`<b style="color:#d8b46a">덫에 걸림</b>: 다음 차례 쉼`);
+  if (u.st.stun) st.push(`<b style="color:#ffc46a">기절</b>: 다음 차례 쉼`);
   if (u.st.fear) st.push(`<b style="color:#f0e8dc">두려움 ${u.st.fear}/${E.RULES.FEAR_MAX}</b>: ${u.st.fear >= E.RULES.FEAR_MAX ? '무사시의 만리일공에 즉사' : '가득 차면 무사시의 만리일공에 즉사'}`);
   if (u.cid === 'pawn') st.push(`<b style="color:#ffe2a0">승급 ${u.st.march}/${E.CHAR.alice.skill.march}</b>: 다 채우면 하얀 기사`);
   if (aliveCid('hunter', 1 - u.side) && !c.passive && E.isAlone(G.state, u)) st.push('<b style="color:#9cc4ff">외톨이</b>: 오리온에게 두 배로 맞음');
@@ -46029,7 +46122,9 @@ function hitVisual(h, o) {
     o = Object.assign({ knock: 0.08, shake: 0.12, hitstop: 30, sparks: false }, o);
   }
   const big = h.dmg >= 12 || o.crit || o.big;
-  if (h.hpLoss > 0) popNumber(tv.chest, String(h.hpLoss), h.crit ? 'crit' : h.kind === 'spell' ? 'spell' : 'dmg', big || h.crit);
+  if (h.tail != null) {
+    if (h.tail > 0) popNumber(tv.chest, String(h.tail), h.tailKind || (h.crit ? 'crit' : 'note')); // 음표마다 나눠 보여 준 뒤의 마지막 몫
+  } else if (h.hpLoss > 0) popNumber(tv.chest, String(h.hpLoss), h.crit ? 'crit' : h.kind === 'spell' ? 'spell' : 'dmg', big || h.crit);
   if (h.downed && h.hpLoss > 0) popLabel(tv.worldTop.clone().add(V3(-0.3, 0.3, 0)), '다운 ×1.2', 'down');
   if (h.crit) critFx(tv, o.from);
   if (h.absorbed + (h.wardAbs || 0) > 0) popNumber(tv.chest.clone().add(V3(0.4, 0.25, 0)), '막음 ' + (h.absorbed + (h.wardAbs || 0)), 'block');
@@ -46190,6 +46285,7 @@ function statusShort(k) {
       frost: `${RU.FROST_MAX}개면 얼어붙음`,
       frozen: '다음 차례 쉼',
       snare: '다음 차례 쉼',
+      stun: '다음 차례 쉼',
       fear: `${E.RULES.FEAR_MAX}이면 만리일공에 즉사`,
       bounty: '받는 모든 피해 2배 (3번 행동하는 동안)',
       mirror: '다음 공격 1번을 되돌림',
@@ -46243,6 +46339,7 @@ function statusName(k) {
       frost: '서리',
       frozen: '빙결',
       snare: '덫에 걸림',
+      stun: '기절',
       fear: '두려움',
       poison: '독',
       bounty: '현상금',
@@ -47177,6 +47274,20 @@ async function applyGeneric(ev, o) {
       break;
     case 'trapSpring':
       await Tale.trapSpring(ev);
+      break;
+    case 'stun':
+      if (v) Legend.stunned(v);
+      break;
+    case 'stunOff':
+      if (v) {
+        v.v.st.stun = 0;
+        v.drawStatus();
+        v.syncMarks();
+        if (ev.quiet) break;
+        popLabel(v.worldTop, '정신을 차림 — 차례를 넘김', 'warn');
+        log(`${nameOfView(v)} 기절에서 깨어나느라 차례를 넘김`);
+        await wait(650);
+      }
       break;
     case 'snareOff':
       if (v) {
@@ -91157,7 +91268,7 @@ const Legend = (() => {
 
   /* =====================================================================
      모차르트 — 붉은 막 · 금빛 극장 · 촛불 · 오선지
-     · 장면마다 실제 곡을 연주하고, 음 하나하나가 촛불을 켜거나 적을 때린다 (score · perform · tap)
+     · 장면마다 실제 곡을 연주하고, 음 하나하나가 촛불을 켜거나 적을 때린다 (score · perform · ledger)
      · 등장: 막이 오르는 무대 (K.525) · 기본기: 촛불 켠 살롱의 건반 (K.265)
        전투 스킬: 객석을 휘도는 오선지와 행진하는 음표 (K.331) · 궁극기: 불 꺼진 무대, 무너지는 샹들리에 (K.620)
      ===================================================================== */
@@ -91182,16 +91293,176 @@ const Legend = (() => {
   const perform = (t, cue, notes, fn) => {
     for (const e of notes) cue(Math.max(0, e.at - 90), () => fn(e, Math.max(0, (e.at - t) / 1000 / playSpeed)));
   };
-  /** 음 하나의 타격: 카드가 튀고, 그 음의 몫만큼 체력 막대가 준다 (k: 지금까지 친 몫). 마지막 음은 c.impact 가 온전히 매듭짓는다 */
-  function tap(c, k, o = {}) {
-    for (const h of c.hits) {
-      const v = units[h.uid];
-      if (!v || !v.alive || v.inside || h.bubble || h.mirrored || h.reflected) continue;
-      const main = !h.pitch;
-      if (h.hpLoss > 0) v.setHP(Math.max(1, h.hp + Math.round(h.hpLoss * (1 - k))));
-      v.knockBack(V3((Math.random() - 0.5) * 0.08, 0, Math.sign(v.home.z - c.uv.home.z) * (o.push || 0.09) * (main ? 1 : 0.6)));
-      if (o.spark !== false && (main || Math.random() < 0.6)) sparks(v.chest.clone().add(V3((Math.random() - 0.5) * 0.5, 0.1 + Math.random() * 0.4, 0.12)), main ? 7 : 4, { speed: 2.1, up: 1.6, life: 0.34, w: 0.014, colors: [GILT, IVORY], gravity: 4 });
+  /** 음표마다의 피해. 맞은 몫을 음표 수대로 나눠 두고, 음이 닿는 순간마다 숫자가 뜨며 체력이 깎인다. 마지막 음은 end 가 매듭짓는다
+      due(i, m): m개짜리 가락의 i번째 음에 닿는 음표들 · land(j, v): j번째 음표가 닿는다 · loud(j, v): 강한 음인가
+      extras: 빈칸 몫(적이 여섯보다 적을 때 더 떨어지는 음표)도 drop 으로 섞어 떨어뜨린다 */
+  function ledger(c, chord, more = false) {
+    const first = c.hits.find(h => h.notes),
+      n = first ? first.notes.length : 1,
+      rows = c.hits
+        .filter(h => (h.notes || h.pitch) && !h.bubble && !h.mirrored && !h.reflected && units[h.uid])
+        .map(h => {
+          const w = h.notes || Array(n).fill(1),
+            all = w.reduce((a, b) => a + b, 0);
+          let sum = 0,
+            paid = 0;
+          const shares = w.map(x => {
+            const to = Math.round((h.hpLoss * (sum += x)) / all),
+              d = to - paid;
+            paid = to;
+            return d;
+          });
+          h.tail = shares[n - 1];
+          return { h, v: units[h.uid], shares };
+        }),
+      extras = more ? c.extras.filter(h => units[h.uid] && !h.bubble && !h.mirrored && !h.reflected) : [],
+      left = new Map(Object.values(units).map(v => [v, v.v.hp])),
+      strike = (v, n, kind, at) => {
+        left.set(v, left.get(v) - n);
+        v.setHP(Math.max(1, left.get(v)));
+        if (n > 0) popNumber(v.chest.clone().add(at), String(n), kind);
+      },
+      spot = j => V3((j % 2 ? 1 : -1) * (0.16 + 0.26 * Math.random()), 0.12 + 0.34 * Math.random(), 0.05);
+    for (const h of extras) h.tail = 0;
+    const loud = (j, v) => rows.some(r => (!v || r.v === v) && r.h.strong && r.h.strong.includes(j));
+    return {
+      n,
+      loud,
+      extras,
+      drop(h, i) {
+        const v = units[h.uid];
+        if (!v || !v.alive) return;
+        strike(v, h.hpLoss, 'note', spot(i));
+        v.knockBack(V3((Math.random() - 0.5) * 0.08, 0, Math.sign(v.home.z - c.uv.home.z) * 0.09));
+      },
+      due: (i, m) => Array.from({ length: n }, (_, j) => j).filter(j => Math.ceil(((j + 1) * m) / n) - 1 === i),
+      land(j, only, push = 0.09) {
+        for (const { h, v, shares } of rows) {
+          if ((only && v !== only) || !v.alive) continue;
+          const strong = !!h.strong && h.strong.includes(j),
+            main = !h.pitch;
+          if (j < n - 1) {
+            strike(v, shares[j], strong ? 'forte' : main ? 'note' : 'note far', strong ? V3(j % 2 ? 0.8 : -0.8, -0.12, 0.1) : spot(j));
+            v.knockBack(V3((Math.random() - 0.5) * 0.08, 0, Math.sign(v.home.z - c.uv.home.z) * push * (main ? 1 : 0.6)));
+          }
+          if (main || Math.random() < 0.5) sparks(v.chest.clone().add(V3((Math.random() - 0.5) * 0.4, 0.2 + Math.random() * 0.3, 0.12)), main ? 9 : 4, { speed: 2.4, up: 1.7, life: 0.36, w: 0.016, colors: [GILT, IVORY], gravity: 4 });
+          if (strong) forte(c, v, chord);
+        }
+      },
+      end(o) {
+        for (const { h } of rows) if (h.strong && h.strong.includes(n - 1)) h.tailKind = 'forte';
+        this.land(n - 1);
+        c.impact(null, o);
+        if (extras.length) c.impact(extras, { hitstop: 0, shake: 0, knock: 0, sparks: false }); // 숫자는 이미 떴다: 체력과 쓰러짐만 매듭짓는다
+        if (n > 1) for (const { h, v } of rows) if (h.hpLoss > 0) popLabel(v.worldTop.clone().add(V3(0, h.killed ? 0.4 : 0.12, 0)), `합계 ${h.hpLoss + extras.reduce((a, x) => a + (x.uid === h.uid ? x.hpLoss : 0), 0)}`, 'critl');
+      },
+    };
+  }
+  /** 강한 음: 화음이 내리꽂히고 적이 정신을 잃는다 */
+  function forte(c, v, chord) {
+    const p = v.chest.clone().add(V3(0, 0.35, 0.15));
+    for (const x of chord) Sfx.strings(hz(x), 0, 1.25, 0.4);
+    Sfx.janissary(0, 1.25, true);
+    CamRig.shake(0.5);
+    flashLight(p, 0xff6a3a, 7, 260);
+    ringBurst(p, camera.position.clone().sub(p), C(4.2, 0.9, 0.35), 2.3, 420);
+    ringBurst(p, camera.position.clone().sub(p), GILT.clone(), 1.4, 300);
+    sparks(p, 46, { speed: 5.2, up: 2, life: 0.7, w: 0.028, len: 0.08, colors: [RUBY, GILT, C(4.4, 1.2, 0.3)], gravity: 3.4 });
+    v.knockBack(V3(0, 0, Math.sign(v.home.z - c.uv.home.z) * 0.34));
+    popLabel(v.worldTop.clone().add(V3(0, 0.46, 0)), '강한 음!', 'forte');
+    const e = c.seg.find(e => e.t === 'stun' && e.uid === v.uid);
+    if (e) {
+      c.mark(e);
+      stunned(v);
     }
+  }
+  /** 기절하는 순간 */
+  function stunned(v) {
+    v.v.st.stun = 1;
+    v.drawStatus();
+    v.syncMarks();
+    popLabel(v.worldTop.clone().add(V3(0, 0.12, 0)), '기절 — 다음 차례 쉼', 'debuff');
+    log(`${nameOfView(v)} <b>기절</b> — 다음 차례를 쉼`);
+  }
+  /** 음표 하나. col 에 따라 금빛이거나 붉다 */
+  const glyph = col =>
+    fuse([
+      [new T.SphereGeometry(0.15, 18, 12), col, o => (o.scale.set(1.24, 0.88, 0.7), (o.rotation.z = 0.36))],
+      [new T.BoxGeometry(0.036, 0.62, 0.036), col, o => o.position.set(0.158, 0.33, 0)],
+      [new T.BoxGeometry(0.22, 0.075, 0.034), col, o => (o.position.set(0.25, 0.56, 0), (o.rotation.z = -0.62))],
+      [new T.BoxGeometry(0.17, 0.06, 0.03), col, o => (o.position.set(0.3, 0.42, 0), (o.rotation.z = -1.05))],
+    ]);
+  /** 떨어지는 음표. drops: [{ v, at, big, x, up }] 저마다 at(ms)에 v 에 닿는다. ms: 떨어지는 데 걸리는 시간 */
+  function noteRain(g, drops, ms) {
+    const d3 = new T.Object3D(),
+      kinds = [0, 1].flatMap(b => {
+        const list = drops.filter(d => !!d.big === !!b);
+        if (!list.length) return [];
+        const m = new T.InstancedMesh(glyph(b ? C(0.95, 0.09, 0.05) : BRASS), lacquer({ side: T.DoubleSide }), list.length);
+        m.material.uniforms.lit.value = b ? 2.6 : 1.7;
+        m.frustumCulled = false;
+        m.renderOrder = 6;
+        g.add(m);
+        return [{ m, list }];
+      });
+    return t => {
+      for (const { m, list } of kinds) {
+        list.forEach((d, i) => {
+          const k = (t - d.at + ms) / ms,
+            on = k > 0 && k < 1 && d.v.alive;
+          d3.position.copy(d.v.chest).add(V3(d.x * (1.5 - 0.5 * k), 0.4 + (d.up || 2.7) * (1 - k * k), 0.2));
+          d3.quaternion.copy(camera.quaternion);
+          d3.rotateZ(d.x * (1 - k) * 2.6);
+          d3.scale.setScalar(on ? Math.min(1, k * 7) * (d.big ? 1.75 : 0.95) : 0);
+          d3.updateMatrix();
+          m.setMatrixAt(i, d3.matrix);
+        });
+        m.instanceMatrix.needsUpdate = true;
+      }
+    };
+  }
+  /** 기절한 카드 위를 맴도는 음표 셋 */
+  function dazed(v) {
+    const g = new T.Group(),
+      m = new T.InstancedMesh(glyph(BRASS), lacquer({ side: T.DoubleSide }), 3),
+      d3 = new T.Object3D(),
+      R = v.wide ? 0.66 : 0.42;
+    m.material.uniforms.lit.value = 1.9;
+    m.frustumCulled = false;
+    g.add(m);
+    g.position.set(0, 0.62, -0.42);
+    v.root.add(g);
+    let t = Math.random() * 6,
+      k = 0,
+      gone = false;
+    const inv = new T.Quaternion(),
+      stop = liveUpdater(dt => {
+        t += dt;
+        k = damp(k, gone ? 0 : 1, 9, dt);
+        g.getWorldQuaternion(inv).invert();
+        for (let i = 0; i < 3; i++) {
+          const a = t * 2.4 + (i * TAU) / 3;
+          d3.position.set(Math.cos(a) * R, 0.05 * Math.sin(t * 5 + i * 2), Math.sin(a) * R * 0.5);
+          d3.quaternion.copy(inv).multiply(camera.quaternion);
+          d3.rotateZ(0.3 * Math.sin(t * 3 + i));
+          d3.scale.setScalar(0.4 * k * (0.85 + 0.15 * Math.sin(a)));
+          d3.updateMatrix();
+          m.setMatrixAt(i, d3.matrix);
+        }
+        m.instanceMatrix.needsUpdate = true;
+        if (gone && k < 0.03) free();
+      }),
+      free = () => {
+        stop();
+        v.root.remove(g);
+        disposeTree(g);
+      };
+    return {
+      stop(now) {
+        gone = true;
+        if (now) free();
+      },
+    };
   }
   /** 장면에 나오지 않는 카드를 잠시 비운다 */
   function vacate(keep) {
@@ -91346,6 +91617,7 @@ const Legend = (() => {
         }`,
     });
   const EBONY = C(0.02, 0.017, 0.018),
+    INK = EBONY,
     BONE = C(0.86, 0.78, 0.62),
     BRASS = C(0.95, 0.6, 0.2),
     WALNUT = C(0.115, 0.036, 0.014),
@@ -91790,7 +92062,9 @@ const Legend = (() => {
       })),
       row = gather(tv, foes),
       stand = rise(foes, 0.42, tv, row.seats),
-      staff = barStaff(g, foes, row.list);
+      staff = barStaff(g, foes, row.list),
+      pay = ledger(c, ['C3', 'G3', 'E4', 'C5']),
+      rain = noteRain(g, tune.map(e => ({ v: tv, at: e.at, big: pay.due(e.i, 7).some(j => pay.loud(j)), x: 0.34 * Math.sin(e.i * 2.3 + 0.7), up: 1.9 })), 300);
     let last = 0,
       show = null,
       ring = 0;
@@ -91814,6 +92088,7 @@ const Legend = (() => {
         }
         ring *= Math.exp(-dt * 7);
         staff.set(phase(t, T0 - 60, T0 + 260), t, ring * 0.4, 0.55 - 0.55 * phase(t, END - 420, END - 200));
+        rain(t);
         for (const m of piano.keys) {
           m.dip = damp(m.dip, 0, 13, dt);
           m.rotation.x = 0.075 * m.dip;
@@ -91847,7 +92122,7 @@ const Legend = (() => {
             const p = strings[i].A;
             sparks(p, 5, { speed: 1.2, up: 1.8, life: 0.3, w: 0.012, colors: [GILT], gravity: 3 });
             if (e.i < 6) {
-              tap(c, (e.i + 1) / 8);
+              for (const j of pay.due(e.i, 7)) pay.land(j);
               CamRig.shake(0.05);
             }
           });
@@ -91859,7 +92134,7 @@ const Legend = (() => {
           flashLight(p, 0xffc56a, 12, 240);
           ringBurst(p, camera.position.clone().sub(p), GILT.clone(), 1.7, 340);
           sparks(p, 30, { speed: 3.4, up: 1.8, life: 0.55, w: 0.02, colors: [GILT, IVORY], gravity: 3 });
-          c.impact(null, { hitstop: 60, shake: 0.32, sparks: false, knock: 0.24, heavy: true });
+          pay.end({ hitstop: 60, shake: 0.32, sparks: false, knock: 0.24, heavy: true });
         });
       },
       () => {
@@ -91932,7 +92207,8 @@ const Legend = (() => {
     return m;
   }
   /** 행진하는 음표: 검은 머리와 기둥, 꼬리 두 갈래(16분음표), 붉은 깃털 모자. 발은 따로 움직인다 */
-  const soldier = () =>
+  const NONE = new T.Matrix4().makeScale(0, 0, 0);
+  const soldier = (EBONY = INK) =>
     fuse([
       [new T.SphereGeometry(0.15, 18, 12), EBONY, o => (o.scale.set(1.22, 0.9, 0.9), (o.rotation.z = 0.32), o.position.set(0, 0.24, 0))],
       [box(0.034, 0.66, 0.034), EBONY, o => o.position.set(0.155, 0.58, 0)],
@@ -91953,25 +92229,29 @@ const Legend = (() => {
       realm = openRealm({ ...HOUSE, center: at, uni: houseUni(at) }),
       filmBars = film({ bars: true }),
       T0 = 760,
-      S16 = 88,
-      tune = score('B4 A4 G#4 A4 C5:2 -:2 D5 C5 B4 C5 E5:2 -:2 F5 E5 D#5 E5 B5 A5 G#5 A5 B5 A5 G#5 A5 C6:4', S16, T0),
+      S16 = 106,
+      tune = score('B4 A4 G#4 A4 C5:2 -:2 B5 A5 G#5 A5 C6:4', S16, T0), // 가락의 첫머리와 맺음
       N = tune.length,
       F = tune[N - 1].at,
       END = F + 1050,
-      accent = [4, 9, N - 1],
+      accent = [4, N - 1],
+      pay = ledger(c, ['A2', 'E3', 'C4', 'A4']),
+      strong = tune.map(e => pay.due(e.i, N).some(j => pay.loud(j))), // 강한 음을 맡은 병정은 크고 붉다
       sx = tv.home.x > 0.4 ? -1 : 1, // 길이 들어오는 쪽
       P = (x, y, z) => V3(at.x - sx * x, y, at.z + z),
       path = new T.CatmullRomCurve3([P(-9.6, 5.6, 1.5), P(-7.6, 5.3, -4.6), P(-1.6, 4.7, -7), P(4.8, 3.9, -5.2), P(6, 3, -0.6), P(3.9, 2.05, 1.7), P(1.75, 1.35, 1.35), P(0.95, 1.2, 0.8)], false, 'centripetal'),
       road = staffRoad(path, 1.35, s => mix(0.95, 0.42, smooth(phase(s, 0.6, 0.95)))),
       SPAN = (road.len / 0.36) * S16, // 길 전체를 걷는 데 걸리는 시간: 음표 사이가 0.36
       troop = new T.InstancedMesh(soldier(), lacquer({ side: T.DoubleSide }), N),
+      giants = strong.includes(true) ? new T.InstancedMesh(soldier(C(0.62, 0.03, 0.03)), lacquer({ side: T.DoubleSide }), N) : null,
       feet = [0, 1].map(() => new T.InstancedMesh(fuse([[box(0.12, 0.05, 0.07), BRASS, o => o.position.set(0.02, 0.025, 0)], [box(0.024, 0.12, 0.024), EBONY, o => o.position.set(0, 0.09, 0)]]), lacquer(), N)),
       dummy = new T.Object3D(),
       row = gather(tv, foes, sx),
       stand = rise(foes, 0, tv, row.seats),
       staff = barStaff(g, foes, row.list),
       wide = camera.aspect < 1 ? 0 : Math.min(3, row.more); // 곁에 선 적만큼 넓게 잡는다
-    for (const m of [troop, ...feet]) {
+    if (giants) giants.material.uniforms.lit.value = 1.7;
+    for (const m of [troop, giants, ...feet].filter(Boolean)) {
       m.frustumCulled = false;
       m.renderOrder = 5;
       g.add(m);
@@ -92008,7 +92288,7 @@ const Legend = (() => {
             step = (t - T0) / (S16 * 2),
             hop = Math.abs(Math.sin((step * Math.PI) / 1)),
             seen = s <= 1 ? smooth(phase(road.u.k.value, s, s + 0.02)) : 1;
-          let size = 0.86 * seen;
+          let size = 0.86 * seen * (strong[i] ? 1.45 : 1);
           if (left <= 0 || s < 0) size = 0;
           const f = road.frame(clamp(s, 0, 1));
           dummy.up.set(0, 1, 0);
@@ -92021,7 +92301,8 @@ const Legend = (() => {
           else dummy.position.y += 0.1 * hop;
           dummy.scale.set(size * (sx > 0 ? 1 : 1), size, size);
           dummy.updateMatrix();
-          troop.setMatrixAt(i, dummy.matrix);
+          (strong[i] ? giants : troop).setMatrixAt(i, dummy.matrix);
+          if (giants) (strong[i] ? troop : giants).setMatrixAt(i, NONE);
           feet.forEach((m, j) => {
             const w = Math.max(0, Math.sin((step + j) * Math.PI)),
               q = dummy.position.clone();
@@ -92031,7 +92312,7 @@ const Legend = (() => {
             dummy.position.copy(q);
           });
         }
-        for (const m of [troop, ...feet]) m.instanceMatrix.needsUpdate = true;
+        for (const m of [troop, giants, ...feet]) if (m) m.instanceMatrix.needsUpdate = true;
         cue(360, () => (show = vacate(foes)));
         cue(END - 400, () => show());
         cue(30, () => Sfx.whoosh());
@@ -92040,7 +92321,7 @@ const Legend = (() => {
           const big = accent.includes(e.i);
           Sfx.fortepiano(e.hz, late, big ? 1.2 : 0.95, e.len / 1000 + 0.05);
           Sfx.fortepiano(e.hz * 2, late, big ? 0.4 : 0.26, e.len / 1000);
-          if (big || e.i % 4 === 0 || e.i === 5) Sfx.janissary(late, big ? 1 : 0.75, big);
+          if (big || e.i % 5 === 0 || e.i % 5 === 2) Sfx.janissary(late, big ? 1 : 0.75, big);
           if (big) for (const x of e.i === N - 1 ? ['A2', 'A3', 'E4', 'A4'] : ['A2', 'E4']) Sfx.fortepiano(hz(x), late, 0.7, 0.35);
         });
         for (const e of tune) {
@@ -92049,7 +92330,7 @@ const Legend = (() => {
             beat = big ? 1.3 : 0.6;
             ring = 1;
             if (e.i < N - 1) {
-              tap(c, (e.i + 1) / (N + 2), { push: big ? 0.16 : 0.07 });
+              for (const j of pay.due(e.i, N)) pay.land(j, null, big ? 0.16 : 0.08);
               CamRig.shake(big ? 0.2 : 0.06);
             }
             if (big && e.i < N - 1) cymbal(goal, 1.5);
@@ -92064,7 +92345,7 @@ const Legend = (() => {
           CamRig.shake(0.35);
           realm.ring(at, 1.6, 9, 1);
           sparks(goal, 60, { speed: 5.4, up: 2.2, life: 0.8, w: 0.026, len: 0.08, colors: [GILT, IVORY, RUBY], gravity: 3.4 });
-          c.impact(null, { hitstop: 100, shake: 0.5, sparks: false, knock: 0.34, heavy: true });
+          pay.end({ hitstop: 100, shake: 0.5, sparks: false, knock: 0.34, heavy: true });
         });
         cue(F + 200, () => Sfx.ovation(0.8));
       },
@@ -92252,7 +92533,15 @@ const Legend = (() => {
       FALL = 0.34, // 수정이 떨어지는 데 걸리는 시간(초)
       TOP = 5.25,
       hung = lustre(g),
-      beats = tune.filter(e => e.i >= 4 && e.at < X2 && e.at !== X1), // 수정이 적에게 닿는 음
+      beats = tune.filter(e => e.i >= 4 && e.at < X2 && e.at !== X1), // 수정이 떨어질 수 있는 음
+      pay = ledger(c, ['F2', 'C3', 'A3', 'F4'], true),
+      // 적마다 마지막 하나를 뺀 음표들을 돌아가며 고르게 떨어뜨린다 (마지막은 샹들리에)
+      falls = [
+        ...Array.from({ length: foes.length * (pay.n - 1) }, (_, k) => ({ v: foes[k % foes.length], j: Math.floor(k / foes.length), q: (k + 0.5) / (foes.length * (pay.n - 1)) })),
+        ...pay.extras.map((h, k) => ({ v: units[h.uid], h, q: (k + 0.5) / pay.extras.length })),
+      ]
+        .sort((a, b) => a.q - b.q)
+        .map((f, k, l) => ({ ...f, at: beats[Math.floor(((k + 0.5) * beats.length) / l.length)].at, big: !f.h && pay.loud(f.j, f.v), x: 0.3 * Math.sin(k * 2.1), up: 3.1 })),
       shadow = fxQuad(
         fxMat(
           { map: { value: canvasSheet('밤의여왕', ...QUEEN).map }, k: { value: 0 }, sing: { value: 0 } },
@@ -92296,14 +92585,13 @@ const Legend = (() => {
     hang(V3(0, -1.32, 0), 0.24);
     // 음마다 떨어질 몫: 고른 적을 돌아가며 노린다
     const order = list.map((_, i) => i).sort(() => Math.random() - 0.5),
-      per = Math.floor((list.length * 0.55) / beats.length);
-    beats.forEach((e, i) => {
-      const v = foes[i % foes.length];
+      per = Math.min(16, Math.floor((list.length * 0.55) / Math.max(1, falls.length)));
+    falls.forEach(({ v, at: hitAt }) => {
       for (let j = 0; j < per; j++) {
         const d = list[order.pop()],
           to = v.home.clone().add(V3((Math.random() - 0.5) * 0.9, 0.95 + (front - v.home.z > 0.6 ? 0.8 : 0) + 0.5 * Math.random(), 0.1)),
           T1 = FALL * (0.9 + 0.2 * Math.random());
-        d.at = e.at / 1000 - T1;
+        d.at = hitAt / 1000 - T1;
         d.life = T1;
         d.v = to.sub(d.p).sub(V3(at.x, TOP, at.z)).divideScalar(T1).add(V3(0, 0.5 * 15 * T1, 0));
       }
@@ -92323,6 +92611,7 @@ const Legend = (() => {
     const glass = crystals(list),
       stand = rise(foes),
       groups = [...new Set((ev ? ev.foes : []).filter(f => f.n > 1).map(f => String(f.bar.slice().sort())))].map(k => barStaff(g, k.split(',').map(u => units[u]).filter(Boolean)));
+    const rain = noteRain(g, falls, FALL * 1000);
     glass.u.at.value.set(at.x, TOP, at.z);
     g.add(shadow, glass);
     shadow.position.set(at.x, 2.3, at.z - 5.3);
@@ -92371,6 +92660,7 @@ const Legend = (() => {
           m.u.t.value = t * 0.001;
           m.quaternion.copy(hung.root.quaternion).invert().multiply(camera.quaternion);
         });
+        rain(t);
         glass.u.t.value = t * 0.001;
         glass.u.sway.value.set(tilt, 0, TOP - Y);
         glass.u.lit.value = 0.35 + 0.75 * smooth(phase(t, 420, 900));
@@ -92398,10 +92688,10 @@ const Legend = (() => {
           }
           if (end || final) for (const x of ['F2', 'F3', 'C4', 'A4', 'F5']) Sfx.strings(hz(x), late, end ? 1.1 : 0.7, 0.5);
         });
-        beats.forEach((e, i) =>
+        falls.forEach((e, i) =>
           cue(e.at - FALL * 1000, () => {
             // 깨져 떨어지는 줄기
-            const to = foes[i % foes.length].chest.clone().add(V3(0, 0.55, 0.1));
+            const to = e.v.chest.clone().add(V3(0, 0.55, 0.1));
             streaks(
               Array.from({ length: few(9) }, (_, j) => {
                 const a = (i * 2.4 + j * 0.13) % TAU,
@@ -92417,14 +92707,14 @@ const Legend = (() => {
           cue(e.at, () => {
             sing = e.n === 'F6' ? 1.6 : e.i < 4 ? 0.35 : 0.8;
             vs += (e.i % 2 ? 1 : -1) * (e.n === 'F6' ? 0.9 : 0.16);
-            const b = beats.indexOf(e);
-            if (b < 0) return;
-            hit = 1;
-            tap(c, ((b + 1) / (beats.length + 1)) * 0.62, { push: 0.07, spark: false });
-            CamRig.shake(0.07);
-            const v = foes[b % foes.length],
-              p = v.chest.clone().add(V3(0, 0.62, 0.15));
-            sparks(p, 20, { speed: 3.6, up: 2.2, life: 0.46, w: 0.02, colors: [IVORY, C(3, 3.2, 4), GILT], gravity: 6 });
+            for (const f of falls) {
+              if (f.at !== e.at) continue;
+              hit = 1;
+              if (f.h) pay.drop(f.h, e.i);
+              else pay.land(f.j, f.v);
+              CamRig.shake(0.07);
+              sparks(f.v.chest.clone().add(V3(0, 0.62, 0.15)), 20, { speed: 3.6, up: 2.2, life: 0.46, w: 0.02, colors: [IVORY, C(3, 3.2, 4), GILT], gravity: 6 });
+            }
           });
         }
         cue(X1, () => {
@@ -92434,7 +92724,6 @@ const Legend = (() => {
           Sfx.glass();
           CamRig.shake(0.42);
           hit = 1.6;
-          tap(c, 0.7, { push: 0.2 });
           const p = V3(at.x, TOP, at.z);
           ringBurst(p, camera.position.clone().sub(p), IVORY.clone(), 3.6, 460);
           sparks(p, 70, { speed: 6, up: 1.2, life: 0.8, w: 0.02, len: 0.06, colors: [IVORY, GILT, C(3, 3.2, 4)], gravity: 7 });
@@ -92455,7 +92744,7 @@ const Legend = (() => {
           nova(V3(at.x, 0.05, at.z), { a: GILT.clone().multiplyScalar(0.42), b: IVORY.clone().multiplyScalar(0.26), r: 4.2, ms: 900, column: 0, dome: false });
           RareStage.shockLens(p, true);
           for (const [n, s, w] of [[90, 9, 0.026], [70, 5.5, 0.034]]) sparks(p, n, { speed: s, up: 1.7, life: 1, w, len: 0.07, colors: [IVORY, C(3, 3.3, 4.2), GILT, RUBY], gravity: 6 });
-          c.impact(null, { hitstop: 130, shake: 0.8, sparks: false, knock: 0.42, heavy: true });
+          pay.end({ hitstop: 130, shake: 0.8, sparks: false, knock: 0.42, heavy: true });
         });
         cue(X2 + 260, () => Sfx.crystal(1.2));
         cue(X2 + 620, () => Sfx.crystal(0.6));
@@ -92466,17 +92755,13 @@ const Legend = (() => {
         if (show) show();
       },
     );
-    await c.eachExtra(async v => {
-      Sfx.crystal(0.8);
-      sparks(v.chest.clone().add(V3(0, 0.5, 0)), 22, { speed: 3.4, up: 2, life: 0.5, w: 0.018, colors: [IVORY, GILT], gravity: 6 });
-    }, 110);
     filmBars.free();
     CamRig.reset(2.2);
   }
   RareStage.arrivals.mozart = premiere;
   CHOREO.mozart = { basic: littleStar, skill: rondo, ult: nightQueen };
 
-  return { dread, fearUp, cleave };
+  return { dread, fearUp, cleave, stunned, dazed };
 })();
 
 /* ---------- 결과 ---------- */
@@ -95078,7 +95363,7 @@ function stateHash(C) {
     if(u.st.dragon||u.st.flame){mix(u.st.dragon||0);mix(u.st.flame||0);}
     mix(u.st.dirge);mix(Math.round(u.st.windAV??-1));
     mix(u.st.frozen);
-    mix(u.st.snare * 2 + u.st.march * 4 + u.st.fear * 64);
+    mix(u.st.snare * 2 + u.st.march * 4 + u.st.fear * 64 + u.st.stun * 512);
     mix(u.st.purse);
     mix(u.st.coins);for(const k of [...Object.keys(giftInfo),"blue","blood"])mix(Math.round((u.st[k]||0)*10));
     if(u.cid==='faust'){

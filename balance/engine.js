@@ -118,6 +118,8 @@
     PETAL_ACT: 2, // 검성: 팀의 디버프로 한 행동에 얻는 꽃잎 상한
     FEAR_MAX: 3, // 무사시: 궁극기가 즉사로 바뀌는 두려움
     PITCH_MUL: 0.5, // 모차르트 절대음감: 같은 마디의 다른 적에게 번지는 피해
+    FORTE_RATE: 0.06, // 모차르트의 음표 하나가 강한 음이 될 확률
+    FORTE_MUL: 0.6, // 강한 음 하나의 추가 피해 (공격력의 몇 배)
     BOLT_MUL: 0.8,
     BOLT_STEP: 0.25, // 뇌신 번개 구슬: 피해 · 겹칠 때마다 더해지는 양
     VOLLEY_MUL: 1.0, // 광역 궁극기의 빈칸 몫 배율
@@ -543,12 +545,12 @@
     basic:{ name:'광전효과', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
     skill:{ name:'시공간 왜곡', tgt:'warp', fx:[['dmg','T',1.2],['warp']], text:'뒷줄 포함 적 1명에게 공격력 120% 피해 + 그 적의 차례가 내 아군 1명보다 빠르면 서로 맞바꿈' },
     ult:  { name:'E = mc²', tgt:'enemyAny', fx:[['emc2','T',0.35]], text:'고른 적의 질량(최대 체력) 35%만큼 적 모두에게 피해' } },
-  { id:'mozart', name:'신동 작곡가', rar:'legend', row:'back', reach:'ranged', cost:5, hp:30, atk:15, def:0.06, spd:112, trait:'pitch',
+  { id:'mozart', name:'신동 작곡가', rar:'legend', row:'back', reach:'ranged', cost:5, hp:30, atk:13, def:0.06, spd:112, trait:'pitch',
     full:'볼프강 아마데우스 모차르트', years:'1756 – 1791',
-    traitName:'절대음감', traitText:'적 1명을 공격하면 같은 마디의 다른 적에게도 공격력 50% 피해',
-    basic:{ name:'작은 별 변주곡', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
-    skill:{ name:'터키 행진곡', tgt:'enemyAny', fx:[['linger','T'],['dmg','T',1.2]], text:'뒷줄 포함 적 1명의 차례를 다음 적 바로 앞까지 늦추고 공격력 120% 피해' },
-    ult:  { name:'밤의 여왕', tgt:'none', req:'enemyAny', fx:[['aria','enemies',0.8,0.25]], text:'적 모두에게 공격력 80% 피해 · 같은 마디의 다른 적 1명마다 25% 더' } },
+    traitName:'절대음감', traitText:'적 1명을 공격하면 같은 마디의 다른 적에게도 공격력 50% 피해 · 떨어지는 음표마다 6% 확률로 강한 음 (공격력 60% 추가 피해 + 기절)',
+    basic:{ name:'작은 별 변주곡', tgt:'enemyAny', notes:7, fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 음표 7개로 공격력 100% 피해' },
+    skill:{ name:'터키 행진곡', tgt:'enemyAny', notes:10, fx:[['linger','T'],['dmg','T',1.2]], text:'뒷줄 포함 적 1명의 차례를 다음 적 바로 앞까지 늦추고 음표 10개로 공격력 120% 피해' },
+    ult:  { name:'밤의 여왕', tgt:'none', req:'enemyAny', notes:5, fx:[['aria','enemies',0.8,0.25]], text:'적 모두에게 음표 5개씩 공격력 80% 피해 · 같은 마디의 다른 적 1명마다 25% 더' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -863,8 +865,8 @@
   { id:'baton',     name:'바통 터치',  cat:'진형',     cost:3, rar:'rare',   tgt:'baton', fx:[['baton']],                   text:'내 인물 1명을 체력 그대로 손으로 돌리고, 손의 인물 1명을 그 자리에 바로 냄' },
   { id:'bomb',      name:'시한폭탄',   cat:'방해',     cost:2, rar:'rare',   tgt:'enemyAny', cond:'noBomb', fx:[['bomb','T']], text:'적 1명의 다음 차례가 끝나면 터짐 · 그 적 22, 상하좌우 한 칸 11 피해' },
 ];
-  /** 합동 공격에 나설 수 있는 인물: 소환물·허수아비가 아니고, 다운·빙결되지 않음 */
-  const ableUnit = u => !!u && !CHAR[u.cid].summon && !CHAR[u.cid].passive && !(u.st.broken > 0) && !(u.st.frozen > 0);
+  /** 합동 공격에 나설 수 있는 인물: 소환물·허수아비가 아니고, 다운·빙결·기절되지 않음 */
+  const ableUnit = u => !!u && !CHAR[u.cid].summon && !CHAR[u.cid].passive && !(u.st.broken > 0) && !(u.st.frozen > 0) && !(u.st.stun > 0);
   /* 마법 카드 등급 — 성능이 아니라 '얼마나 특이한가'로 나눈다 (비쌀수록 높은 등급이 많을 뿐). 덱에는 영웅·전설은 1장, 나머지는 2장까지 */
   // prettier-ignore
   const SPELL_GRADE = {
@@ -952,6 +954,8 @@
   '즉사':'남은 체력·방어막과 상관없이 쓰러진다. 방패 들기가 대신 맞으면 대신 맞은 인물로 따지고, 반사의 거울과 비눗방울에는 막힌다.',
   '질량':'그 인물의 최대 체력. 체력이 깎여 있어도 줄지 않는다.',
   '마디':'행동 순서에서 사이에 우리 편 차례가 끼지 않고 이어진 적들.',
+  '강한 음':'모차르트가 노린 적에게 떨어지는 음표마다 6% 확률로 울린다. 공격력 60% 추가 피해를 주고 기절시킨다. 마디로 번진 피해에서는 울리지 않는다.',
+  '기절':'다음 차례를 쉰다. 정화하면 풀린다.',
   '반사':'다음에 받는 공격 1번을 공격한 적에게 그대로 되돌리고, 자신은 피해를 받지 않는다.',
   '정조준':'다음 공격 행동의 모든 타격이 치명타가 된다.',
   '도발':'다음 차례까지 적 인물은 이 인물만 골라 공격할 수 있다.',
@@ -1308,6 +1312,7 @@
         purse: 6,
         bomb: 0,
         snare: 0,
+        stun: 0,
         march: 0,
         fear: 0,
       },
@@ -1984,6 +1989,10 @@
           u.st.snare = 0;
           ev.push({ t: 'snareOff', uid: u.uid, quiet: true });
         }
+        if (u.st.stun > 0) {
+          u.st.stun = 0;
+          ev.push({ t: 'stunOff', uid: u.uid, quiet: true });
+        }
         tickWard(u, ev);
         bombTick(s, u, ev);
         if (s.units[id]) endTurnTimeline(s, id);
@@ -1992,14 +2001,14 @@
         if (s.phase !== 'over') s.phase = 'ready';
         return ev;
       }
-      const held = u.st.frozen > 0 || u.st.snare > 0;
+      const held = u.st.frozen > 0 || u.st.snare > 0 || u.st.stun > 0;
       if (u.st.broken > 0 && !held) {
         u.st.broken = 0;
         u.tough = u.toughMax;
         ev.push({ t: 'recover', uid: u.uid, tough: u.tough, act: true });
       }
       if (held) {
-        // 빙결·덫: 풀리며 이번 차례는 넘긴다 (다운이 겹쳐 있었으면 함께 일어남)
+        // 빙결·덫·기절: 풀리며 이번 차례는 넘긴다 (다운이 겹쳐 있었으면 함께 일어남)
         if (u.st.broken > 0) {
           u.st.broken = 0;
           u.tough = u.toughMax;
@@ -2012,6 +2021,10 @@
         if (u.st.snare > 0) {
           u.st.snare = 0;
           ev.push({ t: 'snareOff', uid: u.uid });
+        }
+        if (u.st.stun > 0) {
+          u.st.stun = 0;
+          ev.push({ t: 'stunOff', uid: u.uid });
         }
         tickWard(u, ev);
         bombTick(s, u, ev);
@@ -2278,10 +2291,10 @@
       if (q.kind === 'thirst') u.st.thirstQ = 0;
       if (q.kind === 'salvo') u.st.salvoQ = 0;
       if(u.inside)continue;
-      if (u.st.broken > 0 || u.st.frozen > 0) {
+      if (u.st.broken > 0 || u.st.frozen > 0 || u.st.stun > 0) {
         ev.push({ t: 'fuBlocked', uid: u.uid, kind: q.kind });
         continue;
-      } // 다운·빙결 중에는 터지지 않음 (갈증·포탄은 가득 찬 채 남음)
+      } // 다운·빙결·기절 중에는 터지지 않음 (갈증·포탄은 가득 찬 채 남음)
       const fsel = FU_SEL[q.kind] || 'reach3';
       const tg = q.kind==='inferno' ? q.targets.filter(id=>s.units[id]&&!s.units[id].inside) :
         select(s, u.side, fsel, { self: u.uid });
@@ -3464,9 +3477,10 @@
         s.units[t.uid] &&
         s.units[srcUid] &&
         !t.st.broken &&
-        !t.st.frozen
+        !t.st.frozen &&
+        !t.st.stun
       ) {
-        // 다운·빙결 중에는 반격하지 못함
+        // 다운·빙결·기절 중에는 반격하지 못함
         ev.push({ t: 'counterStart', uid: t.uid, target: srcUid, vow: t.st.vow > 0 });
         const power=(natural?(t.st.vow?RULES.VOW_COUNTER:RULES.COUNTER):0)+(t.st.horn ? CHAR.heimdall.ult.hornPower : 0);
         if(t.st.horn)grant(s,t,'horn',0,null,ev);
@@ -3630,6 +3644,24 @@
   }
 
   const AOE_SEL = { kaelThree:true, low3: true, enemies: true, enemyFront: true, adjacent: true, behind: true, chain2: true, reach3: true };
+  /** 음표(모차르트): 음표 수(notes)만큼 나뉘어 떨어지고, 저마다 낮은 확률로 강한 음이 된다. add: 강한 음의 추가 피해 (AI 예측은 기대값) */
+  function rollNotes(s, src, kind) {
+    const n = (CHAR[src.cid][kind] || {}).notes || 1,
+      strong = [];
+    if (s.evalMode) return { n, strong, add: n * RULES.FORTE_RATE * RULES.FORTE_MUL };
+    for (let i = 0; i < n; i++) if (rngNext(s) < RULES.FORTE_RATE) strong.push(i);
+    return { n, strong, add: strong.length * RULES.FORTE_MUL };
+  }
+  /** 친 뒤: 음표마다의 몫을 적어 두고(화면이 음에 맞춰 나눠 보여 준다), 강한 음이 울렸으면 기절시킨다 */
+  function ringNotes(s, h, r, base, ev) {
+    if (!h || h.bubble || h.mirrored) return;
+    h.strong = r.strong;
+    h.notes = Array.from({ length: r.n }, (_, i) => base / r.n + (r.strong.includes(i) ? RULES.FORTE_MUL : 0));
+    const u = s.units[h.uid];
+    if (!r.strong.length || !u || s.phase === 'over' || CHAR[u.cid].passive || u.st.stun) return;
+    u.st.stun = 1;
+    ev.push({ t: 'stun', uid: u.uid });
+  }
   /** 서리 쌓기. 5가 되면 얼어붙고 서리는 0. 이미 얼어 있으면 쌓이지 않는다. */
   function addFrost(s, u, n, ev) {
     if (!u || u.st.frozen) return;
@@ -3985,7 +4017,8 @@
           const bar = CHAR[src.cid].trait === 'pitch' && fx[1] === 'T' && tg.length ? barOf(s, src.side, tg[0]) : [];
           for (const t of tg) {
             if (s.phase === 'over') return;
-            const raw = effAtk(src) * mult * (ctx.mul || 1) + ctx.bonus + (src.cid==='elise' && ctx.kind==='ult' ? (src.maxhp-src.hp)*CHAR.elise.ult.lostPower : 0);
+            const notes = CHAR[src.cid].trait === 'pitch' && fx[1] === 'T' ? rollNotes(s, src, ctx.kind) : null;
+            const raw = effAtk(src) * (mult + (notes ? notes.add : 0)) * (ctx.mul || 1) + ctx.bonus + (src.cid==='elise' && ctx.kind==='ult' ? (src.maxhp-src.hp)*CHAR.elise.ult.lostPower : 0);
             const he = dealHit(s, src.uid, t, raw, ev, {
               attack: true,
               kind: ctx.kind,
@@ -3998,6 +4031,7 @@
               superMul: ctx.superMul,
             });
             if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+            if (notes) ringNotes(s, he, notes, mult, ev);
             // 추격(경기병): 나보다 속도가 20 이상 느린 적이면 같은 적을 50%로 한 번 더
             const tu = s.units[t];
             if (
@@ -4098,8 +4132,11 @@
         for (const { uid, n } of foes) {
           if (s.phase === 'over' || !s.units[src.uid]) return;
           if (!s.units[uid]) continue;
-          const he = dealHit(s, src.uid, uid, raw(fx[2] + fx[3] * (n - 1)), ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          const notes = rollNotes(s, src, ctx.kind),
+            m = fx[2] + fx[3] * (n - 1),
+            he = dealHit(s, src.uid, uid, raw(m + notes.add), ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
           if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+          ringNotes(s, he, notes, m, ev);
         }
         if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => raw(fx[2]) * RULES.VOLLEY_MUL, ev, ctx);
         return;
@@ -4964,6 +5001,7 @@
             u.st.bounty +
             (u.st.bomb || 0) +
             u.st.snare +
+            u.st.stun +
             u.st.fear;
           const wasFrozen = u.st.frozen > 0;
           const hadX = u.st.xweak > 0;
@@ -4983,6 +5021,7 @@
             u.st.xweak =
             u.st.bomb =
             u.st.snare =
+            u.st.stun =
             u.st.fear =
               0;
           u.xwEl = null;
@@ -5921,7 +5960,7 @@
         (st.windup ? 3 : 0) -
         st.poison * (st.poison + 1) * 0.45 -
         st.frost * 1.3 -
-        (st.frozen || st.snare ? 5 + off * 2.2 : 0) +
+        (st.frozen || st.snare || st.stun ? 5 + off * 2.2 : 0) +
         st.march * 6 + // 승급이 가까운 병정
         (isHidden(s, u) ? 5 + u.hp * 0.25 : 0) -
         (st.bounty ? 8 + u.hp * 0.5 + off * 0.8 + st.bounty * 1.5 : 0) + // 현상금: 받는 피해 2배
@@ -7479,6 +7518,7 @@
     superMul: ['다운된 적 초격파 배수', 'mul', 1, 10],
     soulAdd: ['영혼 1개당 추가 피해', 'pct', 0, 3],
     manaScale: ['마력 1당 추가 피해', 'pct', 0, 3],
+    notes: ['음표 수', 'cnt', 1, 12],
   };
   const CHAR_ARGS = {
     brk: ['속성 약점 격파 추가', 'pct', 0, 5],
@@ -7593,6 +7633,8 @@
     ['인물 특성', 'PETAL_ACT', '검성: 한 행동에 얻는 꽃잎 최대', 'cnt', 0, 6, ['bladesaint.trait', 'kw.꽃잎']],
     ['인물 특성', 'FEAR_MAX', '무사시 즉사까지 두려움', 'num', 1, 9, ['musashi.ult', 'kw.두려움']],
     ['인물 특성', 'PITCH_MUL', '모차르트 절대음감 피해', 'pct', 0, 5, ['mozart.trait']],
+    ['인물 특성', 'FORTE_RATE', '모차르트 강한 음 확률 (음표마다)', 'pct', 0, 1, ['mozart.trait', 'kw.강한 음']],
+    ['인물 특성', 'FORTE_MUL', '모차르트 강한 음 추가 피해', 'pct', 0, 5, ['mozart.trait', 'kw.강한 음']],
     ['인물 특성', 'BOLT_MUL', '뇌신 번개 구슬 피해', 'pct', 0, 5, ['stormgod.trait']],
     ['인물 특성', 'BOLT_STEP', '뇌신 구슬이 겹칠 때마다', 'pct', 0, 3, ['stormgod.trait']],
     ['필드·폭탄', 'FIELD.STORM_P', '낙뢰 확률', 'pct', 0, 1, ['field.storm', 'kw.낙뢰', 'sp.fieldStorm']],
