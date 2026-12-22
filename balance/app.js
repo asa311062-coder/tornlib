@@ -125,7 +125,7 @@ function heroes() {
     return `<section class="card"><h3>${esc(its.length ? its[0].sec : `${{ skill: '전투 스킬', ult: '궁극기' }[at] || '기본기'} 「${(c[at] || c.basic).name}」`)}</h3>${fields([...its, ...ruleOf(k).filter(b => !b.text.includes(c.id + '.trait'))])}${words(k)}</section>`;
   });
   const tr = top.filter(isTrait).concat(trait(c));
-  return `<div class="two"><div class="list"><input id="find" type="search" placeholder="이름·직업 찾기" value="${esc(heroFind)}" aria-label="인물 찾기">${segs([['', '전체'], ['common', '일반'], ['rare', '희귀'], ['epic', '영웅']], heroRar, 'rar')}<div class="items">${listHTML(list, heroId, 'hero')}</div></div>
+  return `<div class="two"><div class="list"><input id="find" type="search" placeholder="이름·직업 찾기" value="${esc(heroFind)}" aria-label="인물 찾기">${segs([['', '전체'], ['common', '일반'], ['rare', '희귀'], ['epic', '영웅'], ['legend', '전설']], heroRar, 'rar')}<div class="items">${listHTML(list, heroId, 'hero')}</div></div>
     <div><div class="top">${face(c.id, 'big')}<div><h2>${esc(c.name)}<small>${esc(c.job || '')}</small></h2><div class="chips"><span>${c.summon ? '소환물' : RAR[c.rar || 'common']}</span><span>${c.row === 'front' ? '앞줄' : '뒷줄'}</span><span>${c.reach === 'melee' ? '근거리' : '원거리'}</span></div></div><span class="sp"></span>${c.summon ? '' : `<button data-see="hero:${c.id}">승률 보기</button>`}${heroChanged(c) ? `<button data-backhero="${c.id}">이 인물 되돌리기</button>` : ''}</div>
     <section class="card"><h3>능력치</h3>${fields(top.filter(b => !isTrait(b)))}</section>
     ${!c.summon && (c.traitText || tr.length) ? `<section class="card"><h3>특성${c.traitText ? ` 「${esc(c.traitName)}」` : ''}</h3>${fields(tr)}${c.traitText ? words(c.id + '.trait') : ''}</section>` : ''}${skills.join('')}</div></div>`;
@@ -133,7 +133,7 @@ function heroes() {
 
 /* ---------- 한눈에 표 ---------- */
 const COLS = [['hp', '체력'], ['atk', '공격력'], ['def', '방어율 %'], ['spd', '속도'], ['tough', '실드'], ['vig', '경계 %'], ['ultMax', '궁극기 게이지']];
-const WHO = { all: ['전체', () => true], common: ['일반', c => !c.rar], rare: ['희귀', c => c.rar === 'rare'], epic: ['영웅', c => c.rar === 'epic'], front: ['앞줄', c => c.row === 'front'], back: ['뒷줄', c => c.row === 'back'] };
+const WHO = { all: ['전체', () => true], common: ['일반', c => !c.rar], rare: ['희귀', c => c.rar === 'rare'], epic: ['영웅', c => c.rar === 'epic'], legend: ['전설', c => c.rar === 'legend'], front: ['앞줄', c => c.row === 'front'], back: ['뒷줄', c => c.row === 'back'] };
 let sort = ['', 1], bulk = { who: 'all', col: 'hp', pct: -10 };
 function table() {
   const cell = (c, k) => { const b = AT.get(`c.${c.id}.${k}`); return b ? `<td><input type="number" step="any" class="${changedAt(b.path) ? 'ch' : ''}" data-p="${b.path}" value="${show(b)}" aria-label="${c.name} ${b.label}" title="게시 중 ${say(b, PUB.show.get(b.path))}"></td>` : '<td class="mute">–</td>'; };
@@ -273,7 +273,7 @@ function progress() {
 function simulate() {
   lab.front = BOARD.view === 'hero' || BOARD.view === 'spell' ? 'team' : 'deck';
   stat = lab.stats();
-  const { view } = BOARD, pickers = view === 'hero' ? segs([['', '전체'], ['common', '일반'], ['rare', '희귀'], ['epic', '영웅']], BOARD.rar, 'boardrar') : view === 'deck' ? segs([['', '전체'], ...KINDS.map(k => [k, k])], BOARD.kind, 'kindof') : '';
+  const { view } = BOARD, pickers = view === 'hero' ? segs([['', '전체'], ['common', '일반'], ['rare', '희귀'], ['epic', '영웅'], ['legend', '전설']], BOARD.rar, 'boardrar') : view === 'deck' ? segs([['', '전체'], ...KINDS.map(k => [k, k])], BOARD.kind, 'kindof') : '';
   return `<div class="board"><div class="ctl">${segs([['hero', '인물'], ['deck', '덱'], ['spell', '마법'], ['kind', '상성']], view, 'view')}<div id="lab-now">${progress()}</div></div>
     <div class="how"><p>${HOW[view]}</p>${pickers}</div><div class="${view === 'kind' ? '' : 'cols'}"><div>${view === 'kind' ? matchups() : lanes()}</div>${side()}</div></div>`;
 }

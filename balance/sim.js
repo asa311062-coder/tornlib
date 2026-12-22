@@ -5,7 +5,7 @@
 (function battles(root) {
   'use strict';
   const inPage = typeof document !== 'undefined', inNode = typeof module !== 'undefined' && module.exports;
-  if (!root.TLEngine) inNode ? require('./engine.js') : importScripts('engine.js?v=81');
+  if (!root.TLEngine) inNode ? require('./engine.js') : importScripts('engine.js?v=82');
   const E = root.TLEngine, HEROES = E.CHARS.filter(c => !c.summon).map(c => c.id), SPELLS = E.SPELLS.map(s => s.id), HALF = E.AI_DECKS.length >> 1;
 
   function rng(seed) {
@@ -23,9 +23,10 @@
     return out;
   }
   function randomTeam(rand) {
-    const order = shuffle(HEROES, rand), first = [];
-    for (const id of order) if (first.length < 3 && E.canStart(id, first)) first.push(id);
-    return { chars: first.concat(order.filter(id => !first.includes(id)).slice(0, 3)), spells: shuffle(SPELLS, rand).slice(0, 14) };
+    const order = shuffle(HEROES, rand), chars = [];
+    for (const id of order) if (chars.length < 3 && E.canStart(id, chars)) chars.push(id);
+    for (const id of order) if (chars.length < 6 && !chars.includes(id) && E.rareOk(chars.concat(id))) chars.push(id);
+    return { chars, spells: shuffle(SPELLS, rand).slice(0, 14) };
   }
   /** i번째 판의 두 편과 선공 */
   function pair(pool, i) {

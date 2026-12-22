@@ -476,7 +476,7 @@ console.log('OK Asura');
  }
  assert.deepEqual(chars,new Set(heroes.map(x=>x.id)));
  assert.deepEqual(spells,new Set(E.SPELLS.map(x=>x.id)));
- assert.equal(debuts.size,13);
+ assert.equal(debuts.size,15);
  console.log('OK',main.length,'main stages,',stages.length-main.length,'bonus battles,',debuts.size,'debut decks');
 }
 
@@ -605,4 +605,55 @@ console.log('OK Asura');
     assert.equal(x.sides[0].bench.length,0);
   }
   console.log('OK Orion, Surtr, Alice, trap, baton');
+}
+
+// 전설 인물: 편성 규칙 · 두려움과 즉사 · 치명타 봉인 · 질량과 차례 맞바꿈
+{
+  const commons=E.CHARS.filter(c=>!c.summon&&!c.rar).map(c=>c.id),rare=E.CHARS.filter(c=>c.rar==='rare').map(c=>c.id),epic=E.CHARS.filter(c=>c.rar==='epic').map(c=>c.id);
+  const start=(mine,foes,seed=5)=>{const s=E.newGame({seed,formations:[mine,foes]});s.phase='ready';return s;};
+  const at=(s,side,slot)=>s.units[s.board[side][slot]];
+  const use=(s,u,kind,target={})=>{s.current=String(u.uid);s.phase='unit';u.ult=E.ultMaxOf(u);s.sides[u.side].ink=5;s.stats=null;return E.act(s,{type:'unit',kind,target});};
+  const hits=ev=>ev.filter(e=>e.t==='hit');
+  assert(E.rareOk(['musashi',rare[0],...commons.slice(0,4)]));
+  assert(!E.rareOk(['musashi',rare[0],rare[1],...commons.slice(0,3)]));
+  assert(!E.rareOk(['musashi',epic[0],...commons.slice(0,4)]));
+  assert(!E.rareOk(['musashi','einstein',...commons.slice(0,4)]));
+  assert(!E.canStart('musashi',[])&&!E.canStart('einstein',[]));
+  for(const id of ['musashi','einstein']){
+    const d=E.CHAR[id];
+  }
+
+  let s=start({1:'musashi'},{0:'warrior',1:'knight',2:'mage'});
+  const m=at(s,0,1),foe=at(s,1,1),other=at(s,1,0);
+  let ev=use(s,m,'basic',{uid:foe.uid});
+  assert.equal(foe.st.fear,1);
+  foe.hp=foe.maxhp;ev=use(s,m,'skill',{uid:foe.uid});
+  assert.equal(foe.st.fear,2,'즉사시키지 못하면 두려움 +1');
+  for(let i=0;i<3;i++){foe.hp=foe.maxhp;use(s,m,'basic',{uid:foe.uid});}
+  assert.equal(foe.st.fear,E.RULES.FEAR_MAX,'두려움은 상한을 넘지 않는다');
+  foe.hp=foe.maxhp;
+  ev=use(s,m,'ult',{uid:foe.uid});
+  assert(hits(ev).some(h=>h.uid===foe.uid&&h.slain==='fear'&&h.killed));
+  assert.equal(s.units[foe.uid],undefined);
+  assert.equal(other.st.fear,1,'쓰러뜨리면 남은 적에게 두려움 +1');
+
+  s=start({1:'musashi'},{1:'knight',0:'warrior'});
+  const low=at(s,1,1);low.hp=Math.floor(low.maxhp*E.CHAR.musashi.skill.cutLine);
+  ev=use(s,at(s,0,1),'skill',{uid:low.uid});
+  assert(hits(ev).some(h=>h.uid===low.uid&&h.killed));
+
+  s=start({1:'knight',4:'einstein'},{0:'warrior',1:'knight',4:'mage'});
+  const e=at(s,0,4),big=at(s,1,1);
+  ev=use(s,e,'ult',{uid:big.uid});
+  const mass=ev.find(x=>x.t==='mass');
+  assert.equal(mass.m,big.maxhp);assert.equal(mass.e,Math.round(big.maxhp*E.CHAR.einstein.ult.fx[0][2]));
+  assert.equal(new Set(hits(ev).filter(h=>h.kind==='ult').map(h=>h.uid)).size,3);
+
+  s=start({1:'knight',4:'einstein'},{0:'warrior',1:'knight'});
+  const ally=at(s,0,1),fast=at(s,1,1);
+  s.tl[fast.uid].av=5;s.tl[ally.uid].av=60;
+  ev=use(s,at(s,0,4),'skill',{uid:fast.uid,uid2:ally.uid});
+  assert(ev.find(x=>x.t==='warp').swap);
+  assert(s.tl[ally.uid].av<s.tl[fast.uid].av,'느린 아군이 먼저 움직인다');
+  console.log('OK legends');
 }

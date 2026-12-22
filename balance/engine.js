@@ -1,4 +1,3 @@
-
 /* =====================================================================
    스토리브레이커 — 규칙 엔진 (순수 함수 / DOM·three.js 의존 없음)
    브라우저: window.TLEngine, Node: module.exports
@@ -69,7 +68,8 @@
     INK_TURN: 1,
     INK_BASIC: 1,
     // 증원 비용 [최소, 최대] — 내 무대의 인물 수에 따라 오른다
-    SUMMON_COST: { common: [3, 5], rare: [4, 6], epic: [5, 7] },
+    SUMMON_COST: { common: [3, 5], rare: [4, 6], epic: [5, 7], legend: [5, 7] },
+    LEGEND_RARE: 1, // 전설과 한 편성에 둘 수 있는 희귀 수 (영웅은 함께 둘 수 없다)
     REVIVE_HP: 0.5, // 되살아날 때 체력
     // 상태 효과의 세기
     MARK_UP: 0.25,
@@ -116,6 +116,7 @@
     ARM_LEECH: 0.25,
     ARM_SPD: 25, // 투신 수라의 팔: 1번째 공격력 · 2번째 흡혈 · 3번째 속도
     PETAL_ACT: 2, // 검성: 팀의 디버프로 한 행동에 얻는 꽃잎 상한
+    FEAR_MAX: 3, // 무사시: 궁극기가 즉사로 바뀌는 두려움
     BOLT_MUL: 0.8,
     BOLT_STEP: 0.25, // 뇌신 번개 구슬: 피해 · 겹칠 때마다 더해지는 양
     VOLLEY_MUL: 1.0, // 광역 궁극기의 빈칸 몫 배율
@@ -262,7 +263,7 @@
   // ── 희귀 인물 ── 비용이 높다. 선발에는 1명까지 (영웅은 선발 불가).
   // 참고: 하스스톤 '은신', 오버워치 리퍼·겐지, 붕괴 스타레일 제플 / 원신 감우·아야카(빙결), 스타레일 '동결'
   { id:'assassin', name:'암살자', rar:'rare', row:'front', reach:'melee', cost:4, hp:18, atk:14, def:0.05, spd:120, trait:'stealth', hunt:1,
-    traitName:'그림자', traitText:'투명으로 등장 · 내 차례가 오면 다시 투명 · 영웅에게 주는 피해 2배, 적 영웅이 등장하면 바로 다음에 행동',
+    traitName:'그림자', traitText:'투명으로 등장 · 내 차례가 오면 다시 투명 · 영웅·전설에게 주는 피해 2배, 적 영웅·전설이 등장하면 바로 다음에 행동',
     basic:{ name:'그림자 찌르기', tgt:'enemyAny', fx:[['dmg','T',1.0]],              text:'뒷줄 포함 적 1명에게 공격력 100% 피해 (모습이 드러남)' },
     skill:{ name:'월광 일섬',  tgt:'enemyAny', fx:[['dmg','T',1.6]],              text:'뒷줄 포함 적 1명에게 공격력 160% 피해 (투명 유지)' },
     ult:  { name:'흑월 돌진',  tgt:'enemyAny', fx:[['dmg','T',3.2]],              text:'뒷줄 포함 적 1명에게 공격력 320% 피해 (모습이 드러남)' } },
@@ -277,7 +278,7 @@
     ult:  { name:'역병의 숲',  tgt:'enemyAny', fx:[['dmg','T',1.0],['status','T','poison',7],['healSummons']], text:'뒷줄 포함 적 1명에게 공격력 100% 피해 + 독 7 · 해골 병사 체력 모두 회복' } },
   // 참고: 배틀필드·발로란트 저격수(장전 → 한 발), 레드 데드 리뎀션 현상금 / 붕괴 스타레일 제레(적을 쓰러뜨리면 재행동)
   { id:'sniper', name:'저격수', rar:'rare', row:'back', reach:'ranged', cost:4, hp:24, atk:14, def:0.0, spd:92, trait:'deadeye', coldStart:true, hunt:1, critDmg:0.6, ultMul:1.5,
-    traitName:'명사수', traitText:'증원으로 나오면 장전된 채 등장 (선발은 장전 없이 시작) · 치명타 피해 +60% · 궁극기 게이지 1.5배 빨리 참 · 영웅에게 주는 피해 2배, 적 영웅이 등장하면 바로 다음에 행동',
+    traitName:'명사수', traitText:'증원으로 나오면 장전된 채 등장 (선발은 장전 없이 시작) · 치명타 피해 +60% · 궁극기 게이지 1.5배 빨리 참 · 영웅·전설에게 주는 피해 2배, 적 영웅·전설이 등장하면 바로 다음에 행동',
     basic:{ name:'견제 사격',  tgt:'enemyAny', fx:[['dmg','T',1.0]],               text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
     skill:{ name:'장전',       tgt:'none', ink:0, quick:0.4, fx:[['load']],        text:'잉크 없이 장전 + 다음 차례가 40% 빨리 옴' },
     skill2:{ name:'저격',      tgt:'enemyAny', ink:1, critBonus:0.3, fx:[['dmg','T',2.7],['unload']], text:'뒷줄 포함 적 1명에게 공격력 270% 피해 · 치명타 확률 +30%' },
@@ -528,6 +529,19 @@
     basic:{ name:'비숍의 사선', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'병정 행진', tgt:'none', ink:1, req:'raiseRoom', fx:[['raise','pawn',2]], text:'카드 병정 소환 (최대 2명) · 약하지만 3번 행동하면 하얀 기사로 승급' },
     ult:{ name:'체크메이트', tgt:'enemyAny', fx:[['checkmate',1.8,0.7]], text:'뒷줄 포함 적 1명에게 공격력 180% 피해 + 내 병정·기사 하나마다 70% 피해' } },
+  // ── 전설 인물 ── 정말로 살았던 사람들. 한 편성에 한 명뿐이고 영웅과는 함께 둘 수 없다 (teamLimit)
+  { id:'musashi', name:'이천일류 검호', rar:'legend', row:'front', reach:'melee', cost:5, hp:37, atk:15, def:0.12, spd:110, trait:'dread',
+    full:'미야모토 무사시', years:'1584 – 1645',
+    traitName:'예순 번의 승부', traitText:'적을 쓰러뜨릴 때마다 남은 적 모두에게 두려움 +1',
+    basic:{ name:'석화의 일격', tgt:'enemy', fx:[['dmg','T',1.0],['status','T','fear',1]], text:'적 1명에게 공격력 100% 피해 + 두려움 1' },
+    skill:{ name:'너는 이미 졌다', tgt:'enemy', fx:[['sever','T',1.3,'hp']], text:'적 1명에게 공격력 130% 피해. 남은 체력이 25% 이하면 즉사, 아니면 두려움 +1' },
+    ult:  { name:'만리일공', tgt:'enemyAny', fx:[['sever','T',3.0,'fear']], text:'뒷줄 포함 적 1명에게 공격력 300% 피해. 두려움이 3이면 즉사' } },
+  { id:'einstein', name:'상대성의 물리학자', rar:'legend', row:'back', reach:'ranged', cost:5, hp:31, atk:12, def:0.08, spd:104, trait:'certain',
+    full:'알베르트 아인슈타인', years:'1879 – 1955',
+    traitName:'신은 주사위를 던지지 않는다', traitText:'무대에 있는 동안 적의 공격은 치명타가 되지 않음',
+    basic:{ name:'광전효과', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
+    skill:{ name:'시공간 왜곡', tgt:'warp', fx:[['dmg','T',1.2],['warp']], text:'뒷줄 포함 적 1명에게 공격력 120% 피해 + 그 적의 차례가 내 아군 1명보다 빠르면 서로 맞바꿈' },
+    ult:  { name:'E = mc²', tgt:'enemyAny', fx:[['emc2','T',0.35]], text:'고른 적의 질량(최대 체력) 35%만큼 적 모두에게 피해' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -583,6 +597,7 @@
   heimdall:['light',60], lumi:['ice',30], orthros:['fire',45], morgana:['dark',45],
   engineer:['thunder',30], conductor:['wind',45], cutpurse:['dark',30], turret:['thunder',35],
   skeleton:['dark',20], hunter:['ice',30], igniter:['fire',30], alice:['rock',45], pawn:['rock',15], whiteknight:['rock',30],
+  musashi:['dark',60], einstein:['light',45],
 };
   CHARS.forEach(c => {
     const e = CHAR_EL[c.id];
@@ -605,7 +620,7 @@
   priest:.15, bard:.15, chrono:.15, alchemist:.15, scribe:.15, strategist:.15, marshal:.15, astrologer:.15,
   druid:.10, puppeteer:.10, necromancer:.10, gambler:.10,
   heimdall:.08,lumi:.08,orthros:.08,morgana:.1,engineer:.05, conductor:.15, cutpurse:.10,
-  igniter:.10, alice:.15,
+  igniter:.10, alice:.15, musashi:.10, einstein:.15,
   dragoon:0.17, bladesaint:.15, spellblade:.15, prophet:.15, asura:.15, mimic:.15, stormgod:.15,
 };
   /** 2026-12 격파 전문: 모든 공격의 속성 약점 격파 +N (실드를 더 깎음) */
@@ -616,7 +631,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { musashi:'무사시', einstein:'아인슈타인', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -633,6 +648,7 @@
     ['hunter','trait','loneUp',1,'외톨이 적에게 주는 피해','more',0,5],
     ['igniter','skill','dirgeHit',3,'장송 1중첩의 남은 피해','num',0,20],
     ['alice','skill','march',3,'승급까지 행동 횟수','cnt',1,9],
+    ['musashi','skill','cutLine',.25,'즉사 기준 체력','pct',0,1],
     ['atlas','trait','secondHit',.5,'두 칸 모두 맞을 때 두 번째 피해','pct',0,1],
     ['kael','trait','flameDmg',4,'화염: 차례마다 피해','num',0,60,v=>['고정 피해 '+v]],
     ['asura','trait','killHp',6,'적 인물 사망 시 최대 체력 증가 및 회복','num',0,100,v=>['최대 체력 +'+v]],
@@ -711,9 +727,9 @@
   }
 
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
-  const FLOWER_DEBUFF = { flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
+  const FLOWER_DEBUFF = { fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { musashi:1, einstein:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -745,6 +761,7 @@
     fervor: 4,
     burn: 4,
     dirge: 8,
+    fear: 3,
     poison: 12,
     warcry: 4,
     bounty: 3,
@@ -865,6 +882,8 @@
 
   const CHAR = {};
   CHARS.forEach(c => (CHAR[c.id] = c));
+  /** 영웅·전설: 덱에서 증원으로만 나오는 등급 */
+  const isGrand = c => c.rar === 'epic' || c.rar === 'legend';
   const SPELL = {};
   SPELLS.forEach(s => (SPELL[s.id] = s));
 
@@ -904,7 +923,7 @@
   '기세':'치명타 피해 +100%.',
   '여백':'서기관이 살아 있는 동안 잉크 최대치가 6이 된다.',
   '이월':'최대치를 넘친 잉크는 다음 작가 차례에 그 차례 동안만 쓰는 임시 잉크로 들어온다.',
-  '해제':'나쁜 효과(표식·약점·침묵·약화·부식·화상·독·서리·빙결·현상금)를 모두 지운다.',
+  '해제':'나쁜 효과(표식·약점·침묵·약화·부식·화상·독·서리·빙결·현상금·두려움)를 모두 지운다.',
   '투명':'적이 골라서 공격할 수 없다 (광역은 맞음). 혼자 남으면 통하지 않는다.',
   '그림자':'암살자는 기본기·궁극기를 쓰거나, 광역 공격이나 필드 피해를 받으면 드러난다.',
   '서리':'5개가 쌓이면 빙결.',
@@ -919,8 +938,12 @@
   '숨은 덫':'상대에게는 어느 칸인지 보이지 않는다. 증원·소환·부활·자리 옮기기로 그 칸에 들어오면 발동하고 사라진다. 이미 서 있던 인물에게는 발동하지 않는다.',
   '덫에 걸림':'다음 차례를 쉰다.',
   '바통 터치':'돌아온 인물은 체력만 기억하고 효과와 게이지는 사라진다. 다시 내려면 증원 비용이 든다. 거인왕은 이 마법으로 나올 수 없다.',
-  '희귀':'일반보다 강하고 증원 비용이 높은 인물. 선발에는 1명까지, 편성 전체에는 영웅과 합쳐 3명까지 둘 수 있다.',
-  '영웅':'희귀보다 한 단계 높은 인물. 증원 비용이 가장 높고(5~7) 덱에서만(증원으로) 나온다. 선발로 둘 수 없다.',
+  '희귀':'일반보다 강하고 증원 비용이 높은 인물. 선발에는 1명까지, 편성 전체에는 영웅과 합쳐 3명까지 둘 수 있다. 전설이 있는 편성에는 1명까지.',
+  '영웅':'희귀보다 한 단계 높은 인물. 증원 비용이 높고(5~7) 덱에서만(증원으로) 나온다. 선발로 둘 수 없다.',
+  '전설 인물':'가장 높은 등급의 인물. 한 편성에 1명만 둘 수 있고, 영웅과는 함께 둘 수 없으며 희귀는 1명까지만 둘 수 있다. 덱에서만(증원으로) 나온다.',
+  '두려움':'3까지 쌓인다. 가득 찬 적은 무사시의 만리일공에 즉사한다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
+  '즉사':'남은 체력·방어막과 상관없이 쓰러진다. 방패 들기가 대신 맞으면 대신 맞은 인물로 따지고, 반사의 거울과 비눗방울에는 막힌다.',
+  '질량':'그 인물의 최대 체력. 체력이 깎여 있어도 줄지 않는다.',
   '반사':'다음에 받는 공격 1번을 공격한 적에게 그대로 되돌리고, 자신은 피해를 받지 않는다.',
   '정조준':'다음 공격 행동의 모든 타격이 치명타가 된다.',
   '도발':'다음 차례까지 적 인물은 이 인물만 골라 공격할 수 있다.',
@@ -928,7 +951,7 @@
   '반격':'공격을 맞고 버티면 곧바로 그 적을 되받아친다 (광역 제외).',
   '앙갚음':'결투가를 공격한 적에게 남는 표식. 결투가의 전투 스킬에 큰 피해를 받고 사라진다.',
   '맞받아치기':'받는 피해 -30%, 원거리 공격에도 반격, 반격 공격력 200%.',
-  '증원 비용':'인물 카드 비용은 내 무대의 인물 수로 정해진다. 일반: 3명 이하 3, 4명 4, 5명 이상 5 / 희귀: 4, 5, 6 / 영웅: 5, 6, 7. 인물이 쓰러지면 다시 싸진다.',
+  '증원 비용':'인물 카드 비용은 내 무대의 인물 수로 정해진다. 일반: 3명 이하 3, 4명 4, 5명 이상 5 / 희귀: 4, 5, 6 / 영웅·전설: 5, 6, 7. 인물이 쓰러지면 다시 싸진다.',
   '장전':'다음 차례 전투 스킬이 「저격」(잉크 1)으로 바뀐다. 쏘기 전까지 유지.',
   '현상금':'받는 모든 피해 2배.',
   '속성':'모든 인물은 속성이 하나 있다 (불·물·전기·바위·바람·얼음·빛·어둠·독·땅). 속성마다 약점 속성이 2개 있다.',
@@ -1046,7 +1069,7 @@
   })();
 
   /** 증원 비용은 내 필드에 있는 인물 수로 정해진다 (소환물·허수아비 제외).
-    일반: 인물 3명 이하 3 → 4명 4 → 5명 이상 5 / 희귀: 4 → 5 → 6 / 영웅: 5 → 6 → 7. 인물이 쓰러지면 다시 싸진다. */
+    일반: 인물 3명 이하 3 → 4명 4 → 5명 이상 5 / 희귀: 4 → 5 → 6 / 영웅·전설: 5 → 6 → 7. 인물이 쓰러지면 다시 싸진다. */
   function summonCost(s, sd, rar) {
     const [lo, hi] = RULES.SUMMON_COST[rar === true ? 'rare' : rar || 'common'];
     const n = realUnits(s, sd).length;
@@ -1278,6 +1301,7 @@
         bomb: 0,
         snare: 0,
         march: 0,
+        fear: 0,
       },
       xwEl: null,
       linkTo: null,
@@ -2475,6 +2499,12 @@
         es.forEach(e => al.forEach(a => out.push({ uid: e.uid, uid2: a })));
         return out;
       }
+      case 'warp': {
+        // 아인슈타인: 공격할 적 + 차례를 맞바꿀 아군. 이미 당겨진 아군은 고를 수 없다
+        const es = targetsFor(s, side, 'enemyAny', actorUid, 'ranged'),
+          al = allyTargets(s, side).filter(u => u !== actorUid && s.tl[u] && !s.pulled[u]);
+        return al.length ? es.flatMap(e => al.map(a => ({ uid: e.uid, uid2: a }))) : es;
+      }
       case 'enemyPair': {
         // 인형술사 운명의 실: 적 2명
         const es = targetsFor(s, side, 'enemyAny', null, 'ranged').map(t => t.uid),
@@ -2943,6 +2973,22 @@
       ev.push({ t: 'crumble', uid: m.uid, side: m.side, slot: m.slot, cid: m.cid });
     }
   }
+  function addFear(s, u, ev, from) {
+    if (u.st.fear >= RULES.FEAR_MAX) return;
+    u.st.fear++;
+    ev.push({ t: 'status', uid: u.uid, key: 'fear', n: 1, total: u.st.fear, from: from ?? null });
+  }
+  /** 즉사: 남은 체력·방어막과 상관없이 쓰러뜨린다. 이 타격(hit)이 마지막 일격으로 적힌다 */
+  function slay(s, src, t, hit, why, ev) {
+    ev.push({ t: 'slay', uid: t.uid, src: src.uid, why, left: t.hp });
+    src.dmgDealt += t.hp;
+    t.hp = 0;
+    if (rekindle(s, t, ev)) return;
+    hit.killed = true;
+    hit.hp = 0;
+    hit.slain = why;
+    killUnit(s, t, ev, src.uid);
+  }
   function killUnit(s, u, ev, by) {
     leaveField(s, u, ev, 'death');
     if (!CHAR[u.cid].summon) s.sides[u.side].grave.push(u.cid);
@@ -2959,6 +3005,10 @@
         ev.push({ t: 'soul', uid: w.uid, n: w.st.soul, why: 'harvest', from: u.uid, fside: u.side, fslot: u.slot });
       }
     }
+    // 예순 번의 승부(무사시): 그가 벤 적을 보고 남은 적이 겁을 먹는다
+    const slayer = by != null && s.units[by];
+    if (slayer && slayer.side !== u.side && CHAR[slayer.cid].trait === 'dread' && !CHAR[u.cid].summon)
+      for (const w of aliveUnits(s, u.side)) if (!CHAR[w.cid].passive) addFear(s, w, ev, u.uid);
     // 수라의 팔과 같은 발동 조건. 체력은 팔의 상한 및 정령 폭풍의 임시 체력과 독립적으로 누적한다.
     if (!CHAR[u.cid].summon) {
       for (const w of Object.values(s.units)) {
@@ -3023,6 +3073,8 @@
     ev.push({ t: 'gameOver', winner: s.winner, reason: 'rounds', hp });
   }
 
+  /** 신은 주사위를 던지지 않는다(아인슈타인): 이 편을 향한 공격에는 치명타가 없다 */
+  const noDice = (s, sd) => s.board[sd].some(x => x != null && CHAR[s.units[x].cid].trait === 'certain');
   /** 피해 1회. attack=true 면 인물 공격(방패 들기 대상), 아니면 마법 고정 피해. */
   function climaxMul(s) {
     return RULES.CLIMAX_ROUND && s.round >= RULES.CLIMAX_ROUND ? 1 + RULES.CLIMAX_STEP * (s.round - RULES.CLIMAX_ROUND + 1) : 1;
@@ -3104,9 +3156,9 @@
     if (t.st.corrode > 0) mult *= 1 + RULES.CORRODE_UP; // 부식
     const bountied = t.st.bounty > 0;
     if (bountied) mult *= 1 + RULES.BOUNTY_UP; // 현상금
-    // 표적 사냥(암살자·저격수·도적): 영웅 인물을 치면 더 세게
+    // 표적 사냥(암살자·저격수·도적): 영웅·전설 인물을 치면 더 세게
     let hunted = false;
-    if (opts.attack && srcU && srcU.side !== t.side && CHAR[srcU.cid].hunt && CHAR[t.cid].rar === 'epic') {
+    if (opts.attack && srcU && srcU.side !== t.side && CHAR[srcU.cid].hunt && isGrand(CHAR[t.cid])) {
       hunted = true;
       mult *= 1 + CHAR[srcU.cid].hunt;
     }
@@ -3126,12 +3178,14 @@
     }
     let dmg,
       crit = false;
+    const sure = !!srcU && srcU.side !== t.side && noDice(s, t.side);
     if (opts.attack) {
       // 치명타 (AI 예측용 복제 상태에서는 굴리지 않고 기대값으로 계산 → 운을 미리 보지 않음)
       if (srcU) {
         const moon = srcU.side !== t.side && fieldOn(s, t.side, 'moon');
-        const rate =
-          srcU.st.aim > 0 || (srcU.cid==='orthros' && srcU.st.blue && t.st.frozen)
+        const rate = sure
+          ? 0
+          : srcU.st.aim > 0 || (srcU.cid==='orthros' && srcU.st.blue && t.st.frozen)
             ? 1
             : Math.min(
                 1,
@@ -3158,8 +3212,9 @@
       // 경계는 치명타로 꿰뚫린다 (AI 예측 상태에서는 치명타 확률만큼 기대값)
       if (vigM < 1) {
         if (s.evalMode && srcU) {
-          const r0 =
-            srcU.st.aim > 0
+          const r0 = sure
+            ? 0
+            : srcU.st.aim > 0
               ? 1
               : Math.min(1, RULES.CRIT_RATE + RULES.FOCUS_RATE * srcU.st.focus_n + RULES.ASTRO_RATE * (srcU.st.astroN || 0) + (opts.critBonus || 0));
           mult *= 1 - (1 - vigM) * (1 - r0);
@@ -3597,7 +3652,7 @@
     ev.push({ t: 'summon', uid: u.uid, side: sd, slot: u.slot, cid: u.cid, hp: u.hp });
     windShield(s,u,ev);
     arriveFlowers(s, u, ev);
-    if (CHAR[u.cid].rar === 'epic')
+    if (isGrand(CHAR[u.cid]))
       for (const x of s.board[1 - sd]) {
         const w = x != null && s.units[x];
         if (w && CHAR[w.cid].hunt) applyFx(s, 1 - sd, ['next', 'T'], { self: null, target: { uid: x }, bonus: 0 }, ev);
@@ -3949,6 +4004,53 @@
           if (ctx.volley && fx[1] === 'enemies' && hits === 1)
             volleyExtra(s, src, tg.length, raw0 => effAtk(src) * mult * RULES.VOLLEY_MUL * (ctx.mul || 1) + ctx.bonus, ev, ctx);
         }
+        return;
+      }
+      case 'sever': {
+        // 무사시: 베고 나서, 실제로 베인 적이 끝까지 몰려 있으면 즉사 — 'hp' 체력이 기준 이하 · 'fear' 두려움이 가득
+        const at = ev.length,
+          me = s.units[ctx.self];
+        applyFx(s, side, ['dmg', fx[1], fx[2]], ctx, ev);
+        const h = ev.slice(at).find(e => e.t === 'hit' && e.src === ctx.self && e.kind === ctx.kind && !e.bubble && !e.mirrored),
+          t = h && !h.killed && s.units[h.uid];
+        if (!t || !s.units[ctx.self] || s.phase === 'over') return;
+        if (fx[3] === 'fear' ? t.st.fear >= RULES.FEAR_MAX : t.hp <= t.maxhp * CHAR.musashi.skill.cutLine) slay(s, me, t, h, fx[3], ev);
+        else if (fx[3] === 'hp') addFear(s, t, ev);
+        return;
+      }
+      case 'warp': {
+        // 아인슈타인: 고른 적이 고른 아군보다 먼저 움직일 차례면 둘의 행동 값을 맞바꾼다
+        const t = s.tl[ctx.target.uid],
+          a = s.tl[ctx.target.uid2];
+        if (!t || !a || s.pulled[ctx.target.uid2]) return;
+        const swap = t.av < a.av || (t.av === a.av && t.seq < a.seq),
+          [t0, a0] = [t.av, a.av];
+        if (swap) {
+          [t.av, a.av] = [a.av, t.av];
+          [t.seq, a.seq] = [a.seq, t.seq];
+          s.pulled[ctx.target.uid2] = 1;
+        }
+        ev.push({ t: 'warp', uid: ctx.target.uid, uid2: ctx.target.uid2, swap });
+        if (swap) {
+          ev.push({ t: 'tlShift', uid: ctx.target.uid, kind: 'push', before: t0, after: t.av });
+          ev.push({ t: 'tlShift', uid: ctx.target.uid2, kind: 'pull', before: a0, after: a.av });
+        }
+        return;
+      }
+      case 'emc2': {
+        // 아인슈타인: 고른 적의 질량(최대 체력)이 그대로 빛이 되어 적 모두를 친다
+        const src = s.units[ctx.self],
+          m = s.units[ctx.target.uid];
+        if (!src || !m) return;
+        const raw = m.maxhp * fx[2] * (ctx.mul || 1) + ctx.bonus,
+          foes = select(s, side, 'enemies', ctx);
+        ev.push({ t: 'mass', uid: m.uid, m: m.maxhp, e: Math.round(raw) });
+        for (const t of foes) {
+          if (s.phase === 'over' || !s.units[src.uid]) return;
+          const he = dealHit(s, src.uid, t, raw, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+        }
+        if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => raw * RULES.VOLLEY_MUL, ev, ctx);
         return;
       }
       case 'imbue': {
@@ -4794,7 +4896,8 @@
             u.st.poison +
             u.st.bounty +
             (u.st.bomb || 0) +
-            u.st.snare;
+            u.st.snare +
+            u.st.fear;
           const wasFrozen = u.st.frozen > 0;
           const hadX = u.st.xweak > 0;
           u.st.flower =
@@ -4813,6 +4916,7 @@
             u.st.xweak =
             u.st.bomb =
             u.st.snare =
+            u.st.fear =
               0;
           u.xwEl = null;
           if (u.linkTo != null) unlink(s, u, ev, 'cleanse');
@@ -5162,7 +5266,7 @@
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
+        f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
         f[0] === 'ricochet' || f[0] === 'cashout' ||
@@ -5694,7 +5798,8 @@
     let meleeThreat = 0,
       enemyRangedOff = 0,
       maxHit = 0;
-    const plan = s.sides[sd].plan;
+    const plan = s.sides[sd].plan,
+      dread = s.board[1 - sd].some(x => x != null && s.units[x].cid === 'musashi');
     for (const e of s.board[1 - sd])
       if (e != null && !CHAR[s.units[e].cid].passive) {
         const eu = s.units[e];
@@ -5744,7 +5849,9 @@
         (st.focus_n > 1 ? (st.focus_n - 1) * off * 0.5 : 0) +
         (st.fervor_n > 1 ? (st.fervor_n - 1) * off * 0.4 : 0) +
         (st.warcry_n > 1 ? (st.warcry_n - 1) * 2 : 0) -
-        st.dirge * 2.4 + (st.windup ? 3 : 0) -
+        st.dirge * 2.4 -
+        (st.fear ? st.fear * 1.2 + (dread ? st.fear * st.fear * 1.6 : 0) : 0) + // 두려움: 무사시가 무대에 있으면 가득 찰수록 위태롭다
+        (st.windup ? 3 : 0) -
         st.poison * (st.poison + 1) * 0.45 -
         st.frost * 1.3 -
         (st.frozen || st.snare ? 5 + off * 2.2 : 0) +
@@ -6057,7 +6164,7 @@
         const c = CHAR[(a.target.card || '').slice(2)];
         if (!c) return 0;
         const units = others.filter(x => x.startsWith('u:')).length;
-        return 1.2 + (c.rar === 'epic' ? 1.6 : c.rar ? 1.1 : 0.5) + (units ? 0 : 1.6);
+        return 1.2 + (isGrand(c) ? 1.6 : c.rar ? 1.1 : 0.5) + (units ? 0 : 1.6);
       }
       case 'cheer':
         return 1.2;
@@ -6612,6 +6719,14 @@
     chars:['vampire','bannerman','spiritcaller','alice','coppelia','scribe'],
     spells:['invite','invite','baton','baton','haste','haste','ward','taunt','inspire','barrier','fireball','fireball','bubble','manuscript'],
     plan:{core:['alice'],setup:['invite','manuscript'],hold:['inspire']} },
+  { id:'oneblade', name:'일필휘지', edition:'신규', desc:'롤랑의 깃발로 무사시를 지키고 다비드의 포격으로 적의 체력을 고루 깎는다. 25% 아래로 떨어진 적은 발도술이 끝내고, 두려움이 셋 쌓인 적은 만리일공이 끝낸다.',
+    chars:['bannerman','catapult','strategist','musashi','acrobat','puppeteer'],
+    spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','taunt','execute','warcry','bomb'],
+    plan:{core:['musashi'],setup:['manuscript','invite'],hold:['inspire','execute']} },
+  { id:'relativity', name:'질량과 빛', edition:'신규', desc:'가웨인과 해임달이 버티는 동안 게이지를 모은다. E = mc²는 고른 적의 최대 체력만큼 세지니, 체력이 가장 큰 적을 고르고 헤르메스로 받는 피해를 늘려 두자.',
+    chars:['knight','priest','bannerman','einstein','alchemist','heimdall'],
+    spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','chain','bomb','execute','royalty'],
+    plan:{core:['einstein'],setup:['manuscript','invite'],hold:['inspire','execute']} },
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
   // prettier-ignore
@@ -6619,7 +6734,7 @@
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr']],
-  ['주력 딜러덱', ['chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['주력 딜러덱', ['oneblade', 'relativity', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw']],
 ];
@@ -6648,18 +6763,26 @@
     const d = pool[Math.floor(rand() * pool.length)];
     return Object.assign({ deckId: d.id, deckName: d.name, chars: d.chars, plan: d.plan || null }, buildTeam(d.chars, d.spells));
   }
-  /** 선발 규칙: 선발 3명 중 희귀는 1명까지, 영웅은 선발 불가. 어긋난 인물은 후보로 내리고 후보에서 알맞은 인물을 올린다.
+  /** 선발 규칙: 선발 3명 중 희귀는 1명까지, 영웅·전설은 선발 불가. 어긋난 인물은 후보로 내리고 후보에서 알맞은 인물을 올린다.
    *  편성 화면과 실제 대전이 같은 함수를 써서, 화면의 「선발」 표시가 실제 선발과 항상 같다. */
   function canStart(id, starters) {
     const c = CHAR[id];
     if (!c) return false;
-    if (c.rar === 'epic') return false;
+    if (isGrand(c)) return false;
     if (c.rar) return !starters.some(x => CHAR[x] && CHAR[x].rar);
     return true;
   }
   /** 편성 6명 가운데 희귀·영웅은 합쳐서 여기까지 (선발의 희귀는 따로 1명까지) */
   const RARE_MAX = 3;
-  const rareOk = team => team.filter(c => CHAR[c] && CHAR[c].rar).length <= RARE_MAX;
+  /** 편성 규칙에 어긋난 까닭. 맞으면 '' — 전설은 한 명뿐이고, 전설이 있으면 영웅은 못 두고 희귀는 LEGEND_RARE 명까지 */
+  function teamLimit(team) {
+    const n = rar => team.filter(c => CHAR[c] && CHAR[c].rar === rar).length;
+    if (n('legend') > 1) return '전설은 편성에 1명까지';
+    if (n('legend') && n('epic')) return '전설과 영웅은 함께 편성할 수 없음';
+    if (n('legend') && n('rare') > RULES.LEGEND_RARE) return RULES.LEGEND_RARE ? `전설이 있으면 희귀는 ${RULES.LEGEND_RARE}명까지` : '전설과 희귀는 함께 편성할 수 없음';
+    return n('rare') + n('epic') > RARE_MAX ? `희귀·영웅은 합쳐서 ${RARE_MAX}명까지` : '';
+  }
+  const rareOk = team => !teamLimit(team);
   function splitTeam(picks) {
     const st = [],
       rest = [];
@@ -6681,7 +6804,7 @@
     return splitTeam(picks).st;
   }
   function buildTeam(picks, spells) {
-    // picks: 인물 id 6개, 앞 3개가 선발 (희귀 1명까지 · 영웅 불가 → 후보로 내림)
+    // picks: 인물 id 6개, 앞 3개가 선발 (희귀 1명까지 · 영웅·전설 불가 → 후보로 내림)
     picks = normTeam(picks);
     return { deck: picks.map(c => 'u:' + c).concat((spells || BASE_SPELLS).slice()), formation: autoFormation(picks.slice(0, 3), picks.some(c => CHAR[c]?.wide)) };
   }
@@ -6776,7 +6899,7 @@
         out.push(id);
       }
     };
-    if (team.some(c => CHAR[c].rar === 'epic')) add('invite');
+    if (team.some(c => isGrand(CHAR[c]))) add('invite');
     like.spells.forEach(add);
     ['fireball', 'fireball', 'ward', 'ward', 'haste', 'manuscript', 'heallight', ...BASE_SPELLS, ...open].forEach(add);
     return out;
@@ -7005,6 +7128,8 @@
   {"id":"hero_lonehunt","hp":0.88,"fields":[],"level":8,"ch":3,"foe":"겨울 하늘의 사냥꾼","name":"외톨이 사냥","desc":"상하좌우에 아군이 없는 인물은 오리온에게 두 배로 맞는다. 붙어 서되, 뭉친 자리에 떨어질 불바다와 눈보라도 대비하자.","deck":"lonehunt","face":"hunter"},
   {"id":"hero_wildfire","hp":0.88,"fields":[],"level":9,"ch":5,"foe":"불씨를 세는 거인","name":"재가 될 때까지","desc":"쌓인 화상과 독과 장송은 수르트가 한꺼번에 터뜨린다. 많이 쌓인 아군부터 정화하자.","deck":"wildfire","face":"igniter"},
   {"id":"hero_chessboard","hp":1.15,"fields":[],"level":10,"ch":8,"foe":"거울 너머의 소녀","name":"거울 나라의 체스판","desc":"카드 병정은 세 번 움직이면 하얀 기사가 된다. 병정을 먼저 치울지, 앨리스를 쓰러뜨려 한꺼번에 없앨지 고르자.","deck":"chessboard","face":"alice","boss":true},
+  {"id":"hero_oneblade","hp":1,"fields":[],"level":10,"ch":7,"foe":"예순 번을 이긴 검호","name":"일필휘지","desc":"무사시의 발도술은 체력이 25% 이하인 아군을 한칼에 쓰러뜨린다. 다친 아군부터 회복하고, 두려움이 셋 쌓이기 전에 정화하자.","deck":"oneblade","face":"musashi","boss":true},
+  {"id":"hero_relativity","hp":1,"fields":[],"level":10,"ch":8,"foe":"시계를 늦추는 물리학자","name":"질량과 빛","desc":"체력이 큰 아군일수록 E = mc²가 세진다. 궁극기 게이지가 차기 전에 뒷줄의 아인슈타인을 노리자.","deck":"relativity","face":"einstein","boss":true},
   {"id":"hero_redmoon","hp":0.8,"fields":[],"level":9,"ch":3,"foe":"붉은 달의 검사","name":"열두 시의 역린","desc":"화염이 세 번 쌓이면 추가 공격이 터진다. 코펠리아가 합주를 시작하기 전에 끊고 변신에 대비하자.","deck":"redmoon","face":"kael","boss":true},
 
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
@@ -7031,8 +7156,8 @@
     'p15 hero_tidal',
     'hero_lastbell hero_wildfire hero_sunrise',
     'p17 hero_vault',
-    'clock1 clock2 clock4 hero_titan clock5',
-    'clock8 hero_soliloquy hero_chessboard clock10',
+    'clock1 clock2 clock4 hero_titan hero_oneblade clock5',
+    'clock8 hero_soliloquy hero_chessboard hero_relativity clock10',
     's15 p1 p2 p3 p4 p5',
     'p6 p7 p8 p9 p10 p11 p12 p13 p14',
     'clock3 clock6 clock7 clock9',
@@ -7187,6 +7312,7 @@
     corrode: '부식 지속',
     burn: '화상 횟수',
     dirge: '장송',
+    fear: '두려움',
     poison: '독',
     bounty: '현상금 지속',
     empower: '강화 지속',
@@ -7204,6 +7330,8 @@
     sunCost: [[1, '쓰는 체력', 'num', 1, 90]],
     steal: [[2,'훔칠 수 있는 코인','cnt',0,20]],
     ignite: [[2,'터지는 피해','pct',0,10]],
+    sever: [[2,'피해','pct',0,10]],
+    emc2: [[2,'질량이 바뀌는 비율','pct',0,3]],
     checkmate: [[1,'앨리스의 피해','pct',0,10],[2,'병정·기사 하나당 피해','pct',0,10]],
     hurl:[[1,'던져진 적 피해','pct',0,10],[2,'충돌한 적 피해','pct',0,10]],
     quake:[[1,'준비 후 피해','pct',0,10]],
@@ -7281,7 +7409,7 @@
   };
   const CHAR_ARGS = {
     brk: ['속성 약점 격파 추가', 'pct', 0, 5],
-    hunt: ['영웅에게 주는 피해 증가', 'more', 0, 5],
+    hunt: ['영웅·전설에게 주는 피해 증가', 'more', 0, 5],
     critDmg: ['치명타 피해 추가', 'pct', 0, 5],
     ultMul: ['궁극기 게이지 배속', 'mul', 0.1, 5],
     breakDmg: ['약점 격파 피해 추가', 'more', 0, 5],
@@ -7306,6 +7434,9 @@
     ['잉크·증원', 'SUMMON_COST.rare.1', '희귀 증원 최대 비용', 'num', 0, 9],
     ['잉크·증원', 'SUMMON_COST.epic.0', '영웅 증원 최소 비용', 'num', 0, 9],
     ['잉크·증원', 'SUMMON_COST.epic.1', '영웅 증원 최대 비용', 'num', 0, 9],
+    ['잉크·증원', 'SUMMON_COST.legend.0', '전설 증원 최소 비용', 'num', 0, 9],
+    ['잉크·증원', 'SUMMON_COST.legend.1', '전설 증원 최대 비용', 'num', 0, 9],
+    ['잉크·증원', 'LEGEND_RARE', '전설과 함께 둘 수 있는 희귀 수', 'num', 0, 3, ['kw.전설 인물', 'kw.희귀']],
     ['잉크·증원', 'REVIVE_HP', '되살아날 때 체력', 'pct', 0.01, 1, ['sp.revive', 'necromancer.ult']],
     ['잉크·증원', 'EXECUTE_HP', '처형 기준 체력', 'num', 1, 200, ['sp.execute']],
     ['궁극기 게이지', 'ULT_MAX', '게이지 최대', 'num', 20, 300],
@@ -7387,6 +7518,7 @@
     ['인물 특성', 'ARM_LEECH', '투신 2번째 팔: 흡혈', 'pct', 0, 3, ['asura.trait']],
     ['인물 특성', 'ARM_SPD', '투신 3번째 팔: 속도', 'num', 0, 150, ['asura.trait']],
     ['인물 특성', 'PETAL_ACT', '검성: 한 행동에 얻는 꽃잎 최대', 'cnt', 0, 6, ['bladesaint.trait', 'kw.꽃잎']],
+    ['인물 특성', 'FEAR_MAX', '무사시 즉사까지 두려움', 'num', 1, 9, ['musashi.ult', 'kw.두려움']],
     ['인물 특성', 'BOLT_MUL', '뇌신 번개 구슬 피해', 'pct', 0, 5, ['stormgod.trait']],
     ['인물 특성', 'BOLT_STEP', '뇌신 구슬이 겹칠 때마다', 'pct', 0, 3, ['stormgod.trait']],
     ['필드·폭탄', 'FIELD.STORM_P', '낙뢰 확률', 'pct', 0, 1, ['field.storm', 'kw.낙뢰', 'sp.fieldStorm']],
@@ -7531,6 +7663,7 @@
     for(const b of L){
       if (b.path==='c.cutpurse.skill.fx.0.2') b.say=v=>['최대 '+v+'개'];
       if (b.path==='c.orthros.ult.fx.0.3') b.say=v=>[v+'회'];
+      if (b.path==='r.LEGEND_RARE') b.say=v=>['희귀는 '+v+'명','편성에는 '+v+'명'];
     }
     for (const b of L) b.say0 = b.f === 'el' ? [] : (b.say || SAY[b.f])(b.def != null ? b.def : b.base());
     return L;
@@ -7604,7 +7737,7 @@
         v = b && balanceValue(b, patch[path]);
       if (v !== undefined && b) on[path] = b.o[b.k] = v;
     }
-    Object.assign(STATUS_CAP, CAP0); // 지속을 늘렸으면 그 효과의 상한도 함께 올린다
+    Object.assign(STATUS_CAP, CAP0, { fear: RULES.FEAR_MAX }); // 지속을 늘렸으면 그 효과의 상한도 함께 올린다
     const cap = fx =>
       fx.forEach(f => {
         if (f[0] === 'status' && STATUS_CAP[f[2]]) STATUS_CAP[f[2]] = Math.max(STATUS_CAP[f[2]], f[3]);
@@ -7691,7 +7824,9 @@
     normTeam,
     canStart,
     RARE_MAX,
+    teamLimit,
     rareOk,
+    isGrand,
     startersOf,
     inkOf,
     inkMax,

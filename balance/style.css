@@ -26,7 +26,7 @@ main { max-width:1360px; margin:0 auto; padding:20px; }
 .it { display:flex; align-items:center; gap:10px; width:100%; padding:5px 8px; background:none; border-color:transparent; text-align:left; }
 .it:hover { background:var(--panel); } .it.on { background:var(--raise); border-color:#46557a; }
 .it small { display:block; color:var(--mute); font-size:12.5px; line-height:1.3; } .it .nm { flex:1; min-width:0; line-height:1.35; }
-.face { width:40px; height:40px; border-radius:7px; background:#182239 url(faces.webp?v=81) 0 0 / 1200% auto; flex:none; display:block; object-fit:cover; }
+.face { width:40px; height:40px; border-radius:7px; background:#182239 url(faces.webp?v=82) 0 0 / 1200% auto; flex:none; display:block; object-fit:cover; }
 .face.none { display:grid; place-items:center; background:#182239; color:#f3dbab; }
 .zoom { padding:0; border:0; background:none; cursor:zoom-in; flex:none; }
 .face.big { width:76px; height:76px; border-radius:12px; }
