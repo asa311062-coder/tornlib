@@ -476,7 +476,7 @@ console.log('OK Asura');
  }
  assert.deepEqual(chars,new Set(heroes.map(x=>x.id)));
  assert.deepEqual(spells,new Set(E.SPELLS.map(x=>x.id)));
- assert.equal(debuts.size,10);
+ assert.equal(debuts.size,13);
  console.log('OK',main.length,'main stages,',stages.length-main.length,'bonus battles,',debuts.size,'debut decks');
 }
 
@@ -512,4 +512,97 @@ console.log('OK Asura');
    assert(Math.abs(boosted/N-E.RULES.CRIT_RATE-E.RULES.FIELD.MOON_CRIT)<.02);
    console.log('OK moon',side,N,normal,boosted);
  }
+}
+
+// 오리온 · 수르트 · 앨리스 · 숨은 덫 · 바통 터치
+{
+  const start=(mine,foes,seed=5)=>{const s=E.newGame({seed,formations:[mine,foes]});s.phase='ready';return s;};
+  const at=(s,side,slot)=>s.units[s.board[side][slot]];
+  const turn=(s,u)=>{s.current=String(u.uid);s.phase='unit';u.ult=E.ultMaxOf(u);s.sides[u.side].ink=5;s.stats=null;};
+  const use=(s,u,kind,target={})=>{turn(s,u);return E.act(s,{type:'unit',kind,target});};
+  const author=(s,side,...cards)=>{s.current='A'+side;s.phase='author';s.sides[side].hand=cards;s.sides[side].ink=5;};
+  const play=(s,card,target)=>E.act(s,{type:'card',hand:s.sides[E.authorSide(s.current)].hand.indexOf(card),target});
+  /** 그 인물의 차례가 바로 오게 한다 */
+  const next=(s,u)=>{s.current=null;s.phase='ready';s.tl[u.uid]={av:0,seq:-1e9};return E.advance(s);};
+  const hits=ev=>ev.filter(e=>e.t==='hit');
+  const plain=u=>{u.def=0;u.toughMax=u.tough=0;return u;};
+  const dmg=h=>h.crit?h.dmg/(1+E.RULES.CRIT_DMG):h.dmg;
+
+  // 외톨이: 상하좌우만 본다. 대각선은 붙은 것이 아니고, 허수아비는 붙은 것으로 센다
+  let s=start({1:'hunter'},{0:'warrior',1:'mage',5:'rogue'});
+  const orion=at(s,0,1),ambush=orion.atk*E.CHAR.hunter.skill.fx[0][2];
+  for(const sl of [0,1,5])plain(at(s,1,sl));
+  assert.deepEqual([0,1,5].map(sl=>E.isAlone(s,at(s,1,sl))),[false,false,true]);
+  assert.equal(Math.round(dmg(hits(use(s,orion,'skill',{uid:at(s,1,5).uid}))[0])),Math.round(ambush*2));
+  assert.equal(Math.round(dmg(hits(use(s,orion,'skill',{uid:at(s,1,0).uid}))[0])),Math.round(ambush));
+  assert.deepEqual(hits(use(s,orion,'ult')).map(e=>[e.uid,e.lone]),[[at(s,1,5).uid,true]]);
+  author(s,1,'scarecrow');play(s,'scarecrow',{slot:4});
+  assert.equal(E.isAlone(s,at(s,1,5)),false);
+  at(s,1,1).hp=5;
+  assert.deepEqual(hits(use(s,orion,'ult')).map(e=>[e.uid,e.lone]),[[3,false]]);
+
+  // 점화: 화상 5씩 · 독은 끝까지의 합 · 장송 3씩, 터뜨리면 사라진다
+  s=start({1:'knight',4:'igniter'},{1:'warrior',4:'mage'});
+  const surtr=at(s,0,4),foe=plain(at(s,1,4)),front=plain(at(s,1,1));
+  turn(s,surtr);
+  assert.equal(E.unitActionAvailability(s).skill.why,'터뜨릴 화상·독·장송 없음');
+  Object.assign(foe.st,{burn:2,poison:3,dirge:2});
+  assert.equal(E.dotLeft(foe),2*5+6+2*3);
+  let ev=use(s,surtr,'skill',{uid:foe.uid});
+  assert.equal(hits(ev)[0].dmg,Math.round(22*E.CHAR.igniter.skill.fx[0][2]));
+  assert.deepEqual([foe.st.burn,foe.st.poison,foe.st.dirge],[0,0,0]);
+  front.st.poison=2;
+  ev=use(s,surtr,'ult');
+  assert.deepEqual(hits(ev).map(e=>e.dmg),[5+3,5]);
+  assert.deepEqual([front.st.burn,front.st.poison,foe.st.burn],[1,2,1]);
+
+  // 병정: 세 번 행동하면 승급. 얼어서 쉰 차례는 세지 않고, 앨리스가 쓰러지면 모두 사라진다
+  s=start({1:'knight',4:'alice'},{0:'paladin',1:'knight',2:'monk'});
+  const alice=at(s,0,4);
+  ev=use(s,alice,'skill');
+  const pawn=s.units[ev.find(e=>e.t==='raise').uid];
+  assert.equal(pawn.cid,'pawn');
+  next(s,pawn);pawn.st.frozen=1;next(s,pawn);
+  assert.equal(pawn.st.march,1);
+  next(s,pawn);assert(s.units[pawn.uid]);
+  ev=next(s,pawn);
+  const knight=s.units[ev.find(e=>e.t==='promote').uid];
+  assert.equal(knight.cid,'whiteknight');assert.equal(knight.slot,pawn.slot);assert(!s.units[pawn.uid]&&!s.tl[pawn.uid]&&s.tl[knight.uid]);
+  use(s,alice,'skill');turn(s,alice);
+  assert.equal(E.unitActionAvailability(s).skill.why,'소환물 2명이 모두 있음');
+  ev=E.act(s,{type:'unit',kind:'ult',target:{uid:at(s,1,0).uid}});
+  assert.equal(hits(ev).filter(e=>e.kind==='ult').length,3);
+  alice.hp=1;author(s,1,'fireball');ev=play(s,'fireball',{uid:alice.uid});
+  assert.equal(ev.filter(e=>e.t==='crumble').length,2);
+  assert.equal(E.aliveUnits(s,0).filter(u=>E.CHAR[u.cid].summon).length,0);
+
+  // 숨은 덫: 들어온 적만 한 차례 쉬고, 상대의 예상 결과에는 보이지 않는다
+  s=start({1:'knight'},{1:'warrior'});
+  author(s,0,'trap');play(s,'trap',{slot:0});E.act(s,{type:'end'});
+  author(s,1,'u:mage','u:rogue');
+  const guess=E.peek(s,1);
+  assert.equal(E.act(guess,{type:'card',hand:0,target:{slot:0}}).some(e=>e.t==='trapSpring'),false);
+  assert.equal(E.peek(s,0).traps.length,1);
+  play(s,'u:mage',{slot:3});assert.equal(at(s,1,3).st.snare,0);
+  s.sides[1].ink=5;ev=play(s,'u:rogue',{slot:0});
+  assert(ev.some(e=>e.t==='trapSpring'));assert.equal(s.traps.length,0);
+  const prey=at(s,1,0);
+  ev=next(s,prey);assert(ev.some(e=>e.t==='snareOff'));assert.equal(s.phase,'ready');
+  next(s,prey);assert.equal(s.phase,'unit');
+
+  // 바통 터치: 체력 그대로 돌아왔다가 그 체력으로 다시 나온다
+  s=start({1:'knight',4:'phoenix'},{1:'warrior'});
+  const bird=at(s,0,4);bird.st.form=1;bird.hp=17;bird.st.burn=2;
+  author(s,0,'baton','u:alice');
+  ev=play(s,'baton',{uid:bird.uid,card:'u:alice'});
+  assert.equal(at(s,0,4).cid,'alice');assert.deepEqual(s.sides[0].hand,['u:phoenix']);assert.equal(s.sides[0].ink,2);
+  assert(!s.units[bird.uid]&&!s.tl[bird.uid]);
+  const copy=E.clone(s);
+  for(const x of [s,copy]){
+    x.sides[0].ink=7;play(x,'u:phoenix',{slot:3});
+    const back=at(x,0,3);
+    assert.deepEqual([back.hp,back.st.form,back.atk,back.st.burn],[17,1,E.CHAR.phoenix.forms[1].atk,0]);
+    assert.equal(x.sides[0].bench.length,0);
+  }
+  console.log('OK Orion, Surtr, Alice, trap, baton');
 }

@@ -253,6 +253,12 @@
     basic:{ name:'돌팔매',     tgt:'enemy', fx:[['dmg','T',1.0]],                   text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'산탄 투석',  tgt:'enemy', fx:[['dmg','T',0.75],['dmg','chain2',0.75]], text:'적 1명과 다른 적 2명에게 각각 공격력 75% 피해' },
     ult:  { name:'불바위 폭격', tgt:'none', req:'enemyAny', fx:[['dmg','enemies',1.0]], text:'적 모두에게 공격력 100% 피해' } },
+  // 참고: 리그 오브 레전드 카직스(고립) — 뭉치면 안전하지만 광역에 약해지고, 흩어지면 사냥당한다. 허수아비·소환물도 '아군'으로 센다
+  { id:'hunter', name:'사냥꾼', row:'front', reach:'melee', cost:3, hp:31, atk:10, def:0.06, spd:112, trait:'lone',
+    traitName:'외톨이 사냥', traitText:'상하좌우에 아군이 없는 외톨이 적에게 주는 피해 2배',
+    basic:{ name:'별빛 창',     tgt:'enemy', fx:[['dmg','T',1.0]],                    text:'적 1명에게 공격력 100% 피해' },
+    skill:{ name:'덤불 매복',   tgt:'enemyAny', fx:[['dmg','T',1.2]],                 text:'뒷줄 포함 적 1명에게 공격력 120% 피해' },
+    ult:  { name:'겨울밤의 사냥', tgt:'none', req:'enemyAny', fx:[['dmg','lone',1.8]],  text:'외톨이 적 모두에게 각각 공격력 180% 피해 (외톨이가 없으면 체력이 가장 낮은 적 1명)' } },
   // ── 희귀 인물 ── 비용이 높다. 선발에는 1명까지 (영웅은 선발 불가).
   // 참고: 하스스톤 '은신', 오버워치 리퍼·겐지, 붕괴 스타레일 제플 / 원신 감우·아야카(빙결), 스타레일 '동결'
   { id:'assassin', name:'암살자', rar:'rare', row:'front', reach:'melee', cost:4, hp:18, atk:14, def:0.05, spd:120, trait:'stealth', hunt:1,
@@ -410,6 +416,11 @@
     basic:{name:'촛불',tgt:'enemy',fx:[['dmg','T',.8],['status','T','dirge',1]],text:'적 1명에게 공격력 80% 피해 · 장송 1중첩'},
     skill:{name:'죽음의 선고',tgt:'enemyAny',fx:[['status','T','dirge',3]],text:'적 1명에게 장송 3중첩'},
     ult:{name:'진혼곡',tgt:'none',req:'enemyAny',fx:[['requiem']],text:'모든 적의 장송을 소모해 중첩당 고정 피해 9'} },
+  // 참고: 붕괴 스타레일 카프카(지속 피해 폭발). 터뜨리면 사라지므로 '지금 잡을지, 더 쌓을지'를 고른다
+  { id:'igniter',name:'점화사',rar:'rare',row:'back',reach:'ranged',cost:4,hp:28,atk:9,def:.05,spd:106,
+    basic:{name:'잉걸불',tgt:'enemy',fx:[['dmg','T',.7],['status','T','burn',2]],text:'적 1명에게 공격력 70% 피해 + 화상 2'},
+    skill:{name:'점화',tgt:'enemyDot',fx:[['ignite','T',2]],text:'뒷줄 포함 적 1명에게 남은 화상·독·장송을 지금 한꺼번에 터뜨리고 지움 · 남은 피해의 200%'},
+    ult:{name:'세계를 사르는 검',tgt:'none',req:'enemyAny',fx:[['status','enemies','burn',1],['ignite','enemies',1.0,true]],text:'적 모두에게 화상 1 + 남은 화상·독·장송을 지우지 않고 터뜨림 · 남은 피해의 100%'} },
   { id:'elise',name:'광신도',row:'front',reach:'melee',cost:3,hp:28,atk:8,def:.10,spd:101,trait:'devotion',
     traitName:'불타는 신앙',traitText:'현재 체력 비율에 비례해 공격력 증가. 체력이 가득 차면 +30%',
     basic:{name:'참회',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
@@ -512,6 +523,11 @@
     basic:{ name:'단검', tgt:'enemy', fx:[['dmg','T',1]], text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'슬쩍', tgt:'enemyAny', fx:[['steal','T',3],['dmg','T',1.0]], text:'적 1명에게 100% 피해 · 코인 최대 3개 훔침 (적 차례마다 3개 보충)' },
     ult:{ name:'황금 일격', tgt:'enemyAny', fx:[['cashout','T',1.5,0.15]], text:'코인 전부 소모 · 적 1명에게 공격력 150% + 코인당 15% 피해' } },
+  // 참고: 체스의 폰 승급 · 거울 나라의 앨리스(하얀 기사)
+  { id:'alice', name:'체스 소녀', rar:'epic', row:'back', reach:'ranged', cost:5, hp:38, atk:13, def:0.08, spd:106,
+    basic:{ name:'비숍의 사선', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
+    skill:{ name:'병정 행진', tgt:'none', ink:1, req:'raiseRoom', fx:[['raise','pawn',2]], text:'카드 병정 소환 (최대 2명) · 약하지만 3번 행동하면 하얀 기사로 승급' },
+    ult:{ name:'체크메이트', tgt:'enemyAny', fx:[['checkmate',1.8,0.7]], text:'뒷줄 포함 적 1명에게 공격력 180% 피해 + 내 병정·기사 하나마다 70% 피해' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -524,6 +540,14 @@
     basic:{ name:'녹슨 칼',    tgt:'enemy', fx:[['dmg','T',1.0],['status','T','poison',1]], text:'체력이 가장 낮은 적을 알아서 공격 (공격력 100%) + 독 1' },
     skill:{ name:'—', tgt:'none', fx:[], text:'없음' },
     ult:  { name:'—', tgt:'none', fx:[], text:'없음' } },
+  { id:'pawn', name:'카드 병정', summon:true, auto:true, noHeal:true, row:'front', reach:'melee', cost:0, hp:26, atk:6, def:0, spd:108,
+    traitName:'승급', traitText:'3번 행동하면 하얀 기사로 승급. 앨리스가 쓰러지면 함께 사라짐',
+    basic:{ name:'하트 창', tgt:'enemy', fx:[['dmg','T',1]], text:'체력이 가장 낮은 적을 알아서 공격 (공격력 100%)' },
+    skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
+  { id:'whiteknight', name:'하얀 기사', summon:true, auto:true, noHeal:true, row:'front', reach:'melee', cost:0, hp:48, atk:17, def:0.1, spd:114,
+    traitName:'도약', traitText:'앞줄을 뛰어넘어 뒷줄도 공격. 앨리스가 쓰러지면 함께 사라짐',
+    basic:{ name:'나이트 도약', tgt:'enemyAny', fx:[['dmg','T',1]], text:'뒷줄 포함 체력이 가장 낮은 적을 알아서 공격 (공격력 100%)' },
+    skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
 ];
   /* ---------- 속성과 약점 ----------
    속성마다 약점 속성 2개. 약점 속성 인물의 공격을 맞을 때마다 실드가 1칸 깎이고, 0이 되면 약점 격파 → 다운.
@@ -558,7 +582,7 @@
   billy:['fire',45], leviathan:['water',75], faust:['dark',45],  gilgamesh:['light',45], kael:['fire',45], phoenix:['fire',45], atlas:['earth',100],
   heimdall:['light',60], lumi:['ice',30], orthros:['fire',45], morgana:['dark',45],
   engineer:['thunder',30], conductor:['wind',45], cutpurse:['dark',30], turret:['thunder',35],
-  skeleton:['dark',20],
+  skeleton:['dark',20], hunter:['ice',30], igniter:['fire',30], alice:['rock',45], pawn:['rock',15], whiteknight:['rock',30],
 };
   CHARS.forEach(c => {
     const e = CHAR_EL[c.id];
@@ -581,6 +605,7 @@
   priest:.15, bard:.15, chrono:.15, alchemist:.15, scribe:.15, strategist:.15, marshal:.15, astrologer:.15,
   druid:.10, puppeteer:.10, necromancer:.10, gambler:.10,
   heimdall:.08,lumi:.08,orthros:.08,morgana:.1,engineer:.05, conductor:.15, cutpurse:.10,
+  igniter:.10, alice:.15,
   dragoon:0.17, bladesaint:.15, spellblade:.15, prophet:.15, asura:.15, mimic:.15, stormgod:.15,
 };
   /** 2026-12 격파 전문: 모든 공격의 속성 약점 격파 +N (실드를 더 깎음) */
@@ -591,7 +616,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -605,6 +630,9 @@
     ['elise','trait','devotionMax',.30,'최대 공격력 증가','pct',0,2],
     ['elise','skill','hpCost',.15,'현재 체력 소모율','pct',0,1],
     ['elise','ult','lostPower',0.7,'잃은 체력 비례 피해','pct',0,3],
+    ['hunter','trait','loneUp',1,'외톨이 적에게 주는 피해','more',0,5],
+    ['igniter','skill','dirgeHit',3,'장송 1중첩의 남은 피해','num',0,20],
+    ['alice','skill','march',3,'승급까지 행동 횟수','cnt',1,9],
     ['atlas','trait','secondHit',.5,'두 칸 모두 맞을 때 두 번째 피해','pct',0,1],
     ['kael','trait','flameDmg',4,'화염: 차례마다 피해','num',0,60,v=>['고정 피해 '+v]],
     ['asura','trait','killHp',6,'적 인물 사망 시 최대 체력 증가 및 회복','num',0,100,v=>['최대 체력 +'+v]],
@@ -807,6 +835,8 @@
   { id:'ghostwrite',name:'대필',       cat:'자원',     cost:2, rar:'rare',   tgt:'none', req:'never', fx:[],                    text:'상대가 마지막으로 쓴 마법을 내가 그대로 씀' },
   { id:'bubble', name:'비눗방울', cat:'방어·회복', cost:2, rar:'rare', tgt:'ally', cond:'noBubble', fx:[['bubble','T']], text:'아군 1명이 다음에 받는 어떤 피해든 1회 무효화 · 연타는 첫 타만' },
   { id:'iceTag', name:'얼음땡', cat:'방해', cost:3, rar:'rare', tgt:'enemyAny', cond:'freezable', fx:[['iceTag','T']], text:'적 1명을 즉시 얼려 다음 차례를 한 번 건너뛰게 함' },
+  { id:'trap',      name:'숨은 덫',    cat:'방해',     cost:1, rar:'rare',   tgt:'trapSlot', fx:[['trap']],                 text:'상대 칸 하나에 몰래 설치 · 그 칸에 새로 들어온 적은 다음 차례를 쉼' },
+  { id:'baton',     name:'바통 터치',  cat:'진형',     cost:3, rar:'rare',   tgt:'baton', fx:[['baton']],                   text:'내 인물 1명을 체력 그대로 손으로 돌리고, 손의 인물 1명을 그 자리에 바로 냄' },
   { id:'bomb',      name:'시한폭탄',   cat:'방해',     cost:2, rar:'rare',   tgt:'enemyAny', cond:'noBomb', fx:[['bomb','T']], text:'적 1명의 다음 차례가 끝나면 터짐 · 그 적 22, 상하좌우 한 칸 11 피해' },
 ];
   /** 합동 공격에 나설 수 있는 인물: 소환물·허수아비가 아니고, 다운·빙결되지 않음 */
@@ -815,7 +845,7 @@
   // prettier-ignore
   const SPELL_GRADE = {
   common: ['ember','fireball','ward','heallight','haste','delay','double','swap','manuscript','scarecrow','cleanrain','taunt','blink','rewrite','weaken','barrier','whet','cheer','renewal','cinders','clearSky','fieldBreak'],
-  rare:   ['bubble','iceTag','chain','execute','wall','gale','swift','warcry','expose','inspire','shove','siphon','royalty','inkpot','silence','aim','revelation','recall','invite','keeneye','fog','meteor','fieldFog','fieldStorm','fieldBlaze','fieldForest','fieldBlizzard','fieldMoon','imbue','press','shatter','ghostwrite','bomb'],
+  rare:   ['bubble','iceTag','chain','execute','wall','gale','swift','warcry','expose','inspire','shove','siphon','royalty','inkpot','silence','aim','revelation','recall','invite','keeneye','fog','meteor','fieldFog','fieldStorm','fieldBlaze','fieldForest','fieldBlizzard','fieldMoon','imbue','press','shatter','ghostwrite','bomb','trap','baton'],
   epic:   ['assault','revive','mirror','echo','awaken'],
   legend: ['timestop','fieldSwap'],
 };
@@ -882,6 +912,13 @@
   '장송':'행동을 마칠 때마다 중첩당 피해 1. 최대 8중첩이며 정화 또는 진혼곡으로 사라진다.',
   '독':'차례를 시작할 때마다 독 수만큼 피해, 그 뒤 독 1 감소.',
   '해골 병사':'체력 34 · 공격 11. 체력이 가장 낮은 적을 알아서 공격하고 독 1을 묻힘. 드루이드 궁극기로만 회복, 드루이드가 쓰러지면 무너진다.',
+  '외톨이':'상하좌우 네 칸에 자기 편이 아무도 없는 인물 (대각선은 치지 않음). 소환물이나 허수아비가 붙어 있어도 외톨이가 아니다.',
+  '점화':'남은 피해를 미리 당겨 터뜨린다. 화상은 남은 횟수만큼, 독은 다 떨어질 때까지의 합, 장송은 1중첩에 3으로 센다. 방어율은 무시하고 방어막에는 막힌다.',
+  '카드 병정':'체력 26 · 공격 6. 체력이 가장 낮은 적을 알아서 공격하고, 3번 행동하면 하얀 기사가 된다. 얼거나 덫에 걸려 쉰 차례는 세지 않는다. 회복할 수 없고, 앨리스가 쓰러지면 사라진다.',
+  '하얀 기사':'체력 48 · 공격 17. 뒷줄까지 뛰어들어 체력이 가장 낮은 적을 공격한다. 회복할 수 없고, 앨리스가 쓰러지면 사라진다.',
+  '숨은 덫':'상대에게는 어느 칸인지 보이지 않는다. 증원·소환·부활·자리 옮기기로 그 칸에 들어오면 발동하고 사라진다. 이미 서 있던 인물에게는 발동하지 않는다.',
+  '덫에 걸림':'다음 차례를 쉰다.',
+  '바통 터치':'돌아온 인물은 체력만 기억하고 효과와 게이지는 사라진다. 다시 내려면 증원 비용이 든다. 거인왕은 이 마법으로 나올 수 없다.',
   '희귀':'일반보다 강하고 증원 비용이 높은 인물. 선발에는 1명까지, 편성 전체에는 영웅과 합쳐 3명까지 둘 수 있다.',
   '영웅':'희귀보다 한 단계 높은 인물. 증원 비용이 가장 높고(5~7) 덱에서만(증원으로) 나온다. 선발로 둘 수 없다.',
   '반사':'다음에 받는 공격 1번을 공격한 적에게 그대로 되돌리고, 자신은 피해를 받지 않는다.',
@@ -1082,6 +1119,7 @@
         authorTurns: 0,
         engrave: [],
         fields: {},
+        bench: [], // 바통 터치로 손에 돌아온 인물의 남은 체력
         plan: (opts.plans && opts.plans[i]) || null,
       })),
       units: {},
@@ -1098,6 +1136,7 @@
       pulled: {},
       log: [],
       fu: [],
+      traps: [], // 숨은 덫 { side: 덫이 놓인 편, slot }
       stats: { dmg: {}, spawns: [], plays: [[], []], actions: 0, use: {} },
     };
     for (let sd = 0; sd < 2; sd++) {
@@ -1237,6 +1276,8 @@
         coins: 0, blue:0, blood:0, oath:0, horn:0, rush:0, hour:0, delayClock:0, tardy:0, pact:0,
         purse: 6,
         bomb: 0,
+        snare: 0,
+        march: 0,
       },
       xwEl: null,
       linkTo: null,
@@ -1517,6 +1558,7 @@
         authorTurns: x.authorTurns,
         engrave: (x.engrave || []).slice(),
         fields: Object.assign({}, x.fields || {}),
+        bench: x.bench.slice(),
         plan: x.plan || null,
       })),
       units: {},
@@ -1529,6 +1571,7 @@
       endReason: s.endReason,
       lastSkill: s.lastSkill,
       clouds: (s.clouds || []).map(c => Object.assign({}, c)),
+      traps: s.traps.slice(),
       pulled: Object.assign({}, s.pulled),
       log: null,
       stats: null,
@@ -1544,6 +1587,14 @@
     for (const k in s.tl) n.tl[k] = { av: s.tl[k].av, seq: s.tl[k].seq, nx: s.tl[k].nx };
     return n;
   }
+
+  /** sd 편이 알 수 있는 판: 상대가 숨겨 둔 덫을 뺀 사본 (AI 판단 · 화면의 예상 결과) */
+  function peek(s, sd) {
+    const c = clone(s);
+    c.traps = c.traps.filter(t => t.side !== sd);
+    return c;
+  }
+  const blind = (s, sd) => (s.traps.some(t => t.side === sd) ? peek(s, sd) : s);
 
   /* ---------------------------------------------------------------
    6. 타임라인
@@ -1885,6 +1936,10 @@
           u.st.frozen = 0;
           ev.push({ t: 'thaw', uid: u.uid, quiet: true });
         }
+        if (u.st.snare > 0) {
+          u.st.snare = 0;
+          ev.push({ t: 'snareOff', uid: u.uid, quiet: true });
+        }
         tickWard(u, ev);
         bombTick(s, u, ev);
         if (s.units[id]) endTurnTimeline(s, id);
@@ -1893,13 +1948,14 @@
         if (s.phase !== 'over') s.phase = 'ready';
         return ev;
       }
-      if (u.st.broken > 0 && !(u.st.frozen > 0)) {
+      const held = u.st.frozen > 0 || u.st.snare > 0;
+      if (u.st.broken > 0 && !held) {
         u.st.broken = 0;
         u.tough = u.toughMax;
         ev.push({ t: 'recover', uid: u.uid, tough: u.tough, act: true });
       }
-      if (u.st.frozen > 0 || u.st.broken > 0) {
-        // 빙결: 얼음이 풀리며 이번 차례는 넘긴다 (다운이 겹쳐 있었으면 함께 일어남)
+      if (held) {
+        // 빙결·덫: 풀리며 이번 차례는 넘긴다 (다운이 겹쳐 있었으면 함께 일어남)
         if (u.st.broken > 0) {
           u.st.broken = 0;
           u.tough = u.toughMax;
@@ -1908,6 +1964,10 @@
         if (u.st.frozen > 0) {
           u.st.frozen = 0;
           ev.push({ t: 'thaw', uid: u.uid });
+        }
+        if (u.st.snare > 0) {
+          u.st.snare = 0;
+          ev.push({ t: 'snareOff', uid: u.uid });
         }
         tickWard(u, ev);
         bombTick(s, u, ev);
@@ -1995,7 +2055,8 @@
   function autoAct(s, u, ev) {
     const id = String(u.uid),
       d = CHAR[u.cid].basic;
-    const tg = enemyTargets(s, u.side, unitReach(u))
+    const reach = d.tgt === 'enemyAny' ? 'ranged' : unitReach(u);
+    const tg = enemyTargets(s, u.side, reach)
       .map(x => s.units[x])
       .sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0];
     ev.push({
@@ -2014,7 +2075,7 @@
       auto: true,
     });
     if (tg) {
-      const ctx = { self: u.uid, target: { uid: tg.uid }, bonus: RULES.WARCRY * u.st.warcry_n, kind: 'basic', reach: unitReach(u), retarget: false };
+      const ctx = { self: u.uid, target: { uid: tg.uid }, bonus: RULES.WARCRY * u.st.warcry_n, kind: 'basic', reach, retarget: false };
       if (u.st.warcry_n > 0) tickBuff(u, 'warcry');
       for (const f of d.fx) {
         if (s.phase === 'over' || !s.units[u.uid]) break;
@@ -2023,9 +2084,21 @@
       resolveFU(s, ev);
     }
     if (s.units[u.uid]) afterSimpleAct(s, u, ev);
+    if (u.cid === 'pawn' && s.units[u.uid] && s.phase !== 'over') marchPawn(s, u, ev);
     ev.push({ t: 'endTurn', actor: id });
     s.current = null;
     if (s.phase !== 'over') s.phase = 'ready';
+  }
+  /** 카드 병정: 행동할 때마다 한 칸 나아가고, 끝까지 가면 그 자리에서 하얀 기사로 바뀐다 */
+  function marchPawn(s, u, ev) {
+    const max = CHAR.alice.skill.march;
+    ev.push({ t: 'march', uid: u.uid, n: ++u.st.march, max });
+    if (u.st.march < max) return;
+    if (u.linkTo != null) unlink(s, u, ev, 'promote');
+    removeUnit(s, u);
+    const k = spawnUnit(s, u.side, 'whiteknight', u.slot, 'raise');
+    k.owner = u.owner;
+    ev.push({ t: 'promote', uid: k.uid, from: u.uid, side: k.side, slot: k.slot, cid: k.cid, hp: k.hp });
   }
   /** 거인왕 「천지가 무너지다」: 준비한 뒤 맞은 차례에, 골라 둔 네 칸에 서 있는 적들을 친다. 이 차례는 이 공격으로 끝난다 */
   function quakeFall(s, u, ev) {
@@ -2343,6 +2416,14 @@
         if (cond === 'freezable') l = l.filter(id => !s.units[id].st.frozen && !CHAR[s.units[id].cid].passive);
         return l.map(u => ({ uid: u }));
       }
+      case 'enemyDot': // 점화사: 터뜨릴 것이 남은 적
+        return targetsFor(s, side, 'enemyAny', actorUid, 'ranged').filter(t => dotLeft(s.units[t.uid]) > 0);
+      case 'trapSlot':
+        return [0, 1, 2, 3, 4, 5].filter(slot => !s.traps.some(t => t.side !== side && t.slot === slot)).map(slot => ({ slot }));
+      case 'baton': {
+        const cards = [...new Set(s.sides[side].hand)].filter(c => c.startsWith('u:') && !CHAR[c.slice(2)].wide);
+        return targetsFor(s, side, 'allyReal').flatMap(({ uid }) => cards.map(card => ({ uid, card })));
+      }
       case 'enemyFront':
         return s.board[1 - side]
           .slice(0, 3)
@@ -2360,7 +2441,7 @@
           .map(u => ({ uid: u })); // 검성의 꽃잎은 마법으로 못 채움
       case 'allyUnpulled':
         return allyTargets(s, side)
-          .filter(u => !s.pulled[u])
+          .filter(u => s.tl[u] && !s.pulled[u])
           .map(u => ({ uid: u }));
       case 'repair':
         return allyTargets(s,side).filter(id=>GAUGE_ULT(CHAR[s.units[id].cid])).map(uid=>({uid}));
@@ -2373,7 +2454,7 @@
         }).map(uid => ({uid}));
       case 'allyPull':
         return allyTargets(s, side)
-          .filter(u => !s.pulled[u] && u !== actorUid)
+          .filter(u => s.tl[u] && !s.pulled[u] && u !== actorUid)
           .map(u => ({ uid: u }));
       case 'allyReal':
         return allyTargets(s, side)
@@ -2635,6 +2716,7 @@
       if (ok && !reqOk(s, side, d.req)) {
         ok = false;
         why =
+          d.req === 'raiseRoom' ? (hasRoom(s,side) ? '소환물 2명이 모두 있음' : '빈칸 필요') :
           d.req === 'turretRoom' ? (hasTurret(s,side) ? '터렛 가동 중' : '빈칸 필요') : d.req === 'surgeRoom'
             ? '이미 3단 (더는 궁극기로)'
             : d.req === 'surgeUlt'
@@ -2657,7 +2739,7 @@
       }
       if (ok && !targets.length) {
         ok = false;
-        why = d.tgt === 'hurl' ? '던질 적과 맞을 적 필요' : '대상 없음';
+        why = d.tgt === 'hurl' ? '던질 적과 맞을 적 필요' : d.tgt === 'enemyDot' ? '터뜨릴 화상·독·장송 없음' : '대상 없음';
       }
       if(ok&&kind==='basic'&&u.cid==='billy')for(const t of targets)t.ammo=Number(u.st.ammo[0]);
       res[kind] = { ok, why, targets, def: d };
@@ -2752,6 +2834,11 @@
           .sort((a, b) => s.units[a].hp - s.units[b].hp || s.units[a].slot - s.units[b].slot)
           .slice(0, 2);
       }
+      case 'lone': {
+        const seen = s.board[opp].filter(x => x != null && !isHidden(s, s.units[x]) && !CHAR[s.units[x].cid].passive);
+        const alone = seen.filter(x => isAlone(s, s.units[x]));
+        return alone.length ? alone : select(s, side, 'lowest', ctx);
+      }
       case 'lowest': return select(s, side, 'low3', ctx).slice(0, 1);
       case 'low3':
         return s.board[opp]
@@ -2781,39 +2868,85 @@
     return [];
   }
 
+  /** 소환자 곁 빈칸(앞줄 가운데부터)에 소환물을 세운다 */
+  function raiseSummon(s, owner, cid, ev) {
+    const side = owner.side,
+      sl = (cid === 'turret' ? [4, 3, 5, 1, 0, 2] : [1, 0, 2, 4, 3, 5]).find(k => vacant(s, side, k));
+    if (sl == null) return null;
+    const m = spawnUnit(s, side, cid, sl, 'raise');
+    m.owner = owner.uid;
+    s.tl[m.uid].av *= 0.5; // 일어나자마자 금방 움직인다
+    ev.push({ t: 'raise', uid: m.uid, side, slot: sl, cid, owner: owner.uid, hp: m.hp });
+    windShield(s,m,ev);
+    springTrap(s, m, ev);
+    return m;
+  }
+  /** 피닉스의 모습에 맞는 능력치 */
+  function wearForm(s,u,form){
+    const f=CHAR.phoenix.forms[form];
+    u.st.form=form;
+    u.hp=u.maxhp=Math.max(1,Math.round(f.hp*RULES.HP_MUL*(s.hpMul?.[u.side]??1)));
+    u.atk=f.atk;u.spd=f.spd;
+  }
+  /** 외톨이: 상하좌우에 자기 편이 아무도 없음 */
+  const isAlone = (s, u) => !u.inside && !neighbors(s, u.side, u.slot).length;
+  /** 아직 남은 지속 피해: 화상 · 독 · 장송 */
+  const dotParts = u => ({ burn: u.st.burn * RULES.BURN_DMG, poison: (u.st.poison * (u.st.poison + 1)) / 2, dirge: u.st.dirge * CHAR.igniter.skill.dirgeHit });
+  const dotLeft = u => { const d = dotParts(u); return d.burn + d.poison + d.dirge; };
+
   function rekindle(s,u,ev){
     if(u.cid!=='phoenix'||u.st.form>=2)return false;
     const form=u.st.form+1, oldSpeed=unitSpeed(u);
     if(u.linkTo!=null)unlink(s,u,ev,'rebirth');
     for(const k in u.st)if(k!=='purse'&&k!=='coins')u.st[k]=0;
-    u.st.form=form;
     u.bf=newBf();u.guard=u.deflect=u.stealth=false;
     u.xwEl=u.puppetT=null;
     u.shield=u.ward=0;u.tough=u.toughMax;
-    const next=CHAR.phoenix.forms[form];
-    u.hp=u.maxhp=Math.max(1,Math.round(next.hp*RULES.HP_MUL*(s.hpMul?.[u.side]??1)));
-    u.atk=next.atk;u.spd=next.spd;
+    wearForm(s,u,form);
     if(s.tl[u.uid])s.tl[u.uid].av*=oldSpeed/unitSpeed(u);
     ev.push({t:'rekindle',uid:u.uid,form,hp:u.hp,tough:u.tough,ult:u.ult});
     return true;
   }
-  function killUnit(s, u, ev, by) {
+  /** 판에서 들어낸다 (칸 · 행동 순서 · 기록) */
+  function removeUnit(s, u) {
+    s.board[u.side][u.slot] = null;
+    delete s.tl[u.uid];
+    delete s.units[u.uid];
+    if (s.stats) {
+      const sp = s.stats.spawns.find(x => x.uid === u.uid);
+      if (sp) sp.died = s.time;
+    }
+  }
+  /** 무대를 떠나는 인물이 붙들고 있던 것을 놓고 판에서 들어낸다 */
+  function leaveField(s, u, ev, why) {
     if(u.inside||u.st.prey)openBelly(s,u,ev);
-    if (u.linkTo != null) unlink(s, u, ev, 'death');
+    if (u.linkTo != null) unlink(s, u, ev, why);
     for (const sd of s.sides)
       if (sd.engrave && sd.engrave.indexOf(u.uid) >= 0) {
         sd.engrave = sd.engrave.filter(x => x !== u.uid);
         ev.push({ t: 'engraveLost', uid: u.uid, side: u.side });
       }
-    s.board[u.side][u.slot] = null;
-    delete s.tl[u.uid];
-    delete s.units[u.uid];
+    removeUnit(s, u);
+  }
+  /** 떠난 인물이 남긴 것을 거둔다: 번개 구슬 · 걸어 준 버프 · 소환물 */
+  function clearTraces(s, u, ev) {
+    if (s.clouds && s.clouds.some(c => c.src === u.uid)) {
+      const n = s.clouds.length;
+      s.clouds = s.clouds.filter(c => c.src !== u.uid);
+      ev.push({ t: 'cloudOff', uid: u.uid, n: n - s.clouds.length });
+    }
+    dropBuffsFrom(s, u.uid, ev);
+    // 터렛은 소환자가 없어도 원래 체력과 행동 순서를 유지한다.
+    for (const m of summonsOf(s, u.uid)) {
+      if(m.cid==='turret'){delete m.owner;continue;}
+      removeUnit(s, m);
+      ev.push({ t: 'crumble', uid: m.uid, side: m.side, slot: m.slot, cid: m.cid });
+    }
+  }
+  function killUnit(s, u, ev, by) {
+    leaveField(s, u, ev, 'death');
     if (!CHAR[u.cid].summon) s.sides[u.side].grave.push(u.cid);
     s.sides[1 - u.side].kills++;
-    if (s.stats) {
-      const sp = s.stats.spawns.find(x => x.uid === u.uid);
-      if (sp) sp.died = s.time;
-    }
     ev.push({ t: 'death', uid: u.uid, side: u.side, slot: u.slot, cid: u.cid });
     // 영혼 수확(사령술사): 무대에서 누구든 쓰러질 때마다 영혼 +1
     for (const k in s.units) {
@@ -2826,11 +2959,6 @@
         ev.push({ t: 'soul', uid: w.uid, n: w.st.soul, why: 'harvest', from: u.uid, fside: u.side, fslot: u.slot });
       }
     }
-    if (s.clouds && s.clouds.some(c => c.src === u.uid)) {
-      const n = s.clouds.length;
-      s.clouds = s.clouds.filter(c => c.src !== u.uid);
-      ev.push({ t: 'cloudOff', uid: u.uid, n: n - s.clouds.length });
-    } // 번개 구슬은 인드라와 함께 사라진다
     // 수라의 팔과 같은 발동 조건. 체력은 팔의 상한 및 정령 폭풍의 임시 체력과 독립적으로 누적한다.
     if (!CHAR[u.cid].summon) {
       for (const w of Object.values(s.units)) {
@@ -2844,20 +2972,7 @@
         if (w.st.arms < ARM_MAX) growArm(s, w, ev, u);
       }
     }
-    // 버프를 건 인물이 쓰러지면 그 인물이 건 버프가 사라진다
-    dropBuffsFrom(s, u.uid, ev);
-    // 터렛은 소환자가 없어도 원래 체력과 행동 순서를 유지한다.
-    for (const m of summonsOf(s, u.uid)) {
-      if(m.cid==='turret'){delete m.owner;continue;}
-      s.board[m.side][m.slot] = null;
-      delete s.tl[m.uid];
-      delete s.units[m.uid];
-      if (s.stats) {
-        const sp = s.stats.spawns.find(x => x.uid === m.uid);
-        if (sp) sp.died = s.time;
-      }
-      ev.push({ t: 'crumble', uid: m.uid, side: m.side, slot: m.slot });
-    }
+    clearTraces(s, u, ev);
     checkWin(s, ev);
   }
 
@@ -2995,6 +3110,9 @@
       hunted = true;
       mult *= 1 + CHAR[srcU.cid].hunt;
     }
+    // 외톨이 사냥(사냥꾼)
+    const lone = !!opts.attack && !!srcU && srcU.side !== t.side && CHAR[srcU.cid].trait === 'lone' && isAlone(s, t);
+    if (lone) mult *= 1 + CHAR.hunter.loneUp;
     if(t.st.oath)mult*=1-CHAR.heimdall.skill.oathCut;
     if (t.st.vow > 0) mult *= 1 - RULES.VOW_CUT; // 맞받아치기
     // 질주(돌격 기병): 나보다 느린 적일수록 세게 — 속도 차이 10마다 +10% (최대 +50%)
@@ -3181,6 +3299,7 @@
       ward: t.ward || 0,
       fu: opts.fu || null,
       gallop,
+      lone,
       pursuit: !!opts.pursuit,
       engrave: opts.engrave || 0,
       link: !!opts.link,
@@ -3449,10 +3568,42 @@
   }
   /** 곡예사 공중제비: 자리를 옮기면(누가 옮겼든) 다음 공격 피해 +40% (겹치지 않음) */
   function onMoved(s, u, ev) {
+    springTrap(s, u, ev);
     if (u && CHAR[u.cid].trait === 'flip' && !u.st.flip) {
       u.st.flip = 1;
       ev.push({ t: 'flip', uid: u.uid, on: true });
     }
+  }
+  /** 숨은 덫: 그 칸에 새로 들어온 인물이 밟는다 (허수아비가 밟으면 덫만 사라짐) */
+  function springTrap(s, u, ev) {
+    const i = s.traps.findIndex(t => t.side === u.side && cellsOf(u).includes(t.slot));
+    if (i < 0 || !s.units[u.uid]) return;
+    const { slot } = s.traps[i];
+    s.traps = s.traps.filter((_, k) => k !== i);
+    if (!CHAR[u.cid].passive) u.st.snare = 1;
+    ev.push({ t: 'trapSpring', uid: u.uid, side: u.side, slot, held: u.st.snare });
+  }
+  /** 손의 인물을 무대에 세운다. 바통 터치로 돌아왔던 인물은 그때의 체력으로 나온다 */
+  function enterField(s, sd, cid, slot, ev) {
+    const bench = s.sides[sd].bench,
+      u = spawnUnit(s, sd, cid, slot, 'summon'),
+      i = bench.findIndex(b => b.cid === cid);
+    if (i >= 0) {
+      const { hp, form } = bench[i];
+      s.sides[sd].bench = bench.filter((_, k) => k !== i);
+      if (form) wearForm(s, u, form);
+      u.hp = Math.min(hp, u.maxhp);
+    }
+    ev.push({ t: 'summon', uid: u.uid, side: sd, slot: u.slot, cid: u.cid, hp: u.hp });
+    windShield(s,u,ev);
+    arriveFlowers(s, u, ev);
+    if (CHAR[u.cid].rar === 'epic')
+      for (const x of s.board[1 - sd]) {
+        const w = x != null && s.units[x];
+        if (w && CHAR[w.cid].hunt) applyFx(s, 1 - sd, ['next', 'T'], { self: null, target: { uid: x }, bonus: 0 }, ev);
+      }
+    springTrap(s, u, ev);
+    return u;
   }
   /** 운명의 실 풀기 — 한쪽이 풀리면 짝도 함께 풀린다 */
   function unlink(s, u, ev, why) {
@@ -3805,6 +3956,55 @@
         if (!u) return;
         u.st.imbue = fx[2];
         ev.push({ t: 'imbue', uid: u.uid, n: u.st.imbue, set: true });
+        return;
+      }
+      case 'ignite': {
+        // 점화사: 남은 지속 피해를 지금 터뜨린다. fx[3] 이면 지우지 않는다
+        for (const t of select(s, side, fx[1], ctx)) {
+          const u = s.units[t];
+          if (s.phase === 'over' || !u || !dotLeft(u)) continue;
+          const parts = dotParts(u),
+            sum = dotLeft(u);
+          if (!fx[3]) u.st.burn = u.st.poison = u.st.dirge = 0;
+          ev.push({ t: 'ignite', uid: t, src: ctx.self, ...parts, keep: !!fx[3] });
+          dealHit(s, ctx.self, t, sum * fx[2], ev, { attack: false, kind: 'ignite', sel: fx[1], aoe: AOE_SEL[fx[1]] });
+        }
+        return;
+      }
+      case 'checkmate': {
+        // 앨리스: 병정·기사가 한 명씩 뛰어들고 마지막에 앨리스가 끝낸다. 대상이 쓰러지면 체력이 가장 낮은 적으로
+        const src = s.units[ctx.self];
+        let t = ctx.target.uid;
+        [...summonsOf(s, src.uid).sort((a, b) => a.slot - b.slot), src].forEach((piece, i) => {
+          const queen = piece === src;
+          if (s.phase === 'over' || !s.units[src.uid] || !s.units[piece.uid]) return;
+          if (!s.units[t]) t = select(s, side, 'lowest', ctx)[0];
+          if (t == null) return;
+          ev.push({ t: 'chessMove', uid: piece.uid, target: t, i });
+          const he = dealHit(s, src.uid, t, effAtk(src) * fx[queen ? 1 : 2] * (ctx.mul || 1) + (queen ? ctx.bonus : 0), ev, {
+            attack: true, kind: ctx.kind, hitIndex: i, sel: 'T', critBonus: ctx.critBonus, breakBonus: queen ? ctx.breakBonus : -0.5 });
+          if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+        });
+        return;
+      }
+      case 'trap': {
+        s.traps = [...s.traps.filter(t => t.side === side || t.slot !== ctx.target.slot), { side: 1 - side, slot: ctx.target.slot }];
+        ev.push({ t: 'trapSet', side: 1 - side, by: side, slot: ctx.target.slot });
+        return;
+      }
+      case 'baton': {
+        const sd = s.sides[side],
+          u = s.units[ctx.target.uid],
+          i = sd.hand.indexOf(ctx.target.card);
+        if (!u || i < 0) return;
+        sd.hand.splice(i, 1);
+        leaveField(s, u, ev, 'baton');
+        sd.bench = [...sd.bench, { cid: u.cid, hp: u.hp, form: u.st.form || 0 }];
+        sd.hand.push('u:' + u.cid);
+        sd.summoned++;
+        ev.push({ t: 'batonOut', uid: u.uid, side, cid: u.cid, hp: u.hp, card: ctx.target.card, hand: i });
+        clearTraces(s, u, ev);
+        enterField(s, side, ctx.target.card.slice(2), u.slot, ev);
         return;
       }
       case 'press': {
@@ -4188,9 +4388,11 @@
         return;
       }
       case 'dummy': {
+        if (!vacant(s, side, ctx.target.slot)) return; // 메아리로 두 번째 나갈 때는 이미 서 있다
         const u = spawnUnit(s, side, 'dummy', ctx.target.slot, 'dummy');
         ev.push({ t: 'summon', uid: u.uid, side, slot: u.slot, cid: 'dummy', hp: u.hp, dummy: true });
         windShield(s,u,ev);
+        springTrap(s, u, ev);
         return;
       }
       case 'echo': {
@@ -4448,18 +4650,10 @@
         return;
       }
       case 'raise': {
-        // 소환자 곁 빈칸(앞줄 가운데부터)에 소환물을 세운다
         const owner = s.units[ctx.self];
         if (!owner) return;
         if (summonsOf(s, owner.uid).length >= fx[2]) return;
-        const order = fx[1] === 'turret' ? [4, 3, 5, 1, 0, 2] : [1, 0, 2, 4, 3, 5];
-        const sl = order.find(k => vacant(s,side,k));
-        if (sl == null) return;
-        const m = spawnUnit(s, side, fx[1], sl, 'raise');
-        m.owner = owner.uid;
-        s.tl[m.uid].av *= 0.5; // 일어나자마자 금방 움직인다
-        ev.push({ t: 'raise', uid: m.uid, side, slot: sl, cid: fx[1], owner: owner.uid, hp: m.hp });
-        windShield(s,m,ev);
+        raiseSummon(s, owner, fx[1], ev);
         return;
       }
       case 'healSummons': {
@@ -4599,7 +4793,8 @@
             u.st.dirge +
             u.st.poison +
             u.st.bounty +
-            (u.st.bomb || 0);
+            (u.st.bomb || 0) +
+            u.st.snare;
           const wasFrozen = u.st.frozen > 0;
           const hadX = u.st.xweak > 0;
           u.st.flower =
@@ -4617,6 +4812,7 @@
             u.st.bounty =
             u.st.xweak =
             u.st.bomb =
+            u.st.snare =
               0;
           u.xwEl = null;
           if (u.linkTo != null) unlink(s, u, ev, 'cleanse');
@@ -4631,7 +4827,7 @@
           const u = s.units[t];
           const key = fx[2],
             n = fx[3];
-          if (key === 'haste' && u.st.haste === 0) {
+          if (key === 'haste' && u.st.haste === 0 && s.tl[t]) {
             // 속도 변화: 남은 행동 값을 속도 비율로 다시 계산
             const e = s.tl[t];
             const before = e.av;
@@ -4662,6 +4858,7 @@
       case 'next': {
         for (const t of select(s, side, fx[1], ctx)) {
           const e = s.tl[t];
+          if (!e) continue;
           const before = e.av;
           e.av = 0;
           e.seq = s.hasteSeq++;
@@ -4851,11 +5048,13 @@
       case 'revive': {
         const g = s.sides[side].grave;
         const cid = g[ctx.target.grave];
+        if (!cid || !vacant(s, side, ctx.target.slot)) return;
         g.splice(ctx.target.grave, 1);
         const u = spawnUnit(s, side, cid, ctx.target.slot, 'revive');
         u.hp = Math.max(1, Math.ceil(u.maxhp * RULES.REVIVE_HP));
         ev.push({ t: 'summon', uid: u.uid, side, slot: u.slot, cid, revive: true, hp: u.hp });
         windShield(s,u,ev);
+        springTrap(s, u, ev);
         toBack(s, [u.uid], ev);
         return;
       }
@@ -4963,7 +5162,7 @@
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
+        f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
         f[0] === 'ricochet' || f[0] === 'cashout' ||
@@ -5383,15 +5582,7 @@
       if (side.discount) {
         side.discount = 0;
       }
-      const u = spawnUnit(s, sd, ci.cid, a.target.slot, 'summon');
-      ev.push({ t: 'summon', uid: u.uid, side: sd, slot: u.slot, cid: u.cid, hp: u.hp });
-        windShield(s,u,ev);
-      arriveFlowers(s, u, ev);
-      if (CHAR[u.cid].rar === 'epic')
-        for (const x of s.board[1 - sd]) {
-          const w = x != null && s.units[x];
-          if (w && CHAR[w.cid].hunt) applyFx(s, 1 - sd, ['next', 'T'], { self: null, target: { uid: x }, bonus: 0 }, ev);
-        }
+      enterField(s, sd, ci.cid, a.target.slot, ev);
     } else {
       const twice = side.echo && eid !== 'echo';
       if (twice) side.echo = 0;
@@ -5556,7 +5747,8 @@
         st.dirge * 2.4 + (st.windup ? 3 : 0) -
         st.poison * (st.poison + 1) * 0.45 -
         st.frost * 1.3 -
-        (st.frozen ? 5 + off * 2.2 : 0) +
+        (st.frozen || st.snare ? 5 + off * 2.2 : 0) +
+        st.march * 6 + // 승급이 가까운 병정
         (isHidden(s, u) ? 5 + u.hp * 0.25 : 0) -
         (st.bounty ? 8 + u.hp * 0.5 + off * 0.8 + st.bounty * 1.5 : 0) + // 현상금: 받는 피해 2배
         (st.loaded ? effAtk(u) * (inkOf(s, sd) >= 1 ? 1.25 : 0.7) : 0) + // 장전: 다음 차례 저격 (쏠 잉크가 있어야 값어치)
@@ -5673,6 +5865,13 @@
       side.hand.length * AI_W.hand +
       Math.min(side.deck.length, 6) * AI_W.deck;
     sc += cloudValue(s, sd);
+    // 숨은 덫: 상대가 아직 인물을 더 부를 수 있을 때, 비어 있는 칸일수록
+    for (const t of s.traps)
+      if (t.side !== sd) {
+        const foe = s.sides[t.side],
+          more = foe.hand.length + foe.deck.length > 2;
+        sc += vacant(s, t.side, t.slot) && more ? (t.slot === 1 ? 7 : t.slot < 3 ? 6 : 5) : 1;
+      }
     {
       const F = side.fields || {},
         us = aliveUnits(s, sd).filter(u => !CHAR[u.cid].passive),
@@ -5916,6 +6115,7 @@
     if (debut) return debut;
     if (!acts.length) return null;
     const sd = s.phase === 'author' ? authorSide(s.current) : s.units[s.current].side;
+    s = blind(s, sd);
     const baseEval = evaluate(s, sd);
     let best = null,
       bestV = -Infinity;
@@ -5996,6 +6196,7 @@
     if (acts.length <= 1) return acts[0] || null;
     const author = s.phase === 'author';
     const sd = author ? authorSide(s.current) : s.units[s.current].side;
+    s = blind(s, sd);
     const t0 = nowMs(),
       used = opts.clock || (() => nowMs() - t0),
       budget = (author ? P.budgetAuthor : P.budgetUnit) * (opts.budgetMul || 1);
@@ -6399,6 +6600,18 @@
     spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','ward','delay','expose','expose','manuscript','manuscript'],
     plan:{core:['atlas'],setup:['manuscript','invite'],hold:['inspire','expose']} },
   {"id":"redmoon","name":"열두 시의 역린","edition":"신규","desc":"토트와 코펠리아로 카엘의 변신을 앞당긴다. 화염이 쌓인 적을 삼천화륜으로 다시 베고, 합주로 추가 행동을 받아 두 번째 궁극기를 노리자.","chars":["elise","scribe","coppelia","kael","bard","archer"],"spells":["invite","invite","haste","haste","fireball","fireball","double","double","expose","expose","fieldMoon","fieldMoon","manuscript","manuscript"],"plan":{"core":["kael","coppelia"],"setup":["expose","fieldMoon","manuscript"],"hold":["double","haste"]}},
+  { id:'lonehunt', name:'외톨이 사냥', edition:'신규', desc:'살로메의 불바다와 유키의 눈보라가 뭉친 적을 덮친다. 흩어지거나 에올이 한 명을 떼어 놓으면 오리온이 외톨이를 사냥한다.',
+    chars:['hunter','pyro','yukionna','wind','rogue','ninja'],
+    spells:['trap','trap','bomb','double','double','haste','haste','expose','execute','cinders','fireball','fireball','delay','manuscript'],
+    plan:{core:['hunter','ninja'],setup:['trap','manuscript'],hold:['expose','double','execute']} },
+  { id:'wildfire', name:'재가 될 때까지', edition:'신규', desc:'살로메의 화상, 실반의 독, 모르티스의 장송을 쌓아 두고 수르트가 한꺼번에 터뜨린다. 정화되기 전에 터뜨릴 때를 고르자.',
+    chars:['bannerman','pyro','igniter','druid','priest','mortis'],
+    spells:['expose','expose','fieldBlaze','fieldBlaze','delay','ward','ward','bomb','cinders','haste','haste','fireball','fireball','manuscript'],
+    plan:{core:['igniter'],setup:['fieldBlaze','manuscript'],hold:['expose']} },
+  { id:'chessboard', name:'거울 나라의 체스판', edition:'신규', desc:'롤랑의 깃발로 카드 병정을 지켜 하얀 기사로 승급시킨다. 실피의 강화는 병정에게도 닿는다. 앨리스는 바통 터치로 3잉크에 부르자.',
+    chars:['vampire','bannerman','spiritcaller','alice','coppelia','scribe'],
+    spells:['invite','invite','baton','baton','haste','haste','ward','taunt','inspire','barrier','fireball','fireball','bubble','manuscript'],
+    plan:{core:['alice'],setup:['invite','manuscript'],hold:['inspire']} },
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
   // prettier-ignore
@@ -6406,9 +6619,9 @@
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr']],
-  ['주력 딜러덱', ['titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
-  ['암살덱', ['tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
-  ['광역·디버프덱', ['vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw']],
+  ['주력 딜러덱', ['chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
+  ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw']],
 ];
   AI_DECKS.forEach(d => {
     const k = DECK_KINDS.find(x => x[1].includes(d.id));
@@ -6494,6 +6707,8 @@
 };
   // prettier-ignore
   const PAIR = {
+  'igniter+pyro': 3, 'druid+igniter': 3, 'igniter+mortis': 2, 'hunter+wind': 2, 'hunter+pyro': 1.5, 'hunter+yukionna': 1.5,
+  'alice+spiritcaller': 3, 'alice+coppelia': 2, 'alice+bannerman': 2, 'alice+conductor': 2,
   'conductor+engineer': 3, 'engineer+mimic': 2, 'conductor+dragoon': 2, 'duelist+heimdall': 3, 'bannerman+heimdall': 2,
   'cavalry+lumi': 3, 'hussar+lumi': 3, 'cutpurse+lumi': 2, 'bladedancer+cutpurse': 2, 'orthros+pyro': 3, 'orthros+yukionna': 3,
   'morgana+vampire': 3, 'grail+morgana': 2, 'conductor+lancer': 1.5, 'engineer+scribe': 1.5,
@@ -6572,7 +6787,7 @@
     '속도덱': 'rogue,bard,acrobat,storm,wind,warrior,bladedancer,cavalry,hussar,marshal,strategist,archer',
     '방어덱': 'knight,paladin,monk,priest,bannerman,duelist,vampire,archer,mage,alchemist,pyro',
     '주력 딜러덱': 'bard,marshal,scribe,strategist,astrologer,knight,paladin,priest,bannerman,vampire,rogue,warrior,archer,mage,pyro,alchemist',
-    '암살덱': 'rogue,strategist,archer,bard,hexer,alchemist,storm,marshal,astrologer,warrior',
+    '암살덱': 'hunter,rogue,strategist,archer,bard,hexer,alchemist,storm,marshal,astrologer,warrior',
     '광역·디버프덱': 'pyro,alchemist,storm,mage,catapult,priest,knight,paladin,warrior,vampire,hexer,wind,bladedancer',
   };
   /** must 의 인물을 모두 넣고 pool 안의 인물만으로 덱을 짠다 → [{ chars, spells, kind, why }]. 닮은 정석덱을 뼈대로 삼고, 빈자리는 그 갈래에 맞는 인물 중 힘과 궁합이 좋은 쪽으로 채운다 */
@@ -6787,6 +7002,9 @@
   {"id":"hero_sunrise","hp":0.88,"fields":[],"level":9,"ch":5,"foe":"불씨를 품은 기사","name":"세 번 뜨는 해","desc":"기사가 되살아날수록 빨라진다. 마지막 변신 직후에 쓸 공격 마법을 손에 남겨 두자.","deck":"sunrise","face":"phoenix","boss":true},
   {"id":"hero_titan","hp":0.9,"fields":[],"level":10,"ch":7,"foe":"하늘을 떠받치던 왕","name":"거인의 발자국","desc":"바닥에 금이 간 칸은 다음 차례에 무너진다. 그 칸에서 벗어나거나, 땅의 약점인 독과 어둠으로 실드를 깨 거인왕을 멈춰 세우자.","deck":"titan","face":"atlas","boss":true},
   {"id":"hero_soliloquy","hp":1.01,"fields":[],"level":10,"ch":8,"foe":"결말을 지우는 극작가","name":"막이 내리기 전","desc":"방어막을 먼저 벗겨야 독백을 끊을 수 있다. 파우스트가 두 번 움직이기 전에 피해를 입혀라.","deck":"soliloquy","face":"faust"},
+  {"id":"hero_lonehunt","hp":0.88,"fields":[],"level":8,"ch":3,"foe":"겨울 하늘의 사냥꾼","name":"외톨이 사냥","desc":"상하좌우에 아군이 없는 인물은 오리온에게 두 배로 맞는다. 붙어 서되, 뭉친 자리에 떨어질 불바다와 눈보라도 대비하자.","deck":"lonehunt","face":"hunter"},
+  {"id":"hero_wildfire","hp":0.88,"fields":[],"level":9,"ch":5,"foe":"불씨를 세는 거인","name":"재가 될 때까지","desc":"쌓인 화상과 독과 장송은 수르트가 한꺼번에 터뜨린다. 많이 쌓인 아군부터 정화하자.","deck":"wildfire","face":"igniter"},
+  {"id":"hero_chessboard","hp":1.15,"fields":[],"level":10,"ch":8,"foe":"거울 너머의 소녀","name":"거울 나라의 체스판","desc":"카드 병정은 세 번 움직이면 하얀 기사가 된다. 병정을 먼저 치울지, 앨리스를 쓰러뜨려 한꺼번에 없앨지 고르자.","deck":"chessboard","face":"alice","boss":true},
   {"id":"hero_redmoon","hp":0.8,"fields":[],"level":9,"ch":3,"foe":"붉은 달의 검사","name":"열두 시의 역린","desc":"화염이 세 번 쌓이면 추가 공격이 터진다. 코펠리아가 합주를 시작하기 전에 끊고 변신에 대비하자.","deck":"redmoon","face":"kael","boss":true},
 
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
@@ -6809,12 +7027,12 @@
     's1 s2 s16 s3 hero_firstlight s4',
     's5 s6 s7 s17 s19 s8 hero_overture',
     's9 s10 s11 s18 hero_sixshot s20 s22 s23 s12',
-    's13 s14 s24 s21 hero_redmoon',
+    's13 hero_lonehunt s14 s24 s21 hero_redmoon',
     'p15 hero_tidal',
-    'hero_lastbell hero_sunrise',
+    'hero_lastbell hero_wildfire hero_sunrise',
     'p17 hero_vault',
     'clock1 clock2 clock4 hero_titan clock5',
-    'clock8 hero_soliloquy clock10',
+    'clock8 hero_soliloquy hero_chessboard clock10',
     's15 p1 p2 p3 p4 p5',
     'p6 p7 p8 p9 p10 p11 p12 p13 p14',
     'clock3 clock6 clock7 clock9',
@@ -6956,6 +7174,7 @@
     chain2: '다른 적 2명',
     reach3: '닿는 적 3명',
     slower: '느린 적',
+    lone: '외톨이 적',
     allies: '아군 모두',
     alliesOther: '다른 아군 모두',
     allyFront: '앞줄 아군',
@@ -6984,6 +7203,8 @@
   const FX_ARGS = {
     sunCost: [[1, '쓰는 체력', 'num', 1, 90]],
     steal: [[2,'훔칠 수 있는 코인','cnt',0,20]],
+    ignite: [[2,'터지는 피해','pct',0,10]],
+    checkmate: [[1,'앨리스의 피해','pct',0,10],[2,'병정·기사 하나당 피해','pct',0,10]],
     hurl:[[1,'던져진 적 피해','pct',0,10],[2,'충돌한 적 피해','pct',0,10]],
     quake:[[1,'준비 후 피해','pct',0,10]],
     royal:[[2,'검 한 자루당 피해','pct',0,5],[3,'상하좌우 피해','pct',0,3]],
@@ -7208,7 +7429,7 @@
     for (const c of CHARS) {
       const P = 'c.' + c.id,
         sec = '능력치',
-        who = c.id === 'skeleton' ? ['kw.해골 병사'] : c.id === 'dummy' ? ['sp.scarecrow'] : [];
+        who = KEYWORDS[c.name] && c.auto ? ['kw.' + c.name] : c.id === 'dummy' ? ['sp.scarecrow'] : [];
       add(P + '.hp', c, 'hp', '체력', c.summon ? 'num' : 'hp', 1, 400, { sec, text: who, whole: true });
       if (!c.passive) {
         add(P + '.atk', c, 'atk', '공격력', 'num', 0, 100, { sec, text: who });
@@ -7260,6 +7481,8 @@
         const main = part==='trait', obj = main ? c : c[part];
         const text = [id+'.'+part];
         if (key==='enemySlow'||key==='conductPower') text.push(id+'.ult');
+        if (key==='march') text.push('pawn.trait','kw.카드 병정');
+        if (key==='dirgeHit') text.push('kw.점화');
         const title = {basic:'기본기',skill:'전투 스킬',ult:'궁극기'}[part];
         add(P+'.'+(main?'':part+'.')+key,obj,key,label,f,min,max,
           {sec:main?'특성':title+' 「'+obj.name+'」',text,whole:whole(f),say});
@@ -7441,6 +7664,10 @@
     cardInfo,
     predictTimeline,
     clone,
+    peek,
+    isAlone,
+    dotLeft,
+    raiseSummon,
     aiChoose,
     aiSmartGen,
     AI_DECKS,

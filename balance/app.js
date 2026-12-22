@@ -172,7 +172,7 @@ function adventure() {
 /* ---------- 승률판 ----------
    기록과 계산은 lab.js, 대전은 sim.js 가 맡는다. 여기서는 그리기만 한다 */
 const HERO_LIST = HEROES.filter(c => !c.summon), DECK = Object.fromEntries(E.AI_DECKS.map(d => [d.id, d])), KINDS = E.DECK_KINDS.map(k => k[0]);
-const SUMMONER = { skeleton: ['druid'], turret: ['engineer'], dummy: ['scarecrow'] };
+const SUMMONER = { skeleton: ['druid'], turret: ['engineer'], dummy: ['scarecrow'], pawn: ['alice'], whiteknight: ['alice'] };
 /** 이 수치를 바꾸면 결과가 달라지는 인물·마법. 글과 모험 수치는 아무것도, 공통 규칙은 모든 판이 달라진다 */
 function touch(path) {
   const [kind, id] = path.split('.'), b = AT.get(path);
@@ -183,7 +183,7 @@ function touch(path) {
   return own.length ? own : ['*'];
 }
 const BOARD = { view: 'hero', pick: null, rar: '', kind: '', open: new Set(['능력치']) };
-const lab = new BalanceLab({ version: 80, shipped: window.LAB_BASE, touch, onStep: () => { if (!BOARD.wait) BOARD.wait = setTimeout(refresh, 400); }, onIdle: () => { if (tab === 'sim') draw(); } });
+const lab = new BalanceLab({ version: 81, shipped: window.LAB_BASE, touch, onStep: () => { if (!BOARD.wait) BOARD.wait = setTimeout(refresh, 400); }, onIdle: () => { if (tab === 'sim') draw(); } });
 let stat = null; // 마지막으로 센 승률
 
 /* 50%에서 얼마나 벗어나면 말을 바꿀지. 마법은 14장 중 1장이라 조금만 벗어나도 크다 */
