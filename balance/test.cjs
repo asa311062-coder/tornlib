@@ -317,7 +317,7 @@ console.log('OK Asura');
     actors.push(turn.uid);
     if(s.phase==='unit'){
       const u=s.units[turn.uid];
-      assert.equal(E.effAtk(u),Math.round(u.atk*13)/10);
+      assert(Math.abs(E.effAtk(u)-u.atk*(1+E.CHAR.coppelia.ult.clockPower))<.051);
       use(s,u.uid,'basic',4);
     }
     assert.equal(s.units[turn.uid].st.windup,0);
@@ -345,7 +345,7 @@ console.log('OK Asura');
   use(a,1,'skill',2);assert.equal(u.hp,1);
   w.st.vigN=0;
   const h=use(a,1,'ult',2).find(e=>e.t==='hit');
-  assert.equal(h.dmg,Math.round((E.effAtk(u)*E.CHAR.elise.ult.fx[0][2]+(u.maxhp-1)*.8)*(h.crit?1+E.RULES.CRIT_DMG:1)));
+  assert.equal(h.dmg,Math.round((E.effAtk(u)*E.CHAR.elise.ult.fx[0][2]+(u.maxhp-1)*E.CHAR.elise.ult.lostPower)*(h.crit?1+E.RULES.CRIT_DMG:1)));
   const doomed=battle({0:'warrior',4:'coppelia'},{0:'mortis',1:'warrior'});
   doomed.units[2].hp=1;doomed.units[2].shield=0;doomed.units[2].st.dirge=2;
   use(doomed,2,'ult');
@@ -429,8 +429,8 @@ console.log('OK Asura');
  for(const n of [1,2]){
    s=battle();const v=s.units[2];v.st.flame=n;v.st.mark=1;
    s.phase='ready';for(const id in s.tl)s.tl[id].av=id==='2'?0:99;
-   ev=E.advance(s);assert.equal(ev.find(e=>e.kind==='flame').dmg,3);
-   assert.equal(v.hp,497);assert.equal(v.st.flame,n);assert.equal(v.st.mark,1);
+   ev=E.advance(s);assert.equal(ev.find(e=>e.kind==='flame').dmg,E.CHAR.kael.flameDmg);
+   assert.equal(v.hp,500-E.CHAR.kael.flameDmg);assert.equal(v.st.flame,n);assert.equal(v.st.mark,1);
  }
  console.log('OK Kael damage, stacks, follow-up, transformation, ultimate and expiry');
 }

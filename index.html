@@ -7800,6 +7800,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
 <script>
 
 
+
 /* =====================================================================
    스토리브레이커 — 규칙 엔진 (순수 함수 / DOM·three.js 의존 없음)
    브라우저: window.TLEngine, Node: module.exports
@@ -7821,7 +7822,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ULT_BASIC: 20,
     ULT_SKILL: 30,
     ULT_HIT: 10,
-    BURN_DMG: 4,
+    BURN_DMG: 5,
     CRIT_RATE: 0.05,
     CRIT_DMG: 0.2, // 치명타: 기본 5% 확률, 피해 +20%
     FOCUS_RATE: 0.5,
@@ -7862,9 +7863,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ATKUP: 0.3, // 공격력 증가: 공격력 +30% (출처가 다르면 겹침)
     // 2026-12 판 길이: 인물 체력 ×1.8 (1.26에서 올림 — 마법 고정 피해도 같은 비율로 ×1.43) · 내 무대 인물이 1명뿐이면 작가 차례 잉크 +1
     // 경계·뒷줄 엄호와 함께 1라운드에 인물이 쓰러지는 판 46% → 7%, 판 길이 중간값 5 → 8라운드 (시뮬레이션)
-    HP_MUL: 1.8,
+    HP_MUL: 2.16,
     LAST_ONE_INK: 1,
-    EXECUTE_HP: 18, // 처형 기준 체력도 같은 비율 (14 → 18)
+    EXECUTE_HP: 22, // 처형 기준 체력도 같은 비율 (14 → 18)
     // 잉크: 작가 차례마다 · 기본기를 쓸 때마다
     INK_TURN: 1,
     INK_BASIC: 1,
@@ -7919,9 +7920,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     BOLT_MUL: 0.8,
     BOLT_STEP: 0.25, // 뇌신 번개 구슬: 피해 · 겹칠 때마다 더해지는 양
     VOLLEY_MUL: 1.0, // 광역 궁극기의 빈칸 몫 배율
-    BOMB_DMG: 18,
-    BOMB_NEAR: 9, // 시한폭탄: 본인 · 옆
-    FIELD: { STORM_P: 0.25, STORM_DMG: 10, BLAZE_DMG: 3, FOREST_HEAL: 4, MOON_CRIT: 0.25, MOON_CDMG: 0.4, CHILL_DMG: 2 }, // 필드
+    BOMB_DMG: 22,
+    BOMB_NEAR: 11, // 시한폭탄: 본인 · 옆
+    FIELD: { STORM_P: 0.25, STORM_DMG: 12, BLAZE_DMG: 4, FOREST_HEAL: 5, MOON_CRIT: 0.25, MOON_CDMG: 0.4, CHILL_DMG: 2 }, // 필드
     CLIMAX_ROUND: 16,
     CLIMAX_STEP: 0.2, // 이야기의 절정: 16라운드부터 라운드마다 모든 피해 +20%, 회복은 그만큼 줄어듦 (16R ×1.2 → 20R ×2.0) — 판이 늘어지지 않고 끝을 향해 치닫는다
   };
@@ -7937,7 +7938,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'knight',  name:'기사',   row:'front', reach:'melee',  cost:3, hp:36.7, atk:8, def:0.22, spd:90,
     basic:{ name:'베기',       tgt:'enemy', fx:[['dmg','T',1.0]],                 text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'방패 들기',  tgt:'none',  fx:[['guard','self']],                text:'다음 내 차례까지 받는 피해 -20% + 바로 뒤 아군 대신 맞기' },
-    ult:  { name:'성벽',       tgt:'none',  fx:[['shield','allies',16]],          text:'아군 모두 방어막 16' } },
+    ult:  { name:'성벽',       tgt:'none',  fx:[['shield','allies',19]],          text:'아군 모두 방어막 19' } },
   { id:'warrior', name:'전사',   row:'front', reach:'melee',  cost:3, hp:30, atk:10, def:0.13, spd:95,
     basic:{ name:'내려치기',   tgt:'enemy', fx:[['dmg','T',1.0]],                 text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'휩쓸기',     tgt:'none',  req:'enemyFront', fx:[['dmg','enemyFront',0.7]], text:'앞줄 적 모두에게 공격력 70% 피해' },
@@ -7956,14 +7957,14 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ult:  { name:'시간 정지',  tgt:'enemyAny', fx:[['dmg','T',1.5],['toBack','T']],  text:'뒷줄 포함 적 1명에게 공격력 150% 피해 + 그 적의 차례를 맨 뒤로' } },
   { id:'priest',  name:'사제',   row:'back',  reach:'ranged', cost:3, hp:30, atk:6, def:0.10, spd:100,
     basic:{ name:'빛의 지팡이',tgt:'enemy', fx:[['dmg','T',0.8]],                 text:'적 1명에게 공격력 80% 피해' },
-    skill:{ name:'치유',       tgt:'ally',  fx:[['heal','T',18],['cleanse','T']], text:'아군 1명 체력 18 회복 + 해제' },
-    ult:  { name:'기도',       tgt:'none',  fx:[['heal','allies',20],['cleanse','allies']], text:'아군 모두 체력 20 회복 + 해제' } },
+    skill:{ name:'치유',       tgt:'ally',  fx:[['heal','T',22],['cleanse','T']], text:'아군 1명 체력 22 회복 + 해제' },
+    ult:  { name:'기도',       tgt:'none',  fx:[['heal','allies',24],['cleanse','allies']], text:'아군 모두 체력 24 회복 + 해제' } },
   // ── 확장 인물 ── (참고: 붕괴 스타레일 브로냐·로빈 / 오버워치 겐지·야스오 / 다키스트 던전 역병의사·스타레일 페라)
   { id:'bard',    name:'음악가', row:'back',  reach:'ranged', cost:3, hp:28, atk:6, def:0.12, spd:85,
     basic:{ name:'불협화음',   tgt:'enemy', fx:[['dmg','T',0.6]],                 text:'적 1명에게 공격력 60% 피해' },
     skill:{ name:'진군가',     tgt:'allyPull', fx:[['next','T'],['status','T','warcry',1],['status','T','empower',3]], text:'다른 아군 1명이 바로 다음에 행동 + 3행동 동안 공격력 +5 · 다음 공격 피해 +4' },
     ult:  { name:'앙코르',     tgt:'none',  fx:[['pull','alliesOther',0.5],['status','alliesOther','warcry',1],['status','alliesOther','empower',2]], text:'다른 아군 모두 차례가 50% 빨리 옴 + 2행동 동안 공격력 +5 · 다음 공격 피해 +4' } },
-  { id:'monk',    name:'수도승', row:'front', reach:'melee',  cost:3, hp:36, atk:9, def:0.17, spd:80, trait:'reflect',
+  { id:'monk',    name:'수도승', row:'front', reach:'melee',  cost:3, hp:37, atk:9, def:0.17, spd:80, trait:'reflect',
     traitName:'반탄', traitText:'원거리 공격은 피해를 절반만 받고, 막은 만큼 되돌려 줌',
     basic:{ name:'장타',       tgt:'enemy', fx:[['dmg','T',1.0]],                 text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'반탄 자세',  tgt:'none',  fx:[['deflect','self']],              text:'다음 내 차례까지 아군을 노린 원거리 공격을 대신 맞음' },
@@ -8007,15 +8008,15 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     skill:{ name:'앙갚음',     tgt:'none',  req:'enemyAny', fx:[['dmg','enemies',0.5],['grudge','enemies',1.0]], text:'적 모두에게 공격력 50% 피해 · 앙갚음 표식이 있는 적은 100% 더' },
     ult:  { name:'맞받아치기', tgt:'none',  fx:[['status','self','vow',2]],                  text:'2행동 동안 받는 피해 -30% · 원거리 공격에도 반격 · 반격 공격력 200%' } },
   // ── 2026-12 추가 일반 인물 ── 참고: 붕괴 스타레일 헤르타(적 체력이 절반 아래로 떨어지면 추가 공격, 이어서 터짐) · 블레이드(맞을수록 차는 게이지 → 광역 반격)
-  { id:'bladedancer', name:'검무사', row:'front', reach:'melee', cost:3, hp:27, atk:8, def:0.08, spd:101, trait:'combo',
+  { id:'bladedancer', name:'검무사', row:'front', reach:'melee', cost:3, hp:28, atk:8, def:0.08, spd:101, trait:'combo',
     traitName:'연무', traitText:'적의 체력이 절반 이하로 떨어질 때마다 닿는 적 최대 3명에게 공격력 40% 추가 공격',
     basic:{ name:'물결 베기',  tgt:'enemy', fx:[['dmg','T',1.0]],                  text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'삼단 물보라', tgt:'none', req:'enemyAny', fx:[['dmg','reach3',0.6]], text:'닿는 적 모두(최대 3명)에게 공격력 60% 피해' },
     ult:  { name:'해일 검무',  tgt:'none',  fx:[['dmg','enemies',0.7]],            text:'적 모두에게 공격력 70% 피해' } },
   { id:'paladin', name:'성기사', row:'front', reach:'melee', cost:3, hp:34, atk:6, def:0.18, spd:92,
     basic:{ name:'정의의 일격', tgt:'enemy', fx:[['dmg','T',1.0]],                 text:'적 1명에게 공격력 100% 피해' },
-    skill:{ name:'빛의 가호',  tgt:'none',  fx:[['ward','allies',7,3]],           text:'아군 모두 축복 방어막 7' },
-    ult:  { name:'불굴의 맹세', tgt:'none', fx:[['status','self','taunt',1],['shield','self',26]], text:'적 모두 도발 + 나에게 방어막 26' } },
+    skill:{ name:'빛의 가호',  tgt:'none',  fx:[['ward','allies',9,3]],           text:'아군 모두 축복 방어막 9' },
+    ult:  { name:'불굴의 맹세', tgt:'none', fx:[['status','self','taunt',1],['shield','self',31]], text:'적 모두 도발 + 나에게 방어막 31' } },
   { id:'bannerman', name:'깃발 기수', row:'front', reach:'melee', cost:3, hp:34.4, atk:8, def:0.14, spd:94, trait:'standard',
     traitName:'기수의 긍지', traitText:'깃발이 꽂힌 아군이 공격받을 때마다 내 궁극기 게이지 +5',
     basic:{ name:'깃대 찌르기', tgt:'enemy', fx:[['dmg','T',1.0]],                   text:'적 1명에게 공격력 100% 피해' },
@@ -8027,17 +8028,17 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     skill:{ name:'피의 만찬',  tgt:'enemy', fx:[['dmg','T',0.75],['dmg','adjacent',0.4],['leech','self',0.4]], text:'적 1명에게 75%, 상하좌우 한 칸의 적에게 40% 피해 + 준 피해의 40% 회복' },
     ult:  { name:'진홍 송곳니', tgt:'enemyAny', fx:[['dmg','T',2.1],['leech','self',0.7]], text:'뒷줄 포함 적 1명에게 공격력 210% 피해 + 준 피해의 70% 회복' } },
   // ── 2026-12 속도·진형 인물 ── 참고: 토탈 워·마운트 앤 블레이드 기병 돌격(속도 차이가 곧 충격력) · 나폴레옹 시대 경기병 추격 · 서커스 곡예(자리 바꾸기로 순서를 밀어 줌)
-  { id:'cavalry', name:'돌격 기병', row:'front', reach:'melee', cost:3, hp:26, atk:9, def:0.08, spd:115, trait:'gallop',
+  { id:'cavalry', name:'돌격 기병', row:'front', reach:'melee', cost:3, hp:27.3, atk:9, def:0.08, spd:115, trait:'gallop',
     traitName:'질주', traitText:'나보다 느린 적을 칠수록 피해가 커짐 (속도 차이 10마다 +10%, 최대 +50%)',
     basic:{ name:'창 돌격',    tgt:'enemy', fx:[['dmg','T',1.0]],                     text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'꿰뚫는 돌파', tgt:'enemy', fx:[['dmg','T',1.3],['dmg','behind',0.6]], text:'적 1명에게 공격력 130% 피해 + 바로 뒤 적에게 60%' },
     ult:  { name:'기병 돌진',  tgt:'none', req:'enemyFront', quick:0.5, fx:[['dmg','enemyFront',1.1]], text:'앞줄 적 모두에게 공격력 110% 피해 + 내 다음 차례가 50% 빨리 옴' } },
-  { id:'hussar', name:'경기병', row:'front', reach:'melee', cost:3, hp:26.7, atk:9, def:0.08, spd:111, trait:'pursuit',
+  { id:'hussar', name:'경기병', row:'front', reach:'melee', cost:3, hp:28.2, atk:9, def:0.08, spd:111, trait:'pursuit',
     traitName:'추격', traitText:'나보다 속도가 20 이상 느린 적을 공격하면, 같은 적을 공격력 50%로 한 번 더 벰',
     basic:{ name:'세이버 베기', tgt:'enemy', fx:[['dmg','T',1.0]],                    text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'박차',       tgt:'enemy', fx:[['status','self','haste',2],['dmg','T',0.8]], text:'2행동 동안 내 속도 +30, 그리고 적 1명에게 공격력 80% 피해' },
     ult:  { name:'돌파 질주',  tgt:'none', req:'slowerFoe', fx:[['dmg','slower',0.8]], text:'나보다 느린 적 모두에게 각각 공격력 80% 피해 (추격도 터짐)' } },
-  { id:'acrobat', name:'곡예사', row:'front', reach:'melee', cost:3, hp:28, atk:9, def:0.10, spd:118, trait:'flip',
+  { id:'acrobat', name:'곡예사', row:'front', reach:'melee', cost:3, hp:29, atk:9, def:0.10, spd:118, trait:'flip',
     traitName:'공중제비', traitText:'자리를 옮길 때마다 다음 공격 피해 +50%',
     basic:{ name:'발차기',      tgt:'enemy', fx:[['dmg','T',1.0]],                    text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'넘어 들어가기', tgt:'enemyAlly', fx:[['dmg','T',1.25],['vault','T2',0.25]], text:'적 1명에게 공격력 125% 피해 + 내 아군 1명과 자리를 바꿈. 자리를 바꾼 아군은 차례가 25% 빨리 옴' },
@@ -8076,7 +8077,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     skill:{ name:'장전',       tgt:'none', ink:0, quick:0.4, fx:[['load']],        text:'잉크 없이 장전 + 다음 차례가 40% 빨리 옴' },
     skill2:{ name:'저격',      tgt:'enemyAny', ink:1, critBonus:0.3, fx:[['dmg','T',2.7],['unload']], text:'뒷줄 포함 적 1명에게 공격력 270% 피해 · 치명타 확률 +30%' },
     ult:  { name:'현상금',     tgt:'enemyAny', fx:[['status','T','bounty',3]],     text:'뒷줄 포함 적 1명에게 현상금 (3행동 동안)' } },
-  { id:'ninja', name:'닌자', rar:'rare', row:'front', reach:'melee', cost:4, hp:22, atk:12, def:0.05, spd:132, trait:'reaper',
+  { id:'ninja', name:'닌자', rar:'rare', row:'front', reach:'melee', cost:4, hp:23, atk:12, def:0.05, spd:132, trait:'reaper',
     traitName:'재행동', traitText:'내 공격으로 적을 쓰러뜨리면 재행동',
     basic:{ name:'쌍인',       tgt:'enemyAny', fx:[['dmg','T',1.0]],                  text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
     skill:{ name:'질풍참',     tgt:'enemyAny', fx:[['dmg','T',1.5]],               text:'뒷줄 포함 적 1명에게 공격력 150% 피해' },
@@ -8127,8 +8128,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'spiritcaller', name:'정령사', rar:'rare', row:'back', reach:'ranged', cost:4, hp:29, atk:8, def:0.06, spd:104, trait:'brkpro',
     traitName:'격파 전문', traitText:'모든 공격의 속성 약점 격파 +50% · 경계 무시',
     basic:{ name:'정령 구슬',  tgt:'enemy', fx:[['dmg','T',0.6]],                   text:'적 1명에게 공격력 60% 피해' },
-    skill:{ name:'숲의 숨결',  tgt:'none', fx:[['heal','allies',5],['status','allies','empower',2]], text:'아군 모두 체력 5 회복 + 2행동 동안 공격력 +5' },
-    ult:  { name:'정령 폭풍',  tgt:'none', breakBonus:1.0, fx:[['maxhp','allies',4.444444,3],['dmg','enemies',0.5]], text:'아군 모두 3행동 동안 최대 체력 +8 (겹치지 않음) + 적 모두에게 공격력 50% 피해 (속성 약점 격파 +100%)' } },
+    skill:{ name:'숲의 숨결',  tgt:'none', fx:[['heal','allies',6],['status','allies','empower',2]], text:'아군 모두 체력 6 회복 + 2행동 동안 공격력 +5' },
+    ult:  { name:'정령 폭풍',  tgt:'none', breakBonus:1.0, fx:[['maxhp','allies',4.444444,3],['dmg','enemies',0.5]], text:'아군 모두 3행동 동안 최대 체력 +10 (겹치지 않음) + 적 모두에게 공격력 50% 피해 (속성 약점 격파 +100%)' } },
   // 참고: 붕괴 스타레일 스파클·선데이(치명 버프) — 푸른 별자리 마법진과 겹겹이 떠오르는 고리, 가운데 빛줄기
   { id:'astrologer', name:'점성술사', row:'back', reach:'ranged', cost:3, hp:31, atk:9, def:0.05, spd:112,
     basic:{ name:'별똥 화살', tgt:'enemy', fx:[['dmg','T',1]],                    text:'적 1명에게 공격력 100% 피해' },
@@ -8157,7 +8158,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'grail', name:'성배 기사', rar:'rare', row:'front', reach:'melee', cost:4, hp:33.3, atk:9, def:0.18, spd:98,
     basic:{ name:'은빛 베기',  tgt:'enemy', fx:[['dmg','T',1.0]],                   text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'고통 분담',  tgt:'none',  fx:[['share','self',2]],                text:'2행동 동안 다른 아군이 적에게 받는 피해의 40%를 절반으로 줄여 대신 받음' },
-    ult:  { name:'성배의 기적', tgt:'none', fx:[['heal','allies',20]],              text:'아군 모두 체력 20 회복' } },
+    ult:  { name:'성배의 기적', tgt:'none', fx:[['heal','allies',24]],              text:'아군 모두 체력 24 회복' } },
   // 참고: 붕괴 스타레일 아케론(적에게 표식을 쌓아 궁극기 자원을 모으고, 세 번 베는 궁극기 끝에 화면이 갈라짐) — 보랏빛 초승달·솟는 결정, 블랙홀, 하늘에서 내리꽂는 흰 번개, 깨지는 화면
   { id:'bladesaint', name:'검성', rar:'epic', row:'front', reach:'melee', cost:5, hp:34.4, atk:12, def:0.12, spd:103, trait:'petal', ultMax:11,
     traitName:'꽃잎', traitText:'궁극기 게이지 대신 꽃잎 11장 · 다른 아군이나 작가의 마법이 적에게 디버프를 걸면 그 적마다 꽃 표식 1개 (꽃잎은 한 행동에 최대 2장) · 등장할 때 이미 디버프에 걸린 적마다 꽃 표식 1개와 꽃잎 1장',
@@ -8189,7 +8190,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     skill:{ name:'육도참',     tgt:'enemy', fx:[['arms',0.5]],                     text:'적 1명을 팔 하나당 한 번씩 공격 (한 번에 공격력 50%, 팔 2개에서 시작) · 쓰러뜨리면 남은 공격은 다른 적에게' },
     ult:  { name:'파천무',     tgt:'none',  req:'enemyAny', fx:[['dmg','enemies',0.8]], text:'적 모두에게 공격력 80% 피해' } },
   // 2026-12 흉내쟁이 — 직접 설계: 마지막으로 나온 전투 스킬(적·아군 모두)을 기억해 그대로 따라 쓴다
-  { id:'mimic', name:'흉내쟁이', rar:'rare', row:'back', reach:'ranged', cost:4, hp:28, atk:11, def:0.06, spd:107, trait:'mimic',
+  { id:'mimic', name:'흉내쟁이', rar:'rare', row:'back', reach:'ranged', cost:4, hp:29, atk:11, def:0.06, spd:107, trait:'mimic',
     traitName:'되받은 소리', traitText:'적이든 아군이든, 마지막으로 나온 전투 스킬을 기억함',
     basic:{ name:'돌아온 소리', tgt:'enemy', fx:[['dmg','T',0.9]],                  text:'적 1명에게 공격력 90% 피해' },
     skill:{ name:'따라 하기',  tgt:'enemy', fx:[['dmg','T',1.3]],                   text:'기억한 전투 스킬을 그대로 씀 (아직 없으면 적 1명에게 공격력 130% 피해)' },
@@ -8204,17 +8205,17 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     traitName:'태엽 감기',traitText:'아군 등장 시 그 아군에게 전장 아군 1명당 방어막 1 부여. 자신과 소환물도 포함한다.',
     basic:{name:'방전 톱니',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
     skill:{name:'긴급 정비',tgt:'repair',ink:0,fx:[['ult','T',20],['ink',1]],text:'아군 1명 궁극기 게이지 +20 · 잉크 +1'},
-    ult:{name:'열두 시의 합주',tgt:'none',fx:[['clockwork']],text:'자신과 소환물을 포함한 아군 모두 즉시 1회 추가 행동 · 다음 1행동 동안 공격력 +30%'} },
+    ult:{name:'열두 시의 합주',tgt:'none',fx:[['clockwork']],text:'자신과 소환물을 포함한 아군 모두 즉시 1회 추가 행동 · 다음 1행동 동안 공격력 +20%'} },
   { id:'mortis',name:'장의사',rar:'rare',row:'back',reach:'ranged',cost:4,hp:28,atk:9,def:.06,spd:96,trait:'funeral',
     traitName:'장례식',traitText:'적 또는 아군 인물이 사망할 때마다 모든 적에게 장송 1중첩. 장송은 행동 종료 시 중첩당 피해 1을 준다. 최대 8중첩 · 정화 가능',
     basic:{name:'촛불',tgt:'enemy',fx:[['dmg','T',.8],['status','T','dirge',1]],text:'적 1명에게 공격력 80% 피해 · 장송 1중첩'},
     skill:{name:'죽음의 선고',tgt:'enemyAny',fx:[['status','T','dirge',3]],text:'적 1명에게 장송 3중첩'},
-    ult:{name:'진혼곡',tgt:'none',req:'enemyAny',fx:[['requiem']],text:'모든 적의 장송을 소모해 중첩당 고정 피해 8'} },
+    ult:{name:'진혼곡',tgt:'none',req:'enemyAny',fx:[['requiem']],text:'모든 적의 장송을 소모해 중첩당 고정 피해 9'} },
   { id:'elise',name:'광신도',row:'front',reach:'melee',cost:3,hp:28,atk:8,def:.10,spd:101,trait:'devotion',
     traitName:'불타는 신앙',traitText:'현재 체력 비율에 비례해 공격력 증가. 체력이 가득 차면 +30%',
     basic:{name:'참회',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
     skill:{name:'희생',tgt:'enemy',fx:[['offering'],['dmg','T',1.5]],text:'현재 체력의 15% 소모 (최소 1 남김) · 적 1명에게 공격력 150% 피해'},
-    ult:{name:'순교',tgt:'enemy',fx:[['dmg','T',1.6]],text:'적 1명에게 공격력 160% + 잃은 체력의 80% 피해'} },
+    ult:{name:'순교',tgt:'enemy',fx:[['dmg','T',1.6]],text:'적 1명에게 공격력 160% + 잃은 체력의 70% 피해'} },
   // 소환물 (편성·덱에 들어가지 않음). auto: 자기 차례에 알아서 공격
   { id:'billy',name:'천재 총잡이',rar:'epic',row:'back',reach:'ranged',cost:5,hp:31,atk:12,def:.05,spd:108,trait:'revolver',
     traitName:'리볼버',traitText:'일반탄 3발과 관통탄·폭발탄·황금탄 각 1발을 장전한다. 첫 발은 무료, 같은 차례의 추가 사격은 한 발당 잉크 1. 원하는 순간에 차례를 끝낼 수 있다.',
@@ -8249,7 +8250,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     skill:{name:'왕의 명령',tgt:'alloc',ink:2,fx:[['royal','order',.7]],text:'검 1~3자루를 원하는 적에게 분배 · 한 자루당 70% 피해'},
     ult:{name:'왕의 심판',tgt:'none',fx:[['royal','judge',1,.3]],text:'검마다 꽂힌 칸에 100% · 상하좌우에 30% 피해 후 모두 회수'} },
   { id:'kael',name:'염룡 검사',rar:'epic',row:'front',reach:'melee',cost:5,hp:39,atk:12,def:.1,spd:102,trait:'dragonFire',
-    traitName:'역린',traitText:'전투 스킬 적중 시 화염 +1. 대상 차례마다 고정 피해 3. 3중첩 시 모두 소모해 해당 적에게 210% 추가 공격.',
+    traitName:'역린',traitText:'전투 스킬 적중 시 화염 +1. 대상 차례마다 고정 피해 4. 3중첩 시 모두 소모해 해당 적에게 210% 추가 공격.',
     basic:{name:'발도',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 100% 피해'},
     skill:{name:'적월참',tgt:'enemy',ink:1,fx:[['dmg','T',1.9]],text:'적 1명에게 190% 피해 · 화염 +1'},
     ult:{name:'염룡 개방',tgt:'none',fx:[['awakenKael']],text:'이후 4회 행동 동안 변신 · 기본기 145% · 전투 스킬 3명 135% · 다시 궁극기 사용 시 적 전체 230%'},
@@ -8263,22 +8264,22 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     basic:{name:'내려찍기',tgt:'enemy',fx:[['dmg','T',1.2],['dmg','behind',.6]],text:'적 1명에게 공격력 120% 피해 · 바로 뒤에 있는 적에게 60% 피해'},
     skill:{name:'집어 던지기',tgt:'hurl',ink:2,fx:[['hurl',1,1.5]],text:'적 전열 인물 1명을 들어 올려 다른 적에게 던진다. 던져진 인물에게 공격력 100%, 충돌한 인물에게 150% 피해. 두 인물의 위치가 서로 바뀐다'},
     ult:{name:'천지가 무너지다',tgt:'quake',fx:[['quake',3]],text:'상대 전장에서 연결된 4칸을 골라 다음 자신의 차례까지 준비한다. 준비하는 동안 범위가 상대에게도 보인다. 다음 차례에 그 칸의 적들에게 공격력 300% 피해. 준비 중 약점이 격파되면 취소된다'} },
-  { id:'phoenix',name:'불사조 기사',rar:'epic',row:'front',reach:'melee',cost:5,hp:28,atk:9,def:.08,spd:95,trait:'rebirth',
-    traitName:'윤회',traitText:'인간 기사 → 화염 기사(체력 42 · 공격 15 · 속도 115) → 불사조(22 · 22 · 140). 변신 시 강화와 상태 이상을 지우고 게이지 유지. 마지막 죽음만 처치로 인정.',
+  { id:'phoenix',name:'불사조 기사',rar:'epic',row:'front',reach:'melee',cost:5,hp:26.4,atk:9,def:.08,spd:95,trait:'rebirth',
+    traitName:'윤회',traitText:'인간 기사 → 화염 기사(체력 50 · 공격 15 · 속도 115) → 불사조(26 · 22 · 140). 변신 시 강화와 상태 이상을 지우고 게이지 유지. 마지막 죽음만 처치로 인정.',
     basic:{name:'여명의 검',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 100% 피해'},
-    skill:{name:'불씨 베기',tgt:'enemy',ink:1,fx:[['dmg','T',1.3],['sunCost',8]],text:'적 1명에게 130% 피해 · 체력 8 소모'},
+    skill:{name:'불씨 베기',tgt:'enemy',ink:1,fx:[['dmg','T',1.3],['sunCost',10]],text:'적 1명에게 130% 피해 · 체력 10 소모'},
     ult:{name:'최후의 태양',tgt:'none',fx:[['dmg','enemies',1],['sunCost',0]],text:'현재 생명 소모 · 적 전체 100% 피해 (화염 기사 150% / 불사조 190%)'},
-    forms:[null,{
+    forms:[null,{ hp:23.3,atk:15,spd:115,
       basic:{name:'화염검',tgt:'enemy',fx:[['dmg','T',1],['status','T','burn',3]],text:'적 1명에게 100% 피해 · 화상 3'},
       skill:{name:'홍련의 날개',tgt:'none',ink:1,fx:[['dmg','enemyFront',1],['status','enemyFront','burn',3]],text:'앞줄 적 전체 100% 피해 · 화상 3'},
       ult:{name:'최후의 태양',tgt:'none',fx:[['dmg','enemies',1.5],['sunCost',0]],text:'적 전체 150% 피해 · 불사조로 변신'}
-    },{
+    },{ hp:12.2,atk:22,spd:140,
       basic:{name:'일광의 발톱',tgt:'enemy',fx:[['dmg','T',1.3]],text:'적 1명에게 130% 피해'},
-      skill:{name:'불멸의 비상',tgt:'none',ink:1,fx:[['dmg','enemies',0.95],['sunCost',5]],text:'적 전체 95% 피해 · 체력 5 소모'},
+      skill:{name:'불멸의 비상',tgt:'none',ink:1,fx:[['dmg','enemies',0.95],['sunCost',6]],text:'적 전체 95% 피해 · 체력 6 소모'},
       ult:{name:'최후의 태양',tgt:'none',fx:[['dmg','enemies',1.9],['sunCost',0]],text:'적 전체 190% 피해 · 마지막 생명 소모'}
     }] },
-  { id:'heimdall', name:'마지막 문지기', rar:'rare',row:'front',reach:'melee',cost:4,hp:38.3,atk:8,def:.15,spd:94,trait:'watch',
-    traitName:'경계 태세',traitText:'아군이 반격하면 그 아군에게 방어막 4 부여, 내 궁극기 게이지 +8',
+  { id:'heimdall', name:'마지막 문지기', rar:'rare',row:'front',reach:'melee',cost:4,hp:39.4,atk:8,def:.15,spd:94,trait:'watch',
+    traitName:'경계 태세',traitText:'아군이 반격하면 그 아군에게 방어막 5 부여, 내 궁극기 게이지 +8',
     basic:{ ultGain:15,name:'방패 강타',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
     skill:{ ultGain:25,name:'수호자의 맹세',tgt:'ally',fx:[['gift','T','oath',2]],text:'아군 1명 2행동 동안 받는 피해 25% 감소 · 반격 피해 50% 증가'},
     ult:{name:'종말의 나팔',tgt:'none',fx:[['gift','allies','horn',1]],text:'아군 전원 다음 피격 시 1회 80% 반격 · 기존 반격에는 같은 계수 추가'} },
@@ -8295,15 +8296,15 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     iceSkill:{name:'푸른 늑대',tgt:'enemy',fx:[['dmg','T',1.2],['frost','T',3]],text:'120% 피해 + 서리 3 · 행동 후 불로 교대'},
     ult:{name:'일식과 월식',tgt:'enemyAny',fx:[['dmg','T',0.25,10],['eclipse','T']],text:'적 한 명에게 25%씩 10회 + 100% 폭발 · 화상과 서리 또는 빙결이 함께 있으면 폭발 160%'} },
   { id:'morgana',name:'생명의 대가',rar:'epic',row:'back',reach:'ranged',cost:5,hp:38.3,atk:11,def:.08,spd:103,trait:'chalice',
-    traitName:'붉은 성배',traitText:'아군이 실제로 잃은 체력의 35%를 혈액으로 저장 (최대 60)',
+    traitName:'붉은 성배',traitText:'아군이 실제로 잃은 체력의 35%를 혈액으로 저장 (최대 72)',
     basic:{name:'흡혈',tgt:'enemy',fx:[['dmg','T',1],['leech','self',.3]],text:'적 한 명에게 100% 피해 · 준 피해의 30% 회복'},
     skill:{ ultGain:50, ink:0,name:'피의 계약',tgt:'allyReal',fx:[['pact','T']],text:'아군 현재 체력 20% 소모 (1 이상 유지) · 2행동 동안 공격력 +60%, 치명타 확률 +30%'},
-    ult:{name:'영원한 밤',tgt:'none',fx:[['redMoon','enemies']],text:'혈액 전부 소모 · 아군 전체 8 + 혈액의 40% 회복 · 적 전체 공격력 50% + 혈액의 25% 피해'} },
+    ult:{name:'영원한 밤',tgt:'none',fx:[['redMoon','enemies']],text:'혈액 전부 소모 · 아군 전체 10 + 혈액의 35% 회복 · 적 전체 공격력 50% + 혈액의 25% 피해'} },
   { id:'engineer', name:'포탑 기술자', rar:'rare', row:'back', reach:'ranged', cost:4, hp:31.7, atk:10, def:0.05, spd:102,
     basic:{ name:'정밀 사격', tgt:'enemy', fx:[['dmg','T',1]], text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'오연탄', tgt:'enemyAny', ink:1, fx:[['ricochet','T',0.5]], text:'적 사이를 튕기며 총 5회 공격 · 각 50% (적이 하나면 집중 사격)' },
     ult:{ name:'자동 포대', tgt:'none', req:'turretRoom', fx:[['raise','turret',1]], text:'빈칸에 터렛 1기 설치 · 다이달이 쓰러져도 체력이 낮은 적을 자동 공격 (아군 1기 한정)' } },
-  { id:'conductor', name:'지휘자', rar:'rare', row:'back', reach:'ranged', cost:4, hp:33.3, atk:10, def:0.06, spd:108,
+  { id:'conductor', name:'지휘자', rar:'rare', row:'back', reach:'ranged', cost:4, hp:34.7, atk:10, def:0.06, spd:108,
     basic:{ name:'지휘봉', tgt:'enemy', fx:[['dmg','T',1]], text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'합주', tgt:'partner', ink:1, fx:[['conduct','T']], text:'다른 아군 1명과 그 소환수들이 바로 행동 · 1행동 동안 공격력 +30%' },
     ult:{ name:'다 카포', tgt:'chargeAlly', fx:[['ult','T',35],['status','T','atkup',2],['extraTurn','self']], text:'다른 아군 1명 게이지 +35 · 2행동 동안 공격력 +30% · 자신은 재행동' } },
@@ -8312,14 +8313,14 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     basic:{ name:'단검', tgt:'enemy', fx:[['dmg','T',1]], text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'슬쩍', tgt:'enemyAny', fx:[['steal','T',3],['dmg','T',1.0]], text:'적 1명에게 100% 피해 · 코인 최대 3개 훔침 (적 차례마다 3개 보충)' },
     ult:{ name:'황금 일격', tgt:'enemyAny', fx:[['cashout','T',1.5,0.15]], text:'코인 전부 소모 · 적 1명에게 공격력 150% + 코인당 15% 피해' } },
-  { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:10, atk:0, def:0.0, spd:1,
+  { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
-  { id:'turret', name:'터렛', summon:true, auto:true, noHeal:true, row:'back', reach:'ranged', cost:0, hp:47, atk:9, def:0.12, spd:131,
+  { id:'turret', name:'터렛', summon:true, auto:true, noHeal:true, row:'back', reach:'ranged', cost:0, hp:56, atk:9, def:0.12, spd:131,
     traitName:'자동 포대', traitText:'체력이 가장 낮은 적을 자동 공격. 다이달이 쓰러져도 계속 자동 사격',
     basic:{ name:'자동 사격', tgt:'enemy', fx:[['dmg','T',1]], text:'체력이 가장 낮은 적에게 공격력 100% 피해' },
     skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
-  { id:'skeleton', name:'해골 병사', summon:true, auto:true, noHeal:true, row:'front', reach:'melee', cost:0, hp:28, atk:11, def:0.0, spd:115,
+  { id:'skeleton', name:'해골 병사', summon:true, auto:true, noHeal:true, row:'front', reach:'melee', cost:0, hp:34, atk:11, def:0.0, spd:115,
     traitName:'소환물', traitText:'자기 차례에 체력이 가장 낮은 적을 알아서 공격. 드루이드 궁극기로만 회복되고, 드루이드가 쓰러지면 함께 무너짐',
     basic:{ name:'녹슨 칼',    tgt:'enemy', fx:[['dmg','T',1.0],['status','T','poison',1]], text:'체력이 가장 낮은 적을 알아서 공격 (공격력 100%) + 독 1' },
     skill:{ name:'—', tgt:'none', fx:[], text:'없음' },
@@ -8400,15 +8401,16 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   // 특수 기믹도 인물별 편집/되돌리기/시험 플레이에 동일하게 적용한다.
   const special = [
     ['coppelia','trait','wardPerAlly',1,'아군 1명당 방어막','num',0,10,v=>['방어막 '+v]],
-    ['coppelia','ult','clockPower',.30,'추가 행동 공격력 증가','pct',0,2],
-    ['mortis','ult','perDirge',8,'장송 중첩당 고정 피해','num',1,30],
+    ['coppelia','ult','clockPower',0.2,'추가 행동 공격력 증가','pct',0,2],
+    ['mortis','ult','perDirge',9,'장송 중첩당 고정 피해','num',1,30],
     ['elise','trait','devotionMax',.30,'최대 공격력 증가','pct',0,2],
     ['elise','skill','hpCost',.15,'현재 체력 소모율','pct',0,1],
-    ['elise','ult','lostPower',.8,'잃은 체력 비례 피해','pct',0,3],
+    ['elise','ult','lostPower',0.7,'잃은 체력 비례 피해','pct',0,3],
     ['atlas','trait','secondHit',.5,'두 칸 모두 맞을 때 두 번째 피해','pct',0,1],
+    ['kael','trait','flameDmg',4,'화염: 차례마다 피해','num',0,60,v=>['고정 피해 '+v]],
     ['asura','trait','killHp',6,'적 인물 사망 시 최대 체력 증가 및 회복','num',0,100,v=>['최대 체력 +'+v]],
     // 인물, 구역, 키, 기본값, 이름, 단위, 하한, 상한, 설명에서 찾을 표기
-    ['heimdall','trait','watchShield',4,'반격 시 방어막','num',0,60],
+    ['heimdall','trait','watchShield',5,'반격 시 방어막','num',0,60],
     ['heimdall','trait','watchGauge',8,'반격 시 게이지','num',0,100],
     ['heimdall','skill','oathCut',.25,'받는 피해 감소','pct',0,.95],
     ['heimdall','skill','oathBoost',.5,'반격 피해 증가','pct',0,3],
@@ -8422,13 +8424,13 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ['orthros','ult','burst',1,'기본 폭발','pct',0,6],
     ['orthros','ult','fusion',1.6,'화상과 서리 동시 폭발','pct',0,8],
     ['morgana','trait','storeRate',0.35,'혈액 저장 비율','pct',0,1],
-    ['morgana','trait','cupMax',60,'혈액 한도','num',1,500],
+    ['morgana','trait','cupMax',72,'혈액 한도','num',1,500],
     ['morgana','skill','pay',.2,'계약 체력 소모','pct',0,1],
     ['morgana','skill','pactTurns',2,'계약 지속','act',1,12],
     ['morgana','skill','pactAtk',.6,'공격력 증가','pct',0,3],
     ['morgana','skill','pactCrit',.3,'치명타 확률 증가','pct',0,1],
-    ['morgana','ult','moonHeal',8,'기본 회복','num',0,100],
-    ['morgana','ult','healRate',0.4,'혈액 회복 계수','pct',0,3],
+    ['morgana','ult','moonHeal',10,'기본 회복','num',0,100],
+    ['morgana','ult','healRate',0.35,'혈액 회복 계수','pct',0,3],
     ['morgana','ult','moonAtk',.5,'광역 피해 계수','pct',0,5],
     ['morgana','ult','damageRate',.25,'혈액 피해 계수','pct',0,3],
     ['engineer','skill','shots',5,'총 발사 횟수','cnt',1,15,v=>[v+'회']],
@@ -8530,9 +8532,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   // prettier-ignore
   const FIELDS = {
   fog:      { name:'안개',   good:true,  text:'상대가 이 편 인물의 정체·체력·유물을 볼 수 없다. 공격 연출도 안개 한가운데서 나온다' },
-  storm:    { name:'낙뢰',   good:false, text:'이 편 인물이 행동할 때마다 25% 확률로 낙뢰가 떨어져 10 피해' },
-  blaze:    { name:'불길',   good:false, text:'이 편 인물은 자기 차례가 올 때마다 불길에 3 피해' },
-  forest:   { name:'숲',     good:true,  text:'이 편 작가의 차례마다 이 편 인물 모두 체력 4 회복' },
+  storm:    { name:'낙뢰',   good:false, text:'이 편 인물이 행동할 때마다 25% 확률로 낙뢰가 떨어져 12 피해' },
+  blaze:    { name:'불길',   good:false, text:'이 편 인물은 자기 차례가 올 때마다 불길에 4 피해' },
+  forest:   { name:'숲',     good:true,  text:'이 편 작가의 차례마다 이 편 인물 모두 체력 5 회복' },
   blizzard: { name:'눈보라', good:false, text:'이 편 인물이 행동할 때마다 냉기 2 피해 + 서리 1 (5개면 빙결)' },
   moon:     { name:'핏빛 달', good:false, text:'이 필드 위의 인물을 공격하는 적은 치명타 확률 +25%p · 치명타 피해 +40%p' },
 };
@@ -8541,14 +8543,14 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
 
   // prettier-ignore
   const SPELLS = [
-  { id:'ember',     name:'불씨',       cat:'피해',     cost:0, rar:'common', tgt:'enemyAny', fx:[['fixed','T',6]],            text:'적 1명에게 6 피해' },
-  { id:'fireball',  name:'화염구',     cat:'피해',     cost:2, rar:'common', tgt:'enemyAny', fx:[['fixed','T',20]],           text:'적 1명에게 20 피해' },
-  { id:'chain',     name:'번개 사슬',  cat:'피해',     cost:2, rar:'rare',   tgt:'none', req:'enemyFront', fx:[['fixed','enemyFront',11]], text:'앞줄 적 모두에게 11 피해' },
-  { id:'execute',   name:'처형',       cat:'피해',     cost:2, rar:'rare',   tgt:'enemyAny', cond:'hpLE10', fx:[['execute','T']], text:'체력 18 이하인 적 1명 처치' },
-  { id:'meteor',    name:'유성',       cat:'피해',     cost:4, rar:'epic',   tgt:'none', fx:[['fixed','enemies',14]],          text:'적 모두에게 14 피해' },
-  { id:'ward',      name:'수호',       cat:'방어·회복', cost:1, rar:'common', tgt:'ally', fx:[['shield','T',10]],             text:'아군 1명에게 피해 10을 막아 주는 방어막' },
-  { id:'heallight', name:'치유의 빛',  cat:'방어·회복', cost:1, rar:'common', tgt:'ally', fx:[['heal','T',10]],               text:'아군 1명 10 회복' },
-  { id:'wall',      name:'철벽 진형',  cat:'방어·회복', cost:2, rar:'rare',   tgt:'none', req:'allyFront', fx:[['shield','allyFront',7]], text:'앞줄 아군 모두에게 피해 7을 막아 주는 방어막' },
+  { id:'ember',     name:'불씨',       cat:'피해',     cost:0, rar:'common', tgt:'enemyAny', fx:[['fixed','T',7]],            text:'적 1명에게 7 피해' },
+  { id:'fireball',  name:'화염구',     cat:'피해',     cost:2, rar:'common', tgt:'enemyAny', fx:[['fixed','T',24]],           text:'적 1명에게 24 피해' },
+  { id:'chain',     name:'번개 사슬',  cat:'피해',     cost:2, rar:'rare',   tgt:'none', req:'enemyFront', fx:[['fixed','enemyFront',13]], text:'앞줄 적 모두에게 13 피해' },
+  { id:'execute',   name:'처형',       cat:'피해',     cost:2, rar:'rare',   tgt:'enemyAny', cond:'hpLE10', fx:[['execute','T']], text:'체력 22 이하인 적 1명 처치' },
+  { id:'meteor',    name:'유성',       cat:'피해',     cost:4, rar:'epic',   tgt:'none', fx:[['fixed','enemies',17]],          text:'적 모두에게 17 피해' },
+  { id:'ward',      name:'수호',       cat:'방어·회복', cost:1, rar:'common', tgt:'ally', fx:[['shield','T',12]],             text:'아군 1명에게 피해 12를 막아 주는 방어막' },
+  { id:'heallight', name:'치유의 빛',  cat:'방어·회복', cost:1, rar:'common', tgt:'ally', fx:[['heal','T',12]],               text:'아군 1명 12 회복' },
+  { id:'wall',      name:'철벽 진형',  cat:'방어·회복', cost:2, rar:'rare',   tgt:'none', req:'allyFront', fx:[['shield','allyFront',8]], text:'앞줄 아군 모두에게 피해 8을 막아 주는 방어막' },
   { id:'revive',    name:'회생',       cat:'방어·회복', cost:3, rar:'epic',   tgt:'revive', fx:[['revive']],                 text:'쓰러진 아군 1명을 체력 50%로 되살림' },
   { id:'haste',     name:'가속',       cat:'순서',     cost:1, rar:'common', tgt:'allyUnpulled', fx:[['next','T']],           text:'아군 1명이 바로 다음에 행동' },
   { id:'delay',     name:'지연',       cat:'순서',     cost:1, rar:'common', tgt:'enemyAny', fx:[['push','T',0.5]],         text:'적 1명의 다음 차례가 50% 늦게 옴' },
@@ -8567,7 +8569,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'inkpot',    name:'잉크병',     cat:'자원',     cost:0, rar:'rare',   tgt:'none', fx:[['tempInk',1]],                text:'이번 차례에만 잉크 +1' },
   { id:'silence',   name:'침묵',       cat:'방해',     cost:1, rar:'rare',   tgt:'enemyAny', fx:[['status','T','silence',1]], text:'적 1명은 다음 행동 때 기본기만 쓸 수 있음' },
   // ── 2026-12 추가 마법 ──
-  { id:'scarecrow', name:'허수아비',   cat:'방어·회복', cost:1, rar:'common', tgt:'slot', fx:[['dummy']],                    text:'내 빈칸에 체력 10 허수아비를 세워 칸을 막음' },
+  { id:'scarecrow', name:'허수아비',   cat:'방어·회복', cost:1, rar:'common', tgt:'slot', fx:[['dummy']],                    text:'내 빈칸에 체력 12 허수아비를 세워 칸을 막음' },
   { id:'mirror',    name:'반사의 거울',cat:'방어·회복', cost:2, rar:'rare',   tgt:'ally', fx:[['status','T','mirror',1]],    text:'아군 1명이 다음에 받는 공격 1번을 그대로 되돌림' },
   { id:'cleanrain', name:'정화의 비',  cat:'방어·회복', cost:1, rar:'common', tgt:'none', fx:[['cleanse','allies']],         text:'아군 모두의 나쁜 효과를 지움' },
   { id:'aim',       name:'정조준',     cat:'강화',     cost:3, rar:'rare',   tgt:'ally', fx:[['status','T','aim',1]],       text:'아군 1명의 다음 공격이 반드시 치명타' },
@@ -8581,18 +8583,18 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'weaken',    name:'약화',       cat:'방해',     cost:1, rar:'common', tgt:'enemyAny', fx:[['status','T','weaken',2]],  text:'적 1명 공격력 -3 (2번 행동할 동안)' },
   // 2026-12 추가 마법 8장
   { id:'invite',    name:'초대장',     cat:'자원',     cost:1, rar:'rare',   tgt:'tutor', fx:[['tutor']],                   text:'덱에서 원하는 인물 카드 1장을 골라 손으로 가져옴' },
-  { id:'cinders',   name:'불티 소나기', cat:'피해',    cost:2, rar:'rare',   tgt:'none', fx:[['fixed','enemies',7]],        text:'적 모두에게 7 피해' },
-  { id:'renewal',   name:'재생의 봄',  cat:'방어·회복', cost:2, rar:'rare',   tgt:'none', fx:[['heal','allies',7]],          text:'아군 모두 7 회복' },
-  { id:'barrier',   name:'결계',       cat:'방어·회복', cost:2, rar:'common', tgt:'none', fx:[['shield','allies',7]],        text:'아군 모두에게 피해 7을 막아 주는 방어막' },
+  { id:'cinders',   name:'불티 소나기', cat:'피해',    cost:2, rar:'rare',   tgt:'none', fx:[['fixed','enemies',8]],        text:'적 모두에게 8 피해' },
+  { id:'renewal',   name:'재생의 봄',  cat:'방어·회복', cost:2, rar:'rare',   tgt:'none', fx:[['heal','allies',8]],          text:'아군 모두 8 회복' },
+  { id:'barrier',   name:'결계',       cat:'방어·회복', cost:2, rar:'common', tgt:'none', fx:[['shield','allies',8]],        text:'아군 모두에게 피해 8을 막아 주는 방어막' },
   { id:'whet',      name:'날 세우기',  cat:'강화',     cost:1, rar:'common', tgt:'ally', fx:[['status','T','empower',3]],  text:'아군 1명 공격력 +5 (3번 행동할 동안)' },
   { id:'keeneye',   name:'예리한 눈',  cat:'강화',     cost:1, rar:'rare',   tgt:'ally', fx:[['status','T','focus',3]],    text:'아군 1명 치명타 확률 +50% (3번 행동할 동안)' },
   { id:'cheer',     name:'환호',       cat:'강화',     cost:1, rar:'common', tgt:'none', fx:[['ult','allies',20]],         text:'아군 모두 궁극기 게이지 +20' },
   { id:'fog',       name:'짙은 안개',  cat:'순서',     cost:2, rar:'rare',   tgt:'none', fx:[['push','enemies',0.25]],     text:'적 모두의 다음 차례가 25% 늦게 옴' },
   // 2026-12 필드 카드 — 모험 모드에서 그 필드가 깔린 단계를 이기면 얻는다
   { id:'fieldFog',     name:'안개 장막', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','fog',5]],       text:'내 편에 안개 (5라운드)\n상대에게 내 인물의 정체·체력·유물을 숨김' },
-  { id:'fieldStorm',   name:'낙뢰 구름', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','storm',5]],    text:'상대 편에 낙뢰 (5라운드)\n행동할 때마다 25% 확률로 10 피해' },
-  { id:'fieldBlaze',   name:'들불',     cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','blaze',5]],    text:'상대 편에 불길 (5라운드)\n자기 차례마다 3 피해' },
-  { id:'fieldForest',  name:'숲의 축복', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','forest',5]],    text:'내 편에 숲 (5라운드)\n내 작가 차례마다 모두 체력 4 회복' },
+  { id:'fieldStorm',   name:'낙뢰 구름', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','storm',5]],    text:'상대 편에 낙뢰 (5라운드)\n행동할 때마다 25% 확률로 12 피해' },
+  { id:'fieldBlaze',   name:'들불',     cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','blaze',5]],    text:'상대 편에 불길 (5라운드)\n자기 차례마다 4 피해' },
+  { id:'fieldForest',  name:'숲의 축복', cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','self','forest',5]],    text:'내 편에 숲 (5라운드)\n내 작가 차례마다 모두 체력 5 회복' },
   { id:'fieldBlizzard',name:'눈보라',   cat:'필드', cost:2, rar:'rare',   tgt:'none', fx:[['field','enemy','blizzard',5]], text:'상대 편에 눈보라 (5라운드)\n행동할 때마다 2 피해 + 서리 1' },
   { id:'fieldMoon',    name:'핏빛 달',  cat:'필드', cost:1, rar:'rare',   tgt:'none', fx:[['field','enemy','moon',5]],     text:'상대 편에 핏빛 달 (5라운드)\n아군이 그 적을 공격할 때 치명타 확률 +25%p, 치명타 피해 +40%p' },
   { id:'clearSky',     name:'맑은 하늘', cat:'필드', cost:1, rar:'common', tgt:'none', req:'myField', fx:[['clearField','self']],  text:'내 편에 걸린 필드를 모두 걷어 냄' },
@@ -8601,12 +8603,12 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   // 2026-12 격파덱 마법 + 수싸움 마법
   { id:'imbue',     name:'속성 부여',  cat:'강화',     cost:2, rar:'rare',   tgt:'ally', cond:'imbuable', fx:[['imbue','T',2]], text:'아군 1명의 다음 공격 2번은 어떤 적에게나 약점으로 맞음' },
   { id:'press',     name:'짓누르기',   cat:'방해',     cost:1, rar:'rare',   tgt:'enemyAny', cond:'pressable', fx:[['press','T']], text:'다운된 적 1명이 다음 차례에도 일어나지 못함 (한 번 다운될 때 1번만)' },
-  { id:'shatter',   name:'산산조각',   cat:'피해',     cost:2, rar:'rare',   tgt:'enemyAny', cond:'downed', fx:[['fixed','T',35]], text:'다운된 적 1명에게 35 피해' },
+  { id:'shatter',   name:'산산조각',   cat:'피해',     cost:2, rar:'rare',   tgt:'enemyAny', cond:'downed', fx:[['fixed','T',42]], text:'다운된 적 1명에게 42 피해' },
   { id:'assault',   name:'합동 공격',  cat:'피해',     cost:3, rar:'epic',   tgt:'enemyAny', req:'anyAble', fx:[['assault','T']], text:'내 인물 모두가 적 1명을 기본기로 한 번씩 공격' },
   { id:'ghostwrite',name:'대필',       cat:'자원',     cost:2, rar:'rare',   tgt:'none', req:'never', fx:[],                    text:'상대가 마지막으로 쓴 마법을 내가 그대로 씀' },
   { id:'bubble', name:'비눗방울', cat:'방어·회복', cost:2, rar:'rare', tgt:'ally', cond:'noBubble', fx:[['bubble','T']], text:'아군 1명이 다음에 받는 어떤 피해든 1회 무효화 · 연타는 첫 타만' },
   { id:'iceTag', name:'얼음땡', cat:'방해', cost:3, rar:'rare', tgt:'enemyAny', cond:'freezable', fx:[['iceTag','T']], text:'적 1명을 즉시 얼려 다음 차례를 한 번 건너뛰게 함' },
-  { id:'bomb',      name:'시한폭탄',   cat:'방해',     cost:2, rar:'rare',   tgt:'enemyAny', cond:'noBomb', fx:[['bomb','T']], text:'적 1명의 다음 차례가 끝나면 터짐 · 그 적 18, 상하좌우 한 칸 9 피해' },
+  { id:'bomb',      name:'시한폭탄',   cat:'방해',     cost:2, rar:'rare',   tgt:'enemyAny', cond:'noBomb', fx:[['bomb','T']], text:'적 1명의 다음 차례가 끝나면 터짐 · 그 적 22, 상하좌우 한 칸 11 피해' },
 ];
   /** 합동 공격에 나설 수 있는 인물: 소환물·허수아비가 아니고, 다운·빙결되지 않음 */
   const ableUnit = u => !!u && !CHAR[u.cid].summon && !CHAR[u.cid].passive && !(u.st.broken > 0) && !(u.st.frozen > 0);
@@ -8667,7 +8669,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   '반탄 자세':'다음 차례까지 아군을 노린 원거리 단일 공격을 수도승이 대신 받는다.',
   '관통':'바로 뒤 적까지 찌른다. 방패 들기로 막을 수 없다.',
   '치명타':'인물의 공격은 5% 확률로 치명타가 되어 피해 +20%.',
-  '화상':'차례를 시작할 때마다 4 피해 (숫자만큼 반복).',
+  '화상':'차례를 시작할 때마다 5 피해 (숫자만큼 반복).',
   '감전':'순서가 밀려 더 늦게 행동한다.',
   '집중':'치명타 확률 +50% (그 인물의 남은 행동 수만큼). 겹치면 더해지고, 100%면 확정 치명타.',
   '기세':'치명타 피해 +100%.',
@@ -8680,7 +8682,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   '빙결':'다음 차례를 쉰다.',
   '장송':'행동을 마칠 때마다 중첩당 피해 1. 최대 8중첩이며 정화 또는 진혼곡으로 사라진다.',
   '독':'차례를 시작할 때마다 독 수만큼 피해, 그 뒤 독 1 감소.',
-  '해골 병사':'체력 28 · 공격 11. 체력이 가장 낮은 적을 알아서 공격하고 독 1을 묻힘. 드루이드 궁극기로만 회복, 드루이드가 쓰러지면 무너진다.',
+  '해골 병사':'체력 34 · 공격 11. 체력이 가장 낮은 적을 알아서 공격하고 독 1을 묻힘. 드루이드 궁극기로만 회복, 드루이드가 쓰러지면 무너진다.',
   '희귀':'일반보다 강하고 증원 비용이 높은 인물. 선발에는 1명까지, 편성 전체에는 영웅과 합쳐 3명까지 둘 수 있다.',
   '영웅':'희귀보다 한 단계 높은 인물. 증원 비용이 가장 높고(5~7) 덱에서만(증원으로) 나온다. 선발로 둘 수 없다.',
   '반사':'다음에 받는 공격 1번을 공격한 적에게 그대로 되돌리고, 자신은 피해를 받지 않는다.',
@@ -9642,7 +9644,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         }
       }
       if (u.st.flame) {
-        dealHit(s,null,u.uid,3,ev,{attack:false,kind:'flame',exact:true,noMark:true,noClimax:true});
+        dealHit(s,null,u.uid,CHAR.kael.flameDmg,ev,{attack:false,kind:'flame',exact:true,noMark:true,noClimax:true});
         resolveFU(s,ev);
         if(!s.units[id]){
           ev.push({t:'endTurn',actor:id});
@@ -10589,8 +10591,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     u.bf=newBf();u.guard=u.deflect=u.stealth=false;
     u.xwEl=u.puppetT=null;
     u.shield=u.ward=0;u.tough=u.toughMax;
-    u.hp=u.maxhp=Math.max(1,Math.round((form===1?42:22)*(RULES.HP_MUL/1.8)*(s.hpMul?.[u.side]??1)));
-    u.atk=form===1?15:22;u.spd=form===1?115:140;
+    const next=CHAR.phoenix.forms[form];
+    u.hp=u.maxhp=Math.max(1,Math.round(next.hp*RULES.HP_MUL*(s.hpMul?.[u.side]??1)));
+    u.atk=next.atk;u.spd=next.spd;
     if(s.tl[u.uid])s.tl[u.uid].av*=oldSpeed/unitSpeed(u);
     ev.push({t:'rekindle',uid:u.uid,form,hp:u.hp,tough:u.tough,ult:u.ult});
     return true;
@@ -13325,7 +13328,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         off * 4 * AI_W.offense +
         u.ult * AI_W.ult;
       if(u.cid==='kael')v+=(u.st.dragon||0)*11;
-      if(u.cid==='phoenix')v+=[64,22,0][u.st.form]*AI_W.hp;
+      if(u.cid==='phoenix')v+=[0,1,2].slice(u.st.form+1).reduce((n,f)=>n+CHAR.phoenix.forms[f].hp*RULES.HP_MUL,0)*AI_W.hp;
       if(u.cid==='faust')v+=u.st.written*4;
       if(u.cid==='gilgamesh')for(const sl of u.st.swords){
         if(s.board[1-sd][sl]!=null)v+=.32*off;
@@ -13344,7 +13347,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         (u.guard ? 2 : 0) +
         st.empower * 2.2 -
         st.corrode * 2.2 -
-        (st.flame||0)*5 + st.burn * 2.6 +
+        (st.flame||0)*5 - st.burn * 2.6 +
         (st.focus ? off * 0.9 + st.focus * 0.6 : 0) +
         (st.fervor ? off * 0.5 + st.fervor * 0.4 : 0) +
         (st.empower_n > 1 ? (st.empower_n - 1) * 2.4 : 0) +
@@ -14448,19 +14451,19 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   const ADV_LIBRARY = [
   // 1장
   // 초반 단계는 적 체력(hp 배수)을 낮춰 빨리 끝나게 한다 — 내 덱에 공격수가 적을 때 지루해지지 않게. 단계가 오르며 원래 체력(1)으로 돌아온다
-  { id:'s1', hp:0.55, fields:[], ch:0, level:1, foe:'견습 수문장', name:'성문지기', desc:'앞줄의 성기사부터 무너뜨려라',
+  { id:'s1', hp:0.46, fields:[], ch:0, level:1, foe:'견습 수문장', name:'성문지기', desc:'앞줄의 성기사부터 무너뜨려라',
     chars:['paladin','rogue','archer','monk','mage','warrior'],
     spells:['barrier','ward','taunt','scarecrow','wall','fireball','fireball','ember','haste','haste','manuscript','double','heallight','ember'] },
-  { id:'s2', hp:0.75, fields:[], ch:0, level:2, foe:'떠돌이 악단장', name:'질풍 악단', desc:'음악가·질풍으로 순서를 당겨 도적이 먼저 끊는다 — 지연으로 박자를 끊어라',
+  { id:'s2', hp:0.63, fields:[], ch:0, level:2, foe:'떠돌이 악단장', name:'질풍 악단', desc:'음악가·질풍으로 순서를 당겨 도적이 먼저 끊는다 — 지연으로 박자를 끊어라',
     chars:['rogue','bard','mage','alchemist','warrior','archer'],
     spells:['haste','haste','gale','gale','swift','double','double','whet','warcry','fireball','fireball','delay','ember','manuscript'] },
-  { id:'s16', hp:0.85, fields:['storm'], ch:0, level:3, foe:'번개 기병대장', name:'번개 기병대', desc:'돌격 기병·경기병이 빠른 속도로 느린 인물을 몰아친다 — 곡예사가 자리를 바꿔 차례를 당긴다. 지연으로 발을 묶어라',
+  { id:'s16', hp:0.71, fields:['storm'], ch:0, level:3, foe:'번개 기병대장', name:'번개 기병대', desc:'돌격 기병·경기병이 빠른 속도로 느린 인물을 몰아친다 — 곡예사가 자리를 바꿔 차례를 당긴다. 지연으로 발을 묶어라',
     chars:['cavalry','hussar','acrobat','bard','archer','rogue'],
     spells:['haste','haste','swift','swift','gale','fog','double','warcry','fireball','fireball','ward','delay','manuscript','fieldStorm'] },
-  { id:'s3', hp:0.74, fields:['blaze'], ch:0, level:3, foe:'불꽃 곡예단', name:'불꽃 서커스', desc:'불꽃 무희의 화상과 결투가의 반격 — 근거리로 결투가를 치면 되받아친다',
+  { id:'s3', hp:0.62, fields:['blaze'], ch:0, level:3, foe:'불꽃 곡예단', name:'불꽃 서커스', desc:'불꽃 무희의 화상과 결투가의 반격 — 근거리로 결투가를 치면 되받아친다',
     chars:['duelist','pyro','mage','alchemist','priest','knight'],
     spells:['fireball','fireball','cinders','ember','expose','expose','weaken','weaken','ward','ward','heallight','echo','manuscript','fieldBlaze'] },
-  { id:'s4', hp:0.85, fields:['fog'], ch:0, level:4, boss:true, foe:'그림자 길드장', name:'암살자 길드', desc:'투명한 암살자가 뒷줄을 노린다 — 전략가가 치명타를 실어 주고 정조준으로 한 방에 끝낸다',
+  { id:'s4', hp:0.71, fields:['fog'], ch:0, level:4, boss:true, foe:'그림자 길드장', name:'암살자 길드', desc:'투명한 암살자가 뒷줄을 노린다 — 전략가가 치명타를 실어 주고 정조준으로 한 방에 끝낸다',
     chars:['rogue','strategist','assassin','vampire','mage','priest'],
     spells:['aim','expose','expose','double','double','silence','silence','haste','haste','delay','ember','ember','fireball','fieldFog'] },
   // 2장
@@ -14576,7 +14579,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     spells:['invite','revelation','timestop','awaken','haste','haste','double','double','expose','silence','execute','ward','fireball','manuscript'] },
   // 추천 덱을 그대로 상대한다. 이기면 해당 덱을 즉시 편성할 수 있다.
   ...[
-  {"id":"hero_firstlight","hp":0.69,"fields":[],"level":4,"ch":0,"foe":"새벽의 결투자","name":"새벽의 첫 화살","desc":"표식이 찍혔다면 방어막을 남겨 두자. 엘리제의 첫 일격은 체력이 높을수록 강하다.","deck":"firstlight","face":"elise"},
+  {"id":"hero_firstlight","hp":0.57,"fields":[],"level":4,"ch":0,"foe":"새벽의 결투자","name":"새벽의 첫 화살","desc":"표식이 찍혔다면 방어막을 남겨 두자. 엘리제의 첫 일격은 체력이 높을수록 강하다.","deck":"firstlight","face":"elise"},
   {"id":"hero_overture","hp":0.78,"fields":[],"level":6,"ch":1,"foe":"시계 장인의 제자","name":"인형의 전주곡","desc":"인형이 태엽을 다 감으면 적 전원이 움직인다. 증원이 쌓이기 전에 토트를 끊어라.","deck":"overture","face":"coppelia","boss":true},
   {"id":"hero_lastbell","hp":0.81,"fields":[],"level":8,"ch":5,"foe":"서고의 종지기","name":"마지막 종소리","desc":"한 명씩 쓰러질 때마다 남은 아군에게 장송이 쌓인다. 진혼곡 전에 장송을 정화하자.","deck":"lastbell","face":"mortis"},
   {"id":"hero_sixshot","hp":0.81,"fields":[],"level":7,"ch":2,"foe":"정오의 사수","name":"여섯 발의 정오","desc":"사수가 재장전한 직후가 위험하다. 토트를 먼저 쓰러뜨려 추가 사격에 쓸 잉크를 줄이자.","deck":"sixshot","face":"billy","boss":true},
@@ -14780,6 +14783,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   };
   /** 효과마다 바꿀 수 있는 값: [자리, 이름, 종류, 최소, 최대] */
   const FX_ARGS = {
+    sunCost: [[1, '쓰는 체력', 'num', 1, 90]],
     steal: [[2,'훔칠 수 있는 코인','cnt',0,20]],
     hurl:[[1,'던져진 적 피해','pct',0,10],[2,'충돌한 적 피해','pct',0,10]],
     quake:[[1,'준비 후 피해','pct',0,10]],
@@ -14994,6 +14998,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           return add(path+'.'+i+'.3',f,3,names[f[2]]+' 지속','act',1,12,{sec,text,whole:true});
         }
         if (f[0] === 'status' && STATUS_NAME[f[2]]) return add(`${path}.${i}.3`, f, 3, STATUS_NAME[f[2]], 'act', 1, 12, { sec, text, whole: true });
+        if (f[0] === 'sunCost' && !f[1]) return; // 0은 남은 체력을 모두 쓴다는 뜻
         for (const [k, name, kind, min, max] of FX_ARGS[f[0]] || [])
           add(`${path}.${i}.${k}`, f, k, (f[0] === 'dmg' && k === 2 && f[1] !== 'T' ? SEL_NAME[f[1]] + ' ' : '') + name, kind, min, max, {
             sec,
@@ -15067,7 +15072,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       if(c.acts)for(let j=1;j<=3;j++)skill(c.acts[j],'acts.'+j,'결말','');
       if(c.recall)skill(c.recall,'recall','검을 모두 쓴 후','basic');
       if(c.forms)for(let i=1;i<c.forms.length;i++){
-        for(const key of ['basic','skill','ult'])skill(c.forms[i][key],'forms.'+i+'.'+key,i===1?'화염 기사':'불사조',key);
+        const form=c.forms[i],at=P+'.forms.'+i,name=i===1?'화염 기사':'불사조',more={sec:name+' 능력치',text:[c.id+'.trait']};
+        add(at+'.hp',form,'hp','체력','hp',1,400,{...more,whole:true});add(at+'.atk',form,'atk','공격력','num',0,100,more);add(at+'.spd',form,'spd','속도','num',10,300,{...more,whole:true});
+        for(const key of ['basic','skill','ult'])skill(form[key],'forms.'+i+'.'+key,name,key);
       }
       if (c.awakened) for (const k in c.awakened) skill(c.awakened[k], 'awakened.' + k, '변신 후 ' + { basic: '기본기', skill: '전투 스킬', ult: '궁극기' }[k], k);
       if (c.reveal) for (const k in c.reveal) skill(c.reveal[k], 'reveal.' + k, '점괘 3개 ·', '');
@@ -15337,12 +15344,12 @@ function saveSettings() {
 /* 간단히 보기 — 붕괴 스타레일의 '간단한 설명'처럼 핵심만 남긴 설명 */
 // prettier-ignore
 const SHORT_DESC = {
-  'knight.basic': '적 1명 100%', 'knight.skill': '받는 피해 -20% · 뒤 아군 대신 맞기', 'knight.ult': '아군 전체 방어막 16',
+  'knight.basic': '적 1명 100%', 'knight.skill': '받는 피해 -20% · 뒤 아군 대신 맞기', 'knight.ult': '아군 전체 방어막 19',
   'warrior.basic': '적 1명 100%', 'warrior.skill': '앞줄 적 70%', 'warrior.ult': '적 1명 130% · 재행동',
   'rogue.basic': '적 1명 100%', 'rogue.skill': '적 1명 140% (뒷줄 가능)', 'rogue.ult': '적 1명 80% ×4',
-  'archer.basic': '적 1명 100%', 'archer.skill': '적 1명 80% · 표식', 'archer.ult': '적 전체 75%',
+  'archer.basic': '적 1명 100%', 'archer.skill': '적 1명 80% · 표식', 'archer.ult': '적 전체 85%',
   'mage.basic': '적 1명 90%', 'mage.skill': '적 1명 120% (뒷줄 가능) · 상하좌우 한 칸 50%', 'mage.ult': '적 1명 150% (뒷줄 가능) · 차례 맨 뒤로',
-  'priest.basic': '적 1명 90%', 'priest.skill': '아군 1명 회복 18 · 해제', 'priest.ult': '아군 전체 회복 20 · 해제',
+  'priest.basic': '적 1명 90%', 'priest.skill': '아군 1명 회복 22 · 해제', 'priest.ult': '아군 전체 회복 24 · 해제',
   'bard.basic': '적 1명 90%', 'bard.skill': '아군 1명 즉시 행동 · 공격력 +5', 'bard.ult': '다른 아군 차례 50% 당김 · 공격력 +5',
   'monk.trait': '원거리 피해 절반 · 막은 만큼 반사', 'monk.basic': '적 1명 100%', 'monk.skill': '아군 대신 원거리 공격 맞기', 'monk.ult': '적 1명 120% (원거리 적 220%)',
   'alchemist.basic': '적 1명 55% · 받는 피해 +65%', 'alchemist.skill': '아군 1명 공격력 +5 (2행동)', 'alchemist.ult': '적 전체 40% · 받는 피해 +65%',
@@ -15354,8 +15361,8 @@ const SHORT_DESC = {
   'wind.basic': '적 1명 100%', 'wind.skill': '앞줄 적 1명 120% · 뒤 적과 자리 바꿈', 'wind.ult': '적 전체 80% · 1명 반대 줄로',
   'duelist.trait': '근거리에 맞으면 100% 반격', 'duelist.basic': '적 1명 100%', 'duelist.skill': '적 전체 50% (앙갚음 대상 150%)', 'duelist.ult': '받는 피해 -30% · 원거리도 반격 · 반격 200%',
   'bladedancer.trait': '적 체력 절반 이하 → 추가 공격 40%', 'bladedancer.basic': '적 1명 100%', 'bladedancer.skill': '닿는 적 최대 3명 60%', 'bladedancer.ult': '적 전체 70%',
-  'paladin.basic': '적 1명 100%', 'paladin.skill': '아군 전체 축복 방어막 7', 'paladin.ult': '적 전체 도발 · 나에게 방어막 26',
-  'bannerman.trait': '깃발 아군이 맞으면 궁극기 +5', 'bannerman.basic': '적 1명 100%', 'bannerman.skill': '아군 1명에게 깃발 · 적은 그 아군만 공격', 'bannerman.ult': '앞줄 적 110% · 아군 전체 차례 25% 당김',
+  'paladin.basic': '적 1명 100%', 'paladin.skill': '아군 전체 축복 방어막 9', 'paladin.ult': '적 전체 도발 · 나에게 방어막 31',
+  'bannerman.trait': '깃발 아군이 맞으면 궁극기 +5', 'bannerman.basic': '적 1명 100%', 'bannerman.skill': '아군 1명에게 깃발 · 적은 그 아군만 공격', 'bannerman.ult': '앞줄 적 130% · 아군 전체 차례 25% 당김',
   'vampire.trait': '맞을 때마다 갈증 +1 · 7이면 130% 광역', 'vampire.basic': '적 1명 100%', 'vampire.skill': '적 1명 75% · 상하좌우 한 칸 40% · 피해의 40% 회복', 'vampire.ult': '적 1명 210% · 피해의 70% 회복',
   'cavalry.trait': '느린 적에게 피해 최대 +50%', 'cavalry.basic': '적 1명 100%', 'cavalry.skill': '적 1명 130% · 뒤 적 60%', 'cavalry.ult': '앞줄 적 110% · 내 차례 50% 당김',
   'hussar.trait': '속도 20↓ 적 공격 시 50% 추격', 'hussar.basic': '적 1명 100%', 'hussar.skill': '속도 +30 · 적 1명 80%', 'hussar.ult': '느린 적 전체 80% · 추격',
@@ -15370,46 +15377,46 @@ const SHORT_DESC = {
   'dragoon.trait': '스킬·궁극기로 기본기 강화 (차례 유지)', 'dragoon.basic': '적 1명 100% · 단계마다 강해짐', 'dragoon.skill': '기본기 1단 강화', 'dragoon.ult': '기본기 1단 강화 · 용린 2',
   'dragoon.basics.0': '0단: 적 1명 100%', 'dragoon.basics.1': '1단: 적 1명 80% ×2', 'dragoon.basics.2': '2단: 적 1명 75% ×3', 'dragoon.basics.3': '3단: 적 1명 75% ×4', 'dragoon.basics.4': '최종: 50% ×4 + 260% · 상하좌우 한 칸 100%',
   'berserker.trait': '내가 부수면 격파 피해 ×2 · 약점 격파 +100%', 'berserker.basic': '적 1명 100%', 'berserker.skill': '적 1명 140% · 약점 격파 +100%', 'berserker.ult': '앞줄 적 95% · 실드 깎음 · 재행동',
-  'miko.trait': '약점 격파 +50% · 경계 무시', 'miko.basic': '적 1명 60%', 'miko.skill': '아군 전체 약점 격파 +50% · 격파 피해 +150%', 'miko.ult': '아군 전체 방어 무시 80%',
+  'miko.trait': '약점 격파 +50% · 경계 무시', 'miko.basic': '적 1명 70%', 'miko.skill': '아군 전체 약점 격파 +50% · 격파 피해 +150%', 'miko.ult': '아군 전체 방어 무시 80%',
   'hexer.trait': '약점 격파 +50% · 경계 무시', 'hexer.basic': '적 1명 60%', 'hexer.skill': '적 1명 80% · 약점 각인 (뒷줄 가능)', 'hexer.ult': '적 전체 50% · 약점 각인',
   'puppeteer.basic': '적 1명 100%', 'puppeteer.skill': '적 2명 실로 묶기 · 각 80%', 'puppeteer.ult': '적 1명이 자기 편 공격',
   'marshal.basic': '적 1명 60%', 'marshal.skill': '아군 1명 군공 +2', 'marshal.ult': '아군 1명 즉시 재행동 · 공격력 +30% · 방어 무시',
-  'spiritcaller.trait': '약점 격파 +50% · 경계 무시', 'spiritcaller.basic': '적 1명 60%', 'spiritcaller.skill': '아군 전체 회복 5 · 공격력 +5', 'spiritcaller.ult': '아군 전체 최대 체력 +8 · 적 전체 50%',
+  'spiritcaller.trait': '약점 격파 +50% · 경계 무시', 'spiritcaller.basic': '적 1명 60%', 'spiritcaller.skill': '아군 전체 회복 6 · 공격력 +5', 'spiritcaller.ult': '아군 전체 최대 체력 +10 · 적 전체 50%',
   'astrologer.basic': '적 1명 60%', 'astrologer.skill': '아군 1명 별의 가호', 'astrologer.ult': '아군 1명 공격력 +50% · 치명 확률 +50%',
   'chrono.basic': '적 1명 60%', 'chrono.skill': '아군 1명 방어 무시 80%', 'chrono.ult': '다른 아군 1명 되감기',
   'necromancer.trait': '누구든 쓰러지면 영혼 +1 (최대 5)', 'necromancer.basic': '적 1명 100%', 'necromancer.skill': '적 1명 110% + 영혼당 25% (뒷줄 가능)', 'necromancer.ult': '영혼 3 · 아군 1명 부활', 'necromancer.ult2': '영혼 전부 · 적 전체 영혼당 65%',
   'gambler.trait': '앞면마다 행운 +1 · 5장이면 잭팟', 'gambler.basic': '적 1명 100%', 'gambler.skill': '적 1명 40% + 행운당 15% (뒷줄 가능) · 계속 던질 수 있음', 'gambler.ult': '카드 5장 흩뿌림 · 장당 45%',
   'stormgod.trait': '번개 구슬 뒤에 차례를 맞는 적에게 벼락 80% (겹치면 하나마다 +25%)', 'stormgod.basic': '적 1명 100%', 'stormgod.skill': '적 1명 60% (뒷줄 가능) · 그 차례 앞에 번개 구슬', 'stormgod.ult': '적 전체 70% · 모두의 차례 앞에 번개 구슬',
   'mimic.trait': '마지막으로 나온 전투 스킬을 기억', 'mimic.basic': '적 1명 90%', 'mimic.skill': '기억한 전투 스킬을 그대로 씀', 'mimic.ult': '적 전체 60% · 재행동',
-  'grail.basic': '적 1명 100%', 'grail.skill': '다른 아군 피해 40%를 절반으로 줄여 대신 받기 (2행동)', 'grail.ult': '아군 전체 회복 20',
+  'grail.basic': '적 1명 100%', 'grail.skill': '다른 아군 피해 40%를 절반으로 줄여 대신 받기 (2행동)', 'grail.ult': '아군 전체 회복 24',
   'asura.trait': '적이 쓰러질 때마다 팔 +1 — 공격력 +30% → 흡혈 25% → 속도 +25 → 완전 회복 · 궁극기', 'asura.basic': '적 1명 100%', 'asura.skill': '적 1명 50% × 팔 수 (2~6)', 'asura.ult': '적 전체 80%',
   'bladesaint.trait': '궁극기 대신 꽃잎 11장 · 팀이 디버프를 걸면 · 등장할 때 디버프에 걸린 적마다 꽃 표식·꽃잎', 'bladesaint.basic': '적 1명 100%', 'bladesaint.skill': '적 1명 110% · 2명 55% · 꽃 표식', 'bladesaint.ult': '적 전체 3번 · 꽃 표식 많을수록 강함',
   'spellblade.trait': '마법 카드 쓸 때마다 마력 +1 (최대 6)', 'spellblade.basic': '적 1명 100% + 마력당 15%', 'spellblade.skill': '다음 피해 마법 강화', 'spellblade.ult': '마력당 100%를 원하는 적에게',
   'prophet.trait': '적의 다음 수 예언 · 맞히면 강한 피해 + 점괘', 'prophet.basic': '적 1명 80% (뒷줄 가능) · 「기본기」 예언 (적중 210%)', 'prophet.skill': '적 1명 80% (뒷줄 가능) · 「스킬」 예언 (적중 210%)', 'prophet.ult': '적 1명 80% (뒷줄 가능) · 「궁극기」 예언 (적중 300%)',
   'prophet.reveal.basic': '점괘 3 · 적 전체 130%', 'prophet.reveal.skill': '점괘 3 · 적 1명 360% · 차례 맨 뒤로', 'prophet.reveal.ult': '점괘 3 · 적 전체 100% · 차례 35% 늦춤',
   // 마법 카드
-  'sp.ember': '적 1명 6', 'sp.fireball': '적 1명 20', 'sp.chain': '앞줄 적 11', 'sp.execute': '체력 18 이하 적 처치', 'sp.meteor': '적 전체 14',
-  'sp.ward': '아군 1명 방어막 10', 'sp.heallight': '아군 1명 회복 10', 'sp.wall': '앞줄 아군 방어막 7', 'sp.revive': '아군 1명 부활 (체력 절반)',
+  'sp.ember': '적 1명 6', 'sp.fireball': '적 1명 24', 'sp.chain': '앞줄 적 11', 'sp.execute': '체력 22 이하 적 처치', 'sp.meteor': '적 전체 17',
+  'sp.ward': '아군 1명 방어막 12', 'sp.heallight': '아군 1명 회복 12', 'sp.wall': '앞줄 아군 방어막 8', 'sp.revive': '아군 1명 부활 (체력 절반)',
   'sp.haste': '아군 1명 즉시 행동', 'sp.delay': '적 1명 차례 50% 늦춤', 'sp.gale': '아군 전체 차례 25% 당김', 'sp.swift': '아군 1명 속도 +30', 'sp.timestop': '적 전체 차례 맨 뒤로',
   'sp.double': '다음 전투 스킬 2번', 'sp.warcry': '아군 전체 다음 공격 +4', 'sp.expose': '적 1명 받는 피해 ×1.5 (2번)', 'sp.inspire': '아군 1명 궁극기 +50',
   'sp.swap': '내 인물 둘 자리 바꿈', 'sp.shove': '적 앞줄 1명 뒷줄로', 'sp.manuscript': '카드 2장', 'sp.siphon': '상대 잉크 2 빼앗기', 'sp.royalty': '잉크 최대 +1 · 잉크 +1', 'sp.inkpot': '이번 차례 잉크 +1',
-  'sp.silence': '적 1명 다음엔 기본기만', 'sp.scarecrow': '빈칸에 허수아비 (체력 10)', 'sp.mirror': '아군 1명 다음 공격 반사', 'sp.cleanrain': '아군 전체 나쁜 효과 해제', 'sp.aim': '아군 1명 다음 공격 확정 치명',
+  'sp.silence': '적 1명 다음엔 기본기만', 'sp.scarecrow': '빈칸에 허수아비 (체력 12)', 'sp.mirror': '아군 1명 다음 공격 반사', 'sp.cleanrain': '아군 전체 나쁜 효과 해제', 'sp.aim': '아군 1명 다음 공격 확정 치명',
   'sp.taunt': '아군 1명 도발', 'sp.awaken': '아군 1명 궁극기 가득', 'sp.echo': '다음 마법 2번 발동', 'sp.blink': '아군 1명 빈칸으로 이동', 'sp.rewrite': '최대 2장 버리고 새로 뽑기',
   'sp.revelation': '다음 증원 비용 -3', 'sp.recall': '쓴 마법 1장 회수', 'sp.weaken': '적 1명 공격력 -3', 'sp.invite': '덱에서 인물 1장 가져오기',
-  'sp.cinders': '적 전체 7', 'sp.renewal': '아군 전체 회복 7', 'sp.barrier': '아군 전체 방어막 7', 'sp.whet': '아군 1명 공격력 +3', 'sp.keeneye': '아군 1명 치명 확률 +50%', 'sp.cheer': '아군 전체 궁극기 +20', 'sp.fog': '적 전체 차례 25% 늦춤',
-  'sp.imbue': '아군 1명 공격 2번 · 무조건 약점', 'sp.press': '다운된 적 1명 한 차례 더 다운', 'sp.shatter': '다운된 적 1명 35', 'sp.assault': '내 인물 모두 적 1명 공격', 'sp.ghostwrite': '상대가 마지막에 쓴 마법 쓰기', 'sp.bomb': '적 1명 다음 차례 뒤 18 · 상하좌우 한 칸 9',
-  'sp.fieldFog': '내 편 안개 · 인물·체력 숨김', 'sp.fieldStorm': '상대 편 낙뢰 · 행동 시 25%로 10 피해', 'sp.fieldBlaze': '상대 편 불길 · 차례마다 3 피해', 'sp.fieldForest': '내 편 숲 · 작가 차례마다 회복 4',
+  'sp.cinders': '적 전체 7', 'sp.renewal': '아군 전체 회복 8', 'sp.barrier': '아군 전체 방어막 8', 'sp.whet': '아군 1명 공격력 +3', 'sp.keeneye': '아군 1명 치명 확률 +50%', 'sp.cheer': '아군 전체 궁극기 +20', 'sp.fog': '적 전체 차례 25% 늦춤',
+  'sp.imbue': '아군 1명 공격 2번 · 무조건 약점', 'sp.press': '다운된 적 1명 한 차례 더 다운', 'sp.shatter': '다운된 적 1명 42', 'sp.assault': '내 인물 모두 적 1명 공격', 'sp.ghostwrite': '상대가 마지막에 쓴 마법 쓰기', 'sp.bomb': '적 1명 다음 차례 뒤 22 · 상하좌우 한 칸 11',
+  'sp.fieldFog': '내 편 안개 · 인물·체력 숨김', 'sp.fieldStorm': '상대 편 낙뢰 · 행동 시 25%로 12 피해', 'sp.fieldBlaze': '상대 편 불길 · 차례마다 4 피해', 'sp.fieldForest': '내 편 숲 · 작가 차례마다 회복 5',
   'sp.fieldBlizzard': '상대 편 눈보라 · 행동 시 2 피해 + 서리 1', 'sp.fieldMoon': '상대 편에 5라운드 · 아군 공격의 치명 확률 +25%p, 치명 피해 +40%p', 'sp.clearSky': '내 편 필드 걷기', 'sp.fieldBreak': '상대 편 필드 걷기', 'sp.fieldSwap': '양쪽 필드 맞바꿈',
-  'coppelia.trait':'새 아군에게 아군 수만큼 방어막','coppelia.basic':'적 1명에게 100% 피해','coppelia.skill':'아군 게이지 +20 · 잉크 +1','coppelia.ult':'아군 전체 즉시 행동 · 공격력 +30%',
-  'mortis.trait':'인물 사망 시 적 전체 장송 +1','mortis.basic':'80% 피해 · 장송 +1','mortis.skill':'적 1명 장송 +3','mortis.ult':'적 전체 장송 소모 · 중첩당 고정 피해 8',
-  'elise.trait':'남은 체력에 따라 공격력 최대 +30%','elise.basic':'적 1명에게 100% 피해','elise.skill':'현재 체력 15% 소모 · 150% 피해','elise.ult':'160% + 잃은 체력의 80% 피해',
+  'coppelia.trait':'새 아군에게 아군 수만큼 방어막','coppelia.basic':'적 1명에게 100% 피해','coppelia.skill':'아군 게이지 +20 · 잉크 +1','coppelia.ult':'아군 전체 즉시 행동 · 공격력 +20%',
+  'mortis.trait':'인물 사망 시 적 전체 장송 +1','mortis.basic':'80% 피해 · 장송 +1','mortis.skill':'적 1명 장송 +3','mortis.ult':'적 전체 장송 소모 · 중첩당 고정 피해 9',
+  'elise.trait':'남은 체력에 따라 공격력 최대 +30%','elise.basic':'적 1명에게 100% 피해','elise.skill':'현재 체력 15% 소모 · 150% 피해','elise.ult':'160% + 잃은 체력의 70% 피해',
   'billy.trait':'탄환 6발 · 첫 발 무료, 이후 잉크 1','billy.basic':'탄환을 골라 연속 사격','billy.skill':'6발 충전 · 차례 종료','billy.ult':'남은 모든 탄환을 한 적에게 발사',
   'leviathan.trait':'포식한 적 사망 시 체력 +10 · 공격력 +2','leviathan.basic':'적 1명 100%','leviathan.skill':'체력 40% 이하의 적 포식','leviathan.ult':'전체 120% · 최저 체력 적 포식',
   'faust.trait':'결말 선택 · 완성하면 효과 발동 후 새 결말', 'faust.basic':'적 1명 100%', 'faust.skill':'적 1명 130% · 결말 교체 가능', 'faust.ult':'현재 결말을 즉시 완성',
   'gilgamesh.trait':'검 6자루 · 모두 쓰면 기본기로 회수', 'gilgamesh.basic':'검 1자루 110%', 'gilgamesh.skill':'최대 3자루 분배 · 각 70%', 'gilgamesh.ult':'꽂힌 칸 100% · 인접 30% 후 회수',
-  'kael.trait':'화염 · 차례마다 3 피해 · 3중첩 시 소모하여 210% 추가 공격', 'kael.basic':'적 1명 100%', 'kael.skill':'적 1명 190% · 화염 +1', 'kael.ult':'4회 행동 동안 변신 · 다시 사용 시 적 전체 230%',
+  'kael.trait':'화염 · 차례마다 고정 피해 4 · 3중첩 시 소모하여 210% 추가 공격', 'kael.basic':'적 1명 100%', 'kael.skill':'적 1명 190% · 화염 +1', 'kael.ult':'4회 행동 동안 변신 · 다시 사용 시 적 전체 230%',
   'atlas.trait':'전열 두 칸 차지 · 자리 고정 · 광역 두 번째 피해 50%','atlas.basic':'적 1명 120% · 바로 뒤 60%','atlas.skill':'앞줄 적을 다른 적에게 던짐 · 100% / 150% · 자리 바뀜','atlas.ult':'4칸 예고 → 다음 차례에 300% · 격파되면 취소',
-  'phoenix.trait':'인간 → 화염 기사 → 불사조', 'phoenix.basic':'적 1명 100%', 'phoenix.skill':'적 1명 130% · 체력 8 소모', 'phoenix.ult':'생명 소모 · 전체 100% / 150% / 190%',
+  'phoenix.trait':'인간 → 화염 기사 → 불사조', 'phoenix.basic':'적 1명 100%', 'phoenix.skill':'적 1명 130% · 체력 10 소모', 'phoenix.ult':'생명 소모 · 전체 100% / 150% / 190%',
   'heimdall.skill':'2행동 피해 -25% · 반격 +50%', 'heimdall.ult':'아군 모두 다음 피격에 반격',
     'lumi.skill':'아군 속도 +30 · 빠른 적 -20','lumi.ult':'아군 +20 · 적 -20',
     'orthros.skill':'불 150% 화상 · 얼음 120% 서리','orthros.ult':'25% 10회 + 폭발 100~160%',
@@ -40546,7 +40553,7 @@ function unitEffects(u) {
     add(bad, '시한폭탄', `차례가 끝나면 터짐 — 이 인물 ${E.RULES.BOMB_DMG}, 상하좌우 한 칸 ${E.RULES.BOMB_NEAR} 피해`, '다음 차례 끝', '', '#ff8a3a');
   if (u.st.frozen) add(bad, '빙결', K['빙결'], '다음 차례', '', '#a8ecff');
   else if (u.st.frost) add(bad, `서리 ${u.st.frost}/${E.RULES.FROST_MAX}`, K['서리'], '', '', '#a8ecff');
-  if(u.st.flame)add(bad,'화염 '+u.st.flame+'/3','차례 시작마다 고정 피해 3 · 3중첩 시 소모하여 역린 발동','','','#ff7648');
+  if(u.st.flame)add(bad,'화염 '+u.st.flame+'/3',`차례 시작마다 고정 피해 ${E.CHAR.kael.flameDmg} · 3중첩 시 소모하여 역린 발동`,'','','#ff7648');
   if (u.st.burn) add(bad, `화상 ${u.st.burn}`, `차례를 시작할 때마다 ${RU.BURN_DMG} 피해`, '', '', '#ff7a3a');
   if(u.st.dirge)add(bad,'장송 '+u.st.dirge+'/8','행동 종료 시 피해 '+u.st.dirge+' · 진혼곡 피해 '+u.st.dirge*E.CHAR.mortis.ult.perDirge,'정화 가능','','#deafff');
   if (u.st.poison) add(bad, `독 ${u.st.poison}`, K['독'], '', '', '#9ae86a');
@@ -40777,7 +40784,7 @@ function unitTipHTML0(uid) {
   if (u.st.warcry_n) st.push(`함성${stk('warcry')}: 다음 공격 +${RU.WARCRY * u.st.warcry_n}`);
   if (u.st.mark) st.push(`표식 ${u.st.mark}회: 받는 피해 +${pct(RU.MARK_UP)}`);
   if (u.st.expose) st.push(`약점 ${u.st.expose}회: 받는 피해 ×${1 + RU.EXPOSE_UP}`);
-  if(u.st.flame)st.push('화염 '+u.st.flame+'/3 · 차례 시작마다 고정 피해 3');
+  if(u.st.flame)st.push('화염 '+u.st.flame+`/3 · 차례 시작마다 고정 피해 ${E.CHAR.kael.flameDmg}`);
   if (u.st.burn) st.push(`화상 ${u.st.burn}: 차례 시작마다 ${RU.BURN_DMG} 피해`);
   if (u.st.focus_n) st.push(`집중${stk('focus')} ${u.st.focus}행동: 치명타 확률 +${pct(RU.FOCUS_RATE, u.st.focus_n)}`);
   if (u.st.fervor_n) st.push(`기세${stk('fervor')} ${u.st.fervor}행동: 치명타 피해 +${pct(RU.FERVOR_DMG, u.st.fervor_n)}`);
@@ -81929,7 +81936,8 @@ async function benchUnit(side, slot, kind, preferUid) {
       }
       if(u.cid==='phoenix'&&['flame','soar','lastSun'].includes(mode)){
         const f=mode==='flame'?1:2;
-        u.st.form=f;u.hp=u.maxhp=f===1?42:22;u.atk=f===1?15:22;u.spd=f===1?115:140;
+        const next=E.CHAR.phoenix.forms[f];
+        u.st.form=f;u.hp=u.maxhp=Math.round(next.hp*E.RULES.HP_MUL);u.atk=next.atk;u.spd=next.spd;
         vv.v.maxhp=u.maxhp;vv.setHP(u.hp);
       }
       if(u.cid==='faust'&&mode?.startsWith('play')){
@@ -85850,7 +85858,7 @@ const TUT_LESSONS = (() => {
         },
         { after: true, say: '상대 편에 불길이 깔렸습니다. 숫자는 <b>남은 라운드</b>입니다.', target: { el: '#panel-op .fields' } },
         end(),
-        { foeTurn: foeUnit('warrior'), say: '상대 인물은 자기 차례마다 불길에 3 피해를 받습니다.', target: { unit: [1, 'warrior'] } },
+        { foeTurn: foeUnit('warrior'), say: `상대 인물은 자기 차례마다 불길에 ${E.RULES.FIELD.BLAZE_DMG} 피해를 받습니다.`, target: { unit: [1, 'warrior'] } },
       ],
     },
     {
