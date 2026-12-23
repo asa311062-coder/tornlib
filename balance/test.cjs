@@ -476,7 +476,7 @@ console.log('OK Asura');
  }
  assert.deepEqual(chars,new Set(heroes.map(x=>x.id)));
  assert.deepEqual(spells,new Set(E.SPELLS.map(x=>x.id)));
- assert.equal(debuts.size,17);
+ assert.equal(debuts.size,19);
  console.log('OK',main.length,'main stages,',stages.length-main.length,'bonus battles,',debuts.size,'debut decks');
 }
 
@@ -777,4 +777,62 @@ console.log('OK Asura');
   ev=use(s,at(s,0,1),'ult',{uid:kept.uid});
   assert(s.units[kept.uid]&&kept.hp===1&&!ev.some(e=>e.t==='hit'&&e.uid===kept.uid&&e.killed),'즉사도 버틴다');
   console.log('OK legends');
+}
+
+// 전설 인물 2: 피카소의 훔치기·콜라주·게르니카, 아르키메데스의 부력·거울·지렛대
+{
+  const start=(mine,foes,seed=5)=>{const s=E.newGame({seed,formations:[mine,foes]});s.phase='ready';return s;};
+  const at=(s,side,slot)=>s.units[s.board[side][slot]];
+  const use=(s,u,kind,target={})=>{s.current=String(u.uid);s.phase='unit';u.ult=E.ultMaxOf(u);s.sides[u.side].ink=5;s.stats=null;return E.act(s,{type:'unit',kind,target});};
+  const hits=ev=>ev.filter(e=>e.t==='hit');
+  for(const id of ['picasso','archimedes'])assert(!E.canStart(id,[])&&E.CHAR[id].rar==='legend');
+
+  let s=start({1:'knight',4:'picasso'},{0:'warrior',1:'knight',4:'mage'});
+  const p=at(s,0,4),a=at(s,1,0),b=at(s,1,4),atk=p.atk,foeAtk=a.atk;
+  let ev=use(s,p,'basic',{uid:a.uid});
+  assert.equal(p.atk,atk+E.CHAR.picasso.theft);assert.equal(a.atk,foeAtk-E.CHAR.picasso.theft);
+  a.st.burn=3;a.st.poison=2;b.st.poison=5;
+  ev=use(s,p,'skill',{uid:a.uid,uid2:b.uid});
+  assert.equal(b.st.burn,3,'화상이 그대로 붙는다');assert.equal(b.st.poison,5,'이미 더 많으면 줄지 않는다');assert(b.st.expose>0);
+  assert.throws(()=>use(s,p,'skill',{uid:a.uid,uid2:a.uid}));
+  const many=at(s,1,0),none=at(s,1,1);many.hp=many.maxhp;none.hp=none.maxhp;
+  ev=use(s,p,'ult');
+  const kinds=ev.find(e=>e.t==='guernica').kinds;
+  assert(kinds[many.uid]>=2&&kinds[none.uid]===0);
+  if(s.units[none.uid]){none.hp=none.maxhp=900;none.st.stun=1;ev=use(s,p,'ult');assert.equal(ev.find(e=>e.t==='guernica').kinds[none.uid],1,'기절도 나쁜 효과 한 종류');}
+  assert.equal(new Set(hits(ev).filter(h=>h.kind==='ult').map(h=>h.uid)).size,3);
+
+  s=start({1:'picasso'},{1:'knight'});
+  use(s,at(s,0,1),'skill',{uid:at(s,1,1).uid});
+
+  s=start({0:'warrior',1:'knight',4:'archimedes'},{0:'warrior',1:'knight',4:'mage'});
+  const m=at(s,0,4),foe=at(s,1,4);
+  ev=use(s,m,'skill',{uid:foe.uid});
+  assert.equal(ev.find(e=>e.t==='mirrors').by.length,3);assert(foe.st.burn===2||!s.units[foe.uid]);
+  const slots=[0,1,4].map(k=>s.board[1][k]);
+  ev=use(s,m,'ult');
+  const live=u=>s.units[u]?u:null;
+  assert.deepEqual([3,4,1].map(k=>s.board[1][k]),slots.map(live),'앞줄과 뒷줄이 뒤바뀐다');
+  assert(ev.filter(e=>e.t==='move').every(e=>e.lever));
+
+  s=start({0:'warrior',1:'knight',4:'archimedes'},{1:'knight'});
+  const hurt=at(s,0,0),me=at(s,0,4);
+  hurt.hp=10;for(const id in s.tl)s.tl[id].av=id===String(me.uid)?0:99;
+  ev=E.advance(s);
+  assert(ev.some(e=>e.t==='buoy'&&e.to===hurt.uid));
+  assert.equal(hurt.hp,10+Math.round((hurt.maxhp-10)*E.CHAR.archimedes.buoyancy));
+  me.st.stun=1;s.current=null;s.phase='ready';for(const id in s.tl)s.tl[id].av=id===String(me.uid)?0:99;
+  ev=E.advance(s);
+  assert(ev.some(e=>e.t==='stunOff')&&!ev.some(e=>e.t==='buoy'),'기절해서 쉬는 차례에는 부력이 없다');
+
+  s=start({4:'archimedes'},{0:'knight',1:'warrior',4:'mage'});
+  const arc=at(s,0,4),foes3=s.board[1].filter(x=>x!=null);
+  for(const id of foes3){const f=s.units[id];f.hp=f.maxhp=900;f.def=0;f.shield=0;}
+  for(const n of [1,2]){ev=use(s,arc,'basic',{uid:foes3[0]});assert.equal(arc.st.insight,n);assert(!ev.some(e=>e.t==='followUp'));}
+  ev=use(s,arc,'basic',{uid:foes3[0]});
+  assert.equal(ev.find(e=>e.t==='followUp').kind,'proof');assert.equal(arc.st.insight,0,'증명이 끝나면 비워진다');
+  const cuts=hits(ev).filter(h=>h.solid);
+  assert.deepEqual(cuts.map(h=>h.solid),[1,1,1,2,2,2,3,3,3],'원뿔, 구, 원기둥 차례로 적 모두');
+  for(const id of foes3){const [x,y,z]=[1,2,3].map(k=>cuts.find(h=>h.uid===id&&h.solid===k));if(![x,y,z].some(h=>h.crit))assert(Math.abs(y.dmg-2*x.dmg)<=2&&Math.abs(z.dmg-3*x.dmg)<=3,'1 : 2 : 3');}
+  console.log('OK Picasso, Archimedes');
 }

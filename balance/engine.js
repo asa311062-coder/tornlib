@@ -91,9 +91,9 @@
     COUNTER: 1.0,
     VOW_COUNTER: 2,
     VOW_CUT: 0.3, // 결투가 반격 · 맞받아치기 중 반격 · 맞받아치기 받는 피해 감소
-    FU_MUL: { inferno:2.1, coins: 0.85, combo: 0.4, thirst: 1.3, salvo: 0.5 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
+    FU_MUL: { proof:.15, inferno:2.1, coins: 0.85, combo: 0.4, thirst: 1.3, salvo: 0.5 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
     THIRST_MAX: 7,
-    SALVO_MAX: 2, // 갈증 · 포탄 칸 수
+    SALVO_MAX: 2, INSIGHT_MAX: 3, // 갈증 · 포탄 칸 수
     FLAG_ULT: 5, // 깃발 기수: 깃발 아군이 맞을 때 궁극기 게이지
     GALLOP_STEP: 0.1,
     GALLOP_MAX: 0.5, // 돌격 기병 질주: 속도 차이 10마다 · 최대
@@ -562,6 +562,18 @@
     basic:{ name:'천자총통', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'학익진', tgt:'none', req:'enemyAny', fx:[['crane','enemies',0.55,0.15],['adapt']], text:'적 모두에게 공격력 55% 피해 · 열세 1마다 15% 더 · 이제부터 적이 되풀이하는 기술에 적응' },
     ult:  { name:'필사즉생', tgt:'none', req:'enemyAny', fx:[['stand'],['rally','allies',6,4,0.1,0.1],['dmg','enemies',0.6]], text:'적 모두에게 공격력 60% 피해 · 내 다음 차례까지 아군 모두 체력 1로 버팀 · 결의를 모두 써서 아군 모두 방어막 6, 다른 아군은 차례가 10% 빨리 옴 (결의와 열세 1마다 방어막 4, 차례 10% 더)' } },
+  { id:'picasso', name:'입체파 화가', rar:'legend', row:'back', reach:'ranged', cost:5, hp:34, atk:13, def:0.06, spd:106, trait:'steal',
+    full:'파블로 피카소', years:'1881 – 1973',
+    traitName:'위대한 예술가는 훔친다', traitText:'공격할 때마다 맞은 적 모두에게서 공격력 1씩 훔쳐 가짐 (그 판 끝까지)',
+    basic:{ name:'빛으로 그린 황소', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
+    skill:{ name:'콜라주', tgt:'collage', fx:[['dmg','T',1.1],['status','T','expose',1],['collage']], text:'뒷줄 포함 적 1명에게 공격력 110% 피해 + 약점 노출 1 · 그 적의 나쁜 효과를 모두 오려 다른 적 1명에게도 붙임' },
+    ult:  { name:'게르니카', tgt:'none', fx:[['guernica',0.9,0.25]], text:'적 모두에게 공격력 90% 피해 · 그 적에게 걸린 나쁜 효과 한 종류마다 +25%' } },
+  { id:'archimedes', name:'시라쿠사의 수학자', rar:'legend', row:'back', reach:'ranged', cost:5, hp:34, atk:12, def:0.10, spd:99, trait:'eureka',
+    full:'아르키메데스', years:'기원전 287 – 212',
+    traitName:'유레카', traitText:'공격할 때마다 깨달음 +1. 3이 되면 원뿔 · 구 · 원기둥이 차례로 적 모두에게 공격력 15% · 30% · 45% 추가 공격 · 내 차례마다 가장 많이 다친 아군 1명이 잃은 체력의 15% 회복',
+    basic:{ name:'내 원을 밟지 마라', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
+    skill:{ name:'불타는 거울', tgt:'enemyAny', fx:[['mirrors','T',0.4],['status','T','burn',2]], text:'아군마다 거울 하나씩 햇빛을 모아, 뒷줄 포함 적 1명에게 거울 하나당 공격력 40% 피해 + 화상 2' },
+    ult:  { name:'지렛대', tgt:'none', fx:[['dmg','enemies',1.1],['lever']], text:'적 모두에게 공격력 110% 피해 + 적의 앞줄과 뒷줄을 통째로 뒤바꿈' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -604,6 +616,7 @@
   /** 인물별 [속성, 실드] — 앞줄·단단한 인물일수록 실드가 많다. 약점 공격 한 번에 10씩 깎인다 */
   // prettier-ignore
   const CHAR_EL = {
+  picasso:['earth',45], archimedes:['rock',60],
   knight:['rock',60], warrior:['earth',45], rogue:['dark',30], archer:['light',30], mage:['fire',30], priest:['light',45],
   bard:['water',45], monk:['earth',60], alchemist:['poison',30], lancer:['thunder',45], scribe:['water',30], strategist:['wind',30],
   pyro:['fire',30], storm:['thunder',30], wind:['wind',30], duelist:['fire',45], bladedancer:['water',30], paladin:['light',60], vampire:['dark',45],
@@ -633,6 +646,7 @@
    탱커·서포터·캐리는 15% (버티며 빌드업해야 하는 인물) · 몸으로 싸우는 근접 딜러 10% · 순수 공격수는 0% (빠르게 치고 빠지는 대신 몰리면 약함) */
   // prettier-ignore
   const VIGIL = {
+  picasso:.10, archimedes:.15,
   coppelia:.10, mortis:.10, elise:.10,
   knight:.25, paladin:.25, monk:.25, bannerman:.25, grail:.20, // 탱커: 여러 번 나눠 때리는 빠른 덱을 잘 버틴다
   warrior:.10, duelist:.10, vampire:.10,
@@ -651,7 +665,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -659,6 +673,8 @@
   /** 유닛 기준 약점: 원래 약점 2개 + 주술사가 새긴 약점 */
   // 특수 기믹도 인물별 편집/되돌리기/시험 플레이에 동일하게 적용한다.
   const special = [
+    ['picasso','trait','theft',1,'훔치는 공격력','num',0,10,v=>['공격력 '+v]],
+    ['archimedes','trait','buoyancy',.15,'잃은 체력 회복','pct',0,1],
     ['coppelia','trait','wardPerAlly',1,'아군 1명당 방어막','num',0,10,v=>['방어막 '+v]],
     ['coppelia','ult','clockPower',0.2,'추가 행동 공격력 증가','pct',0,2],
     ['mortis','ult','perDirge',9,'장송 중첩당 고정 피해','num',1,30],
@@ -749,7 +765,7 @@
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
   const FLOWER_DEBUFF = { fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -787,8 +803,8 @@
     bounty: 3,
   };
   const VOLLEY_N = 6; // 광역 궁극기: 적 6칸 몫을 다 쏜다 — 빈칸 몫은 살아 있는 적에게 추가 공격 (체력 낮은 적부터 고르게)
-  const FU_BRK = { combo: -0.5, thirst: 0, salvo: 0 }; // 연무는 여러 번 자주 나가므로 실드를 절반(5)만 깎는다
-  const FU_SEL = { coins: 'lowest', salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
+  const FU_BRK = { proof: -0.5, combo: -0.5, thirst: 0, salvo: 0 }; // 연무는 여러 번 자주 나가므로 실드를 절반(5)만 깎는다
+  const FU_SEL = { proof: 'enemies', coins: 'lowest', salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
 
   /* ---------- 필드 ----------
    필드는 한쪽 편 전체에 걸리는 환경이다. s.sides[sd].fields = { 필드 id: 남은 라운드 } — 그 편 작가 차례마다 1씩 줄고, 0이면 걷힌다.
@@ -1020,7 +1036,8 @@
   '영혼':'사령술사의 보랏빛 칸 (최대 5). 적이든 아군이든 무대에서 누가 쓰러질 때마다 1 찬다. 영혼 3개면 궁극기로 부활, 모자라면 궁극기가 영혼 폭풍으로 바뀐다.',
   '행운 카드':'도박사 둘레를 도는 카드 (최대 5장). 전투 스킬·궁극기로 던진 카드가 앞면(50%)이면 1장씩 모이고, 행운 카드가 많을수록 던지는 카드가 세진다. 5장이 모이면 곧바로 잭팟.',
   '잭팟':'행운 카드 5장 — 그 적에게 공격력 300%, 다른 적 모두에게 공격력 70% 피해. 행운 카드는 다시 0장.',
-  '포탄':'투석병의 칸 (2칸). 적이 약점 격파될 때마다 1 찬다 (누가 부쉈든). 다 차면 곧바로 일제 포격.',
+  '깨달음':'아르키메데스가 공격할 때마다 1 얻는다. 첫째는 원뿔, 둘째는 구, 셋째는 원기둥. 셋이 모이면 부피의 비 1 : 2 : 3 그대로 적 모두를 세 번 친다.',
+'포탄':'투석병의 칸 (2칸). 적이 약점 격파될 때마다 1 찬다 (누가 부쉈든). 다 차면 곧바로 일제 포격.',
   '번개 구슬':'행동 순서에 심는 벼락. 그 자리를 지나 처음 차례를 맞는 적 인물이 행동하기 전에 맞는다. 순서표의 얼굴에 붙은 번개 표시가 벼락을 맞을 인물이다. 차례를 미루거나 당기면 맞는 인물이 바뀐다. 인드라가 쓰러지면 모두 사라진다.',
   '되받은 소리':'기억한 스킬은 다음 스킬이 나올 때까지 남는다. 잉크와 대상은 원래 스킬과 같고 피해는 에코의 공격력으로 잰다. 따로 모으는 게이지가 있어야 하는 스킬(텔·지크·포르투나·카산드라·스카디·이자요이)은 기억하지 못한다.',
   '고통 분담':'다른 아군이 적의 공격·마법에 받는 피해의 40%를 성배 기사가 대신 받는다. 성배가 담아 절반으로 줄고, 성배 기사의 방어율로 한 번 더 줄어든다. 성배 기사가 다운되면 풀린다.',
@@ -1999,6 +2016,7 @@
           return ev;
         }
       }
+      if (CHAR[u.cid].trait === 'eureka' && !u.st.frozen && !u.st.snare && !u.st.stun && !u.st.press) buoyLift(s, u, ev);
       // 다운: 이미 뒤로 밀려났으므로, 차례가 오면 일어나 실드를 채우고 그대로 행동한다
       if (u.st.broken > 0 && u.st.press > 0) {
         // 짓누르기: 이번 차례에는 일어나지 못한다 (얼어 있었으면 얼음만 풀림)
@@ -2332,6 +2350,8 @@
         u.st.salvo = 0;
         ev.push({ t: 'salvo', uid: u.uid, n: 0, why: 'fire' });
       }
+      if (q.kind === 'proof') proofHits(s, u, tg, ev);
+      else
       for (const t of tg) {
         if (s.phase === 'over' || !s.units[u.uid]) break;
         if (!s.units[t]) continue;
@@ -2560,6 +2580,11 @@
         const es = targetsFor(s, side, 'enemyAny', actorUid, 'ranged'),
           al = allyTargets(s, side).filter(u => u !== actorUid && s.tl[u] && !s.pulled[u]);
         return al.length ? es.flatMap(e => al.map(a => ({ uid: e.uid, uid2: a }))) : es;
+      }
+      case 'collage': {
+        // 피카소: 오려 낼 적 + 붙일 적. 적이 하나뿐이면 그 적만 친다
+        const es = targetsFor(s, side, 'enemyAny', actorUid, 'ranged').map(t => t.uid);
+        return es.length < 2 ? es.map(uid => ({ uid })) : es.flatMap(uid => es.filter(x => x !== uid).map(uid2 => ({ uid, uid2 })));
       }
       case 'enemyPair': {
         // 인형술사 운명의 실: 적 2명
@@ -3028,6 +3053,58 @@
       removeUnit(s, m);
       ev.push({ t: 'crumble', uid: m.uid, side: m.side, slot: m.slot, cid: m.cid });
     }
+  }
+  /** 오려 붙일 수 있는 나쁜 효과 (피카소) */
+  const PASTE = ['mark', 'expose', 'silence', 'weaken', 'corrode', 'burn', 'poison', 'frost', 'dirge', 'bounty', 'fear'];
+  const badKinds = u => [...PASTE, 'flame', 'frozen', 'stun', 'xweak', 'broken', 'bomb', 'snare', 'link', 'puppet', 'flower'].filter(k => u.st[k] > 0).length;
+  /** 훔치기(피카소): 이번 행동으로 때린 적마다 공격력을 빼앗는다 */
+  function artTheft(s, u, from, kind, ev) {
+    const seen = new Set(),
+      n = CHAR.picasso.theft;
+    if (!n || s.phase === 'over') return;
+    for (const e of ev.slice(from)) {
+      if (e.t !== 'hit' || e.src !== u.uid || e.kind !== kind || e.bubble || e.mirrored || seen.has(e.uid)) continue;
+      const t = s.units[e.uid];
+      if (t && t.side === u.side) continue;
+      seen.add(e.uid);
+      if (t) {
+        t.atk = Math.max(1, t.atk - n);
+        t.st.robbed = (t.st.robbed || 0) + n;
+      }
+    }
+    if (!seen.size) return;
+    u.atk += n * seen.size;
+    u.st.stole = (u.st.stole || 0) + n * seen.size;
+    ev.push({ t: 'artTheft', uid: u.uid, from: [...seen], n, total: u.st.stole });
+  }
+  /** 깨달음(아르키메데스): 공격할 때마다 하나씩. 셋이 모이면 증명이 끝난다 */
+  function gainInsight(s, u, ev) {
+    if (s.phase === 'over') return;
+    u.st.insight = Math.min(RULES.INSIGHT_MAX, (u.st.insight || 0) + 1);
+    ev.push({ t: 'insight', uid: u.uid, n: u.st.insight });
+    if (u.st.insight >= RULES.INSIGHT_MAX && !(s.fu || []).some(q => q.uid === u.uid && q.kind === 'proof')) queueFU(s, u.uid, 'proof', u.uid);
+  }
+  /** 증명: 밑면의 지름과 높이가 같으면 원뿔 : 구 : 원기둥 = 1 : 2 : 3. 피해도 꼭 그만큼이다 */
+  function proofHits(s, u, foes, ev) {
+    u.st.insight = 0;
+    for (const k of [1, 2, 3])
+      for (const t of foes) {
+        if (s.phase === 'over' || !s.units[u.uid]) return;
+        if (!s.units[t]) continue;
+        const h = dealHit(s, u.uid, t, effAtk(u) * RULES.FU_MUL.proof * k, ev, { attack: true, kind: 'follow', sel: 'enemies', aoe: true, fu: 'proof', breakBonus: FU_BRK.proof });
+        if (h) h.solid = k;
+      }
+  }
+  /** 부력(아르키메데스): 가장 깊이 가라앉은 아군이 떠오른다 */
+  function buoyLift(s, u, ev) {
+    const t = aliveUnits(s, u.side)
+      .filter(w => !CHAR[w.cid].noHeal && !CHAR[w.cid].passive && w.hp < w.maxhp && !w.inside)
+      .sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp || a.uid - b.uid)[0];
+    const n = t ? Math.min(t.maxhp - t.hp, Math.round(((t.maxhp - t.hp) * CHAR.archimedes.buoyancy) / climaxMul(s))) : 0;
+    if (n <= 0) return;
+    t.hp += n;
+    ev.push({ t: 'buoy', uid: u.uid, to: t.uid });
+    ev.push({ t: 'heal', uid: t.uid, amount: n, hp: t.hp });
   }
   function addFear(s, u, ev, from) {
     if (u.st.fear >= RULES.FEAR_MAX || shrug(s, u, ev)) return;
@@ -4273,6 +4350,50 @@
         if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => raw * RULES.VOLLEY_MUL, ev, ctx);
         return;
       }
+      case 'collage': {
+        // 피카소: 첫 적에게 걸린 나쁜 효과를 오려 둘째 적에게 그대로 붙인다 (이미 더 많이 걸려 있으면 그대로)
+        const a = s.units[ctx.target.uid],
+          b = s.units[ctx.target.uid2],
+          keys = a && b ? PASTE.filter(k => a.st[k] > (b.st[k] || 0)) : [];
+        ev.push({ t: 'collage', uid: ctx.target.uid, uid2: b ? b.uid : null, keys });
+        for (const k of keys) {
+          const n = a.st[k] - (b.st[k] || 0);
+          if (k === 'frost') addFrost(s, b, n, ev);
+          else if (k === 'fear') for (let i = 0; i < n; i++) addFear(s, b, ev, a.uid);
+          else applyFx(s, side, ['status', 'T2', k, n], ctx, ev);
+        }
+        return;
+      }
+      case 'guernica': {
+        // 피카소: 적 모두를 치되, 고통(나쁜 효과)이 많은 적일수록 크게 그려진다
+        const src = s.units[ctx.self];
+        if (!src) return;
+        const foes = select(s, side, 'enemies', ctx),
+          raw = u => effAtk(src) * (fx[1] + fx[2] * badKinds(u)) * (ctx.mul || 1) + ctx.bonus;
+        ev.push({ t: 'guernica', uid: src.uid, kinds: Object.fromEntries(foes.map(t => [t, badKinds(s.units[t])])) });
+        for (const t of foes) {
+          if (s.phase === 'over' || !s.units[src.uid]) return;
+          if (!s.units[t]) continue;
+          const he = dealHit(s, src.uid, t, raw(s.units[t]), ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+        }
+        if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => effAtk(src) * fx[1] * RULES.VOLLEY_MUL * (ctx.mul || 1) + ctx.bonus, ev, ctx);
+        return;
+      }
+      case 'mirrors': {
+        // 아르키메데스: 살아 있는 아군마다 거울 하나 — 거울이 많을수록 한 점이 뜨거워진다
+        const by = aliveUnits(s, side).filter(u => !CHAR[u.cid].passive).map(u => u.uid);
+        ev.push({ t: 'mirrors', uid: ctx.self, by });
+        applyFx(s, side, ['dmg', fx[1], fx[2] * by.length], ctx, ev);
+        return;
+      }
+      case 'lever': {
+        // 아르키메데스: 판을 들어 올려 적의 앞줄과 뒷줄을 뒤집는다
+        const at = ev.length;
+        applyFx(s, side, ['swapRows'], ctx, ev);
+        for (const e of ev.slice(at)) if (e.t === 'move' && e.wind) ((e.lever = true), delete e.wind);
+        return;
+      }
       case 'imbue': {
         const u = ctx.target && s.units[ctx.target.uid];
         if (!u) return;
@@ -5495,6 +5616,7 @@
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
+        f[0] === 'guernica' || f[0] === 'mirrors' ||
         f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'crane' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
@@ -5692,6 +5814,8 @@
     }
     const hasten=s.board[side].some(id=>s.units[id]?.cid==='lumi') &&
       ev.slice(ev0).some(e=>e.t==='hit' && e.src===u.uid && e.kind===a.kind && e.slower);
+    if (s.units[u.uid] && CHAR[u.cid].trait === 'steal') artTheft(s, u, ev0, a.kind, ev);
+    if (s.units[u.uid] && CHAR[u.cid].trait === 'eureka') gainInsight(s, u, ev);
     // 투신: 팔이 둘 이상 자랐으면 준 피해의 25% 회복
     if (s.units[u.uid] && CHAR[u.cid].trait === 'asura' && u.st.arms >= 2 && ctx.dealt > 0 && s.phase !== 'over') {
       const amt = Math.min(Math.round(ctx.dealt * RULES.ARM_LEECH), u.maxhp - u.hp);
@@ -6119,6 +6243,7 @@
         (st.puppet ? off * 3 + 6 : 0) + // 공중제비 · 마력 · 운명의 실 · 꼭두각시
         (st.luck || 0) * (1.8 + (st.luck || 0) * 0.7) +
         (st.soul || 0) * 2.4 +
+        (st.insight || 0) * 1.2 +
         (st.salvo || 0) * 1.6 +
         (CHAR[u.cid].trait === 'oracle' ? u.ult * 6 + (st.omen ? 3 : 0) : 0) + // 영혼 · 포탄 · 점괘
         (st.share ? (4.5 + 4.5 * Math.max(0, realUnits(s, sd).length - 1)) * (0.6 + 0.2 * st.share) : 0) +
@@ -6969,6 +7094,14 @@
     chars:['knight','priest','bannerman','einstein','alchemist','heimdall'],
     spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','chain','bomb','execute','royalty'],
     plan:{core:['einstein'],setup:['manuscript','invite'],hold:['inspire','execute']} },
+  { id:'guernica', name:'오려 붙인 비명', edition:'신규', desc:'롤랑과 보드바르가 앞에서 버티는 동안 헤르메스의 부식과 화상·약화를 한 적에게 모은 뒤, 콜라주로 옆 적에게 똑같이 붙인다. 나쁜 효과가 여러 가지 걸린 적일수록 게르니카에 크게 다친다.',
+    chars:['bannerman','priest','berserker','picasso','vampire','alchemist'],
+    spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','expose','weaken','cinders','execute'],
+    plan:{core:['picasso'],setup:['manuscript','expose'],hold:['inspire','execute']} },
+  { id:'lever', name:'움직이는 지구', edition:'신규', desc:'아르키메데스가 세 번 공격할 때마다 원뿔·구·원기둥이 적 모두를 덮친다. 아군이 많이 살아 있을수록 불타는 거울도 뜨겁다. 가웨인과 롤랑이 앞줄을 지키고 세라가 모두를 살리는 동안, 지렛대로 적의 뒷줄을 앞으로 끌어낸 뒤 다비드와 해임달이 몰아친다.',
+    chars:['knight','priest','bannerman','archimedes','heimdall','catapult'],
+    spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','chain','bomb','execute','royalty'],
+    plan:{core:['archimedes'],setup:['manuscript','invite'],hold:['inspire','execute']} },
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
   // prettier-ignore
@@ -6976,7 +7109,7 @@
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr']],
-  ['주력 딜러덱', ['oneblade', 'relativity', 'prodigy', 'twelveships', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['주력 딜러덱', ['guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw']],
 ];
@@ -7376,6 +7509,8 @@
   {"id":"hero_relativity","hp":1,"fields":[],"level":10,"ch":8,"foe":"시계를 늦추는 물리학자","name":"질량과 빛","desc":"체력이 큰 아군일수록 E = mc²가 세진다. 궁극기 게이지가 차기 전에 뒷줄의 아인슈타인을 노리자.","deck":"relativity","face":"einstein","boss":true},
   {"id":"hero_redmoon","hp":0.8,"fields":[],"level":9,"ch":3,"foe":"붉은 달의 검사","name":"열두 시의 역린","desc":"화염이 세 번 쌓이면 추가 공격이 터진다. 코펠리아가 합주를 시작하기 전에 끊고 변신에 대비하자.","deck":"redmoon","face":"kael","boss":true},
 
+  {"id":"hero_lever","hp":1,"fields":[],"level":10,"ch":7,"foe":"원을 그리는 노인","name":"움직이는 지구","desc":"아르키메데스는 세 번 공격할 때마다 원뿔·구·원기둥으로 모두를 친다. 깨달음이 차기 전에 쓰러뜨리고, 지렛대에 앞뒤가 뒤집혀도 버틸 뒷줄을 세우자.","deck":"lever","face":"archimedes","boss":true},
+  {"id":"hero_guernica","hp":1,"fields":[],"level":10,"ch":8,"foe":"세상을 조각내는 화가","name":"오려 붙인 비명","desc":"피카소는 때릴 때마다 공격력을 훔치고, 나쁜 효과가 여러 가지 걸린 아군을 크게 다치게 한다. 게르니카가 완성되기 전에 정화하거나 쓰러뜨리자.","deck":"guernica","face":"picasso","boss":true},
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
   {"id":"clock2","hp":1.01,"fields":["storm"],"level":9,"ch":7,"foe":"시계탑의 토끼","name":"열세 시의 추격전","desc":"거꾸로 움직이는 시곗바늘을 따라 루미의 기병대가 달려온다. 속도가 느린 아군에게 가속을 걸어 미샤의 추격을 끊자.","deck":"daybreak"},
   {"id":"clock3","hp":0.96,"fields":["moon"],"level":9,"ch":7,"foe":"목소리를 훔친 광대","name":"메아리 골목","desc":"골목 안쪽에서 같은 포성이 두 번 울린다. 에코가 마지막 전투 스킬을 따라 하니 강한 기술을 쓰기 전 에코의 다음 차례를 확인하자.","deck":"echoart"},
@@ -7400,8 +7535,8 @@
     'p15 hero_tidal',
     'hero_lastbell hero_wildfire hero_sunrise',
     'p17 hero_prodigy hero_vault',
-    'clock1 clock2 clock4 hero_titan hero_oneblade hero_twelveships clock5',
-    'clock8 hero_soliloquy hero_chessboard hero_relativity clock10',
+    'clock1 clock2 clock4 hero_titan hero_oneblade hero_twelveships hero_lever clock5',
+    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_guernica clock10',
     's15 p1 p2 p3 p4 p5',
     'p6 p7 p8 p9 p10 p11 p12 p13 p14',
     'clock3 clock6 clock7 clock9',
@@ -7571,6 +7706,8 @@
   };
   /** 효과마다 바꿀 수 있는 값: [자리, 이름, 종류, 최소, 최대] */
   const FX_ARGS = {
+    guernica: [[1,'피해','pct',0,10],[2,'나쁜 효과 하나당 추가 피해','pct',0,3]],
+    mirrors: [[2,'거울 하나당 피해','pct',0,5]],
     sunCost: [[1, '쓰는 체력', 'num', 1, 90]],
     steal: [[2,'훔칠 수 있는 코인','cnt',0,20]],
     ignite: [[2,'터지는 피해','pct',0,10]],
@@ -7732,7 +7869,8 @@
     ['인물 특성', 'VOW_COUNTER', '결투가 맞받아치기 중 반격', 'pct', 0, 5, ['duelist.ult', 'kw.맞받아치기']],
     ['인물 특성', 'VOW_CUT', '결투가 맞받아치기: 받는 피해 감소', 'pct', 0, 0.9, ['duelist.ult', 'kw.맞받아치기']],
     ['인물 특성', 'FU_MUL.inferno', '카엘 역린 추가 공격 피해', 'pct', 0, 5, ['kael.trait']],
-    ['인물 특성', 'FU_MUL.coins', '의적 전리품 추가 공격 피해', 'pct', 0, 5, ['cutpurse.trait']],
+    ['인물 특성', 'FU_MUL.proof', '아르키메데스 원뿔 하나의 피해 (구는 2배 · 원기둥은 3배)', 'pct', 0, 3, ['archimedes.trait']],
+  ['인물 특성', 'FU_MUL.coins', '의적 전리품 추가 공격 피해', 'pct', 0, 5, ['cutpurse.trait']],
     ['인물 특성', 'FU_MUL.combo', '검무사 연무 피해', 'pct', 0, 5, ['bladedancer.trait']],
     ['인물 특성', 'FU_MUL.thirst', '흡혈귀 피의 갈증 피해', 'pct', 0, 5, ['vampire.trait']],
     ['인물 특성', 'THIRST_MAX', '흡혈귀 갈증 칸', 'cnt', 2, 9, ['vampire.trait', 'kw.피의 갈증']],
