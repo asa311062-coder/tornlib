@@ -476,7 +476,7 @@ console.log('OK Asura');
  }
  assert.deepEqual(chars,new Set(heroes.map(x=>x.id)));
  assert.deepEqual(spells,new Set(E.SPELLS.map(x=>x.id)));
- assert.equal(debuts.size,16);
+ assert.equal(debuts.size,17);
  console.log('OK',main.length,'main stages,',stages.length-main.length,'bonus battles,',debuts.size,'debut decks');
 }
 
@@ -705,5 +705,36 @@ console.log('OK Asura');
   ev=E.advance(s);
   assert(ev.some(e=>e.t==='stunOff')&&p.w.st.stun===0&&s.current===null,'기절한 차례를 쉬고 풀린다');
   E.RULES.FORTE_RATE=forte;
+  // 이순신: 열세만큼 덜 맞고 더 세게 친다 · 필사즉생은 다음 차례까지 체력 1로 버틴다
+  assert(!E.rareOk(['yisunsin','mozart',...commons.slice(0,4)])&&!E.canStart('yisunsin',[]));
+  const sea=(mine,foes)=>{s=start(mine,foes);for(const u of Object.values(s.units)){u.def=0;u.toughMax=0;}return at(s,0,1);};
+  let yi=sea({1:'yisunsin',0:'knight'},{0:'warrior',1:'knight',2:'rogue',4:'mage',5:'priest'});
+  assert.equal(E.oddsOf(s,0),3);assert.equal(E.oddsOf(s,1),0);
+  assert(Math.abs(E.oddsCut(s,0)-3*E.RULES.ODDS_CUT)<1e-9&&E.oddsCut(s,1)===0);
+  const swing=(mine,foes)=>{sea(mine,foes);const a=at(s,1,0),t=at(s,0,1);t.hp=t.maxhp=900;a.atk=100;const h=hits(use(s,a,'basic',{uid:t.uid})).find(x=>x.uid===t.uid);return h.crit?null:h.dmg;};
+  const even=swing({1:'yisunsin'},{0:'warrior'}),few=swing({1:'yisunsin'},{0:'warrior',1:'knight',2:'rogue'});
+  if(even&&few)assert(Math.abs(few/even-(1-2*E.RULES.ODDS_CUT))<.02,'적이 둘 더 많으면 두 몫만큼 덜 맞는다');
+  yi=sea({1:'yisunsin'},{0:'warrior',1:'knight',2:'rogue'});
+  for(const k of [0,1,2]){const f=at(s,1,k);f.hp=f.maxhp=900;}
+  ev=use(s,yi,'skill');
+  assert.equal(ev.find(e=>e.t==='odds').n,2);
+  assert.equal(new Set(hits(ev).map(h=>h.uid)).size,3);
+  yi=sea({1:'yisunsin',0:'knight'},{0:'warrior',1:'knight'});
+  const mate=at(s,0,0),raider=at(s,1,0);
+  ev=use(s,yi,'ult');
+  assert(ev.some(e=>e.t==='stand')&&yi.st.stand===1&&E.stands(s,0)&&!E.stands(s,1));
+  raider.atk=900;
+  for(const t of [mate,yi]){ev=use(s,raider,'basic',{uid:t.uid});const h=hits(ev).find(x=>x.uid===t.uid);assert(h.stood&&!h.killed&&t.hp===1,'체력 1로 버틴다');}
+  ev=use(s,raider,'basic',{uid:mate.uid});
+  assert(mate.hp===1&&s.units[mate.uid]&&!hits(ev).some(h=>h.killed),'체력이 1이어도 쓰러지지 않는다');
+  for(const k in s.tl)s.tl[k].av=50;s.tl[yi.uid].av=0;s.current=null;s.phase='ready';
+  ev=E.advance(s);
+  assert(ev.some(e=>e.t==='standOff')&&!yi.st.stand);
+  ev=use(s,raider,'basic',{uid:mate.uid});
+  assert(!s.units[mate.uid],'이순신의 차례가 오면 끝난다');
+  s=start({1:'musashi'},{1:'yisunsin',0:'knight'});
+  use(s,at(s,1,1),'ult');const kept=at(s,1,0);kept.st.fear=E.RULES.FEAR_MAX;kept.hp=3;
+  ev=use(s,at(s,0,1),'ult',{uid:kept.uid});
+  assert(s.units[kept.uid]&&kept.hp===1&&!ev.some(e=>e.t==='hit'&&e.uid===kept.uid&&e.killed),'즉사도 버틴다');
   console.log('OK legends');
 }
