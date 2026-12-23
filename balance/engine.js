@@ -419,7 +419,7 @@
     traitName:'태엽 감기',traitText:'아군 등장 시 그 아군에게 전장 아군 1명당 방어막 1 부여. 자신과 소환물도 포함한다.',
     basic:{name:'방전 톱니',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
     skill:{name:'긴급 정비',tgt:'repair',ink:0,fx:[['ult','T',20],['ink',1]],text:'아군 1명 궁극기 게이지 +20 · 잉크 +1'},
-    ult:{name:'열두 시의 합주',tgt:'none',fx:[['clockwork']],text:'자신과 소환물을 포함한 아군 모두 즉시 1회 추가 행동 · 다음 1행동 동안 공격력 +20%'} },
+    ult:{name:'열두 시의 합주',tgt:'none',fx:[['clockwork']],text:'자신과 소환물을 포함한 아군 모두 즉시 1회 추가 행동 (한 인물은 한 라운드에 1번까지) · 다음 1행동 동안 공격력 +20%'} },
   { id:'mortis',name:'장의사',rar:'rare',row:'back',reach:'ranged',cost:4,hp:28,atk:9,def:.06,spd:96,trait:'funeral',
     traitName:'장례식',traitText:'적 또는 아군 인물이 사망할 때마다 모든 적에게 장송 1중첩. 장송은 행동 종료 시 중첩당 피해 1을 준다. 최대 8중첩 · 정화 가능',
     basic:{name:'촛불',tgt:'enemy',fx:[['dmg','T',.8],['status','T','dirge',1]],text:'적 1명에게 공격력 80% 피해 · 장송 1중첩'},
@@ -4024,7 +4024,11 @@
           const e=s.tl[v.uid];
           if(!e)continue;
           grant(s,v,'windup',1,ctx,ev);
+          // 합주로 얻는 차례는 한 인물이 한 라운드에 한 번까지다. 합주가 합주를 불러 상대에게 차례가 가지 않던 고리를 끊는다.
+          if(v.st.ensemble===s.round){ev.push({t:'pullBlocked',uid:v.uid});continue;}
+          v.st.ensemble=s.round;
           if(v.uid===ctx.self){
+            ctx.again=true;
             // 시전자의 보너스 차례는 현재 행동을 마친 뒤 예약한다.
             ev.push({t:'extraTurn',uid:v.uid});
           }else{
@@ -5931,7 +5935,7 @@
         u.st.haste--;
       }
       endTurnTimeline(s, String(u.uid));
-      if(ctx.wound && s.tl[u.uid] && s.phase!=='over'){
+      if(ctx.again && s.tl[u.uid] && s.phase!=='over'){
         const e=s.tl[u.uid];
         e.av=0;e.seq=s.hasteSeq++;e.nx=1;
       }

@@ -836,3 +836,50 @@ console.log('OK Asura');
   for(const id of foes3){const [x,y,z]=[1,2,3].map(k=>cuts.find(h=>h.uid===id&&h.solid===k));if(![x,y,z].some(h=>h.crit))assert(Math.abs(y.dmg-2*x.dmg)<=2&&Math.abs(z.dmg-3*x.dmg)<=3,'1 : 2 : 3');}
   console.log('OK Picasso, Archimedes');
 }
+
+// 합주의 고리: 코펠리아가 둘(선발 + 증원 카드)이고 원수·토트가 거들면 합주가 합주를 불러 상대에게 차례가 가지 않던 문제.
+// 한 인물이 합주로 얻는 차례는 한 라운드에 한 번까지다. 군공·가속 같은 다른 추가 행동은 그대로 받는다.
+{
+  const side=(chars,spells)=>E.buildTeam(chars.split(' '),spells.split(' '));
+  const a=side('sniper mage monk ninja strategist spellblade','execute recall revive bomb fog timestop revelation fieldForest renewal barrier clearSky siphon rewrite cleanrain');
+  const b=side('coppelia hexer marshal assassin morgana acrobat','scarecrow ember rewrite silence imbue iceTag weaken renewal recall fog inkpot fieldFog gale assault');
+  const over=E.playOut({seed:1566593205,first:0,decks:[a.deck,b.deck],formations:[a.formation,b.formation],plans:[null,null]});
+  assert.equal(over.phase,'over');assert(over.round<=E.RULES.MAX_ROUNDS);
+
+  const s=E.newGame({seed:14,formations:[{1:'knight',3:'marshal',4:'coppelia',5:'coppelia'},{1:'warrior'}]});
+  const at=slot=>s.units[s.board[0][slot]],[k,m,c1,c2]=[1,3,4,5].map(at);
+  for(const u of Object.values(s.units))u.hp=u.maxhp=9000;
+  s.round=3;
+  const cast=(u,kind,uid)=>{s.phase='unit';s.current=String(u.uid);if(kind==='ult')u.ult=100;s.sides[0].ink=5;return E.act(s,{type:'unit',kind,target:uid?{uid}:{}});};
+  const given=ev=>ev.filter(e=>e.t==='extraTurn'||e.t==='tlShift'&&e.kind==='pull').map(e=>e.uid).sort();
+  const all=[k,m,c1,c2].map(u=>u.uid).sort();
+  assert.deepEqual(given(cast(c1,'ult')),all,'처음 합주는 모두를 움직인다');
+  const wait=s.tl[k.uid].av;
+  let ev=cast(c2,'ult');
+  assert.deepEqual(given(ev),[],'같은 라운드의 두 번째 합주는 차례를 주지 않는다');
+  assert.equal(ev.filter(e=>e.t==='pullBlocked').length,4);
+  assert(k.st.windup===1&&s.tl[k.uid].av===wait,'공격력 증가는 받고, 먼저 받은 차례도 그대로다');
+  // 받은 차례를 쓴 뒤에도 군공의 재행동은 막히지 않는다
+  cast(k,'basic',s.board[1][1]);
+  ev=cast(m,'ult',k.uid);
+  assert(ev.some(e=>e.t==='merit'&&e.uid===k.uid&&e.why==='fire')&&s.tl[k.uid].av===0,'군공은 그대로 발동한다');
+  s.pendingExtra=null;s.round++;
+  assert.deepEqual(given(cast(c2,'ult')),all,'다음 라운드에는 다시 받는다');
+
+  // 시간이 흐르지 않은 채 이어지는 차례에는 끝이 있어야 한다: 합주와 충전만 되풀이해도 상대에게 차례가 간다
+  for(const helper of ['marshal','scribe']){
+    const g=E.newGame({seed:3,formations:[{1:'knight',3:helper,4:'coppelia',5:'coppelia'},{1:'warrior'}]});
+    for(const u of Object.values(g.units)){u.hp=u.maxhp=9000;if(!u.side)u.ult=100;}
+    g.tl[g.board[0][4]].av=0;g.tl[g.board[0][4]].seq=-1e9;
+    let turns=0;
+    for(;turns<80;turns++){
+      const t=g.time;E.advance(g);
+      if(turns&&g.time>t+1e-9)break;
+      if(g.phase!=='unit')break;
+      const u=g.units[g.current],L=E.legalActions(g),cog=Object.values(g.units).filter(x=>x.cid==='coppelia').sort((x,y)=>y.ult-x.ult).find(x=>x.ult<100);
+      E.act(g,L.find(x=>x.kind==='ult'&&u.cid==='coppelia')||L.find(x=>x.kind!=='basic'&&cog&&x.target.uid===cog.uid)||L.find(x=>x.kind==='skill')||L[0]);
+    }
+    assert(turns>4&&turns<20,helper+' '+turns);
+  }
+  console.log('OK ensemble once a round, no endless turns');
+}

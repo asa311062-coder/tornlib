@@ -5,7 +5,7 @@
 (function battles(root) {
   'use strict';
   const inPage = typeof document !== 'undefined', inNode = typeof module !== 'undefined' && module.exports;
-  if (!root.TLEngine) inNode ? require('./engine.js') : importScripts('engine.js?v=88');
+  if (!root.TLEngine) inNode ? require('./engine.js') : importScripts('engine.js?v=89');
   const E = root.TLEngine, HEROES = E.CHARS.filter(c => !c.summon).map(c => c.id), SPELLS = E.SPELLS.map(s => s.id), HALF = E.AI_DECKS.length >> 1;
 
   function rng(seed) {
