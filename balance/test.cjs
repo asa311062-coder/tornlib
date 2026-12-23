@@ -705,35 +705,75 @@ console.log('OK Asura');
   ev=E.advance(s);
   assert(ev.some(e=>e.t==='stunOff')&&p.w.st.stun===0&&s.current===null,'기절한 차례를 쉬고 풀린다');
   E.RULES.FORTE_RATE=forte;
-  // 이순신: 열세만큼 덜 맞고 더 세게 친다 · 필사즉생은 다음 차례까지 체력 1로 버틴다
+  // 이순신: 열세만큼 방어율과 효과 저항 · 아군이 떠나면 결의 · 학익진 뒤로는 되풀이하는 기술에 적응 · 필사즉생은 결의를 태워 방어막과 차례, 다음 차례까지 체력 1로 버틴다
   assert(!E.rareOk(['yisunsin','mozart',...commons.slice(0,4)])&&!E.canStart('yisunsin',[]));
-  const sea=(mine,foes)=>{s=start(mine,foes);for(const u of Object.values(s.units)){u.def=0;u.toughMax=0;}return at(s,0,1);};
+  const sea=(mine,foes,seed)=>{s=start(mine,foes,seed);for(const u of Object.values(s.units)){u.def=0;u.toughMax=0;}return at(s,0,1);};
+  const YR=E.RULES,near=(a,b,e=1e-9)=>Math.abs(a-b)<e;
+  sea({1:'knight'},{0:'warrior',1:'knight',2:'rogue'});
+  assert(E.oddsDef(s,0)===0&&E.oddsRes(s,0)===0,'이순신이 없으면 오르지 않는다');
   let yi=sea({1:'yisunsin',0:'knight'},{0:'warrior',1:'knight',2:'rogue',4:'mage',5:'priest'});
   assert.equal(E.oddsOf(s,0),3);assert.equal(E.oddsOf(s,1),0);
-  assert(Math.abs(E.oddsCut(s,0)-3*E.RULES.ODDS_CUT)<1e-9&&E.oddsCut(s,1)===0);
+  assert(near(E.oddsDef(s,0),3*YR.ODDS_DEF)&&near(E.oddsRes(s,0),3*YR.ODDS_RES)&&E.oddsDef(s,1)===0&&E.oddsRes(s,1)===0);
   const swing=(mine,foes)=>{sea(mine,foes);const a=at(s,1,0),t=at(s,0,1);t.hp=t.maxhp=900;a.atk=100;const h=hits(use(s,a,'basic',{uid:t.uid})).find(x=>x.uid===t.uid);return h.crit?null:h.dmg;};
   const even=swing({1:'yisunsin'},{0:'warrior'}),few=swing({1:'yisunsin'},{0:'warrior',1:'knight',2:'rogue'});
-  if(even&&few)assert(Math.abs(few/even-(1-2*E.RULES.ODDS_CUT))<.02,'적이 둘 더 많으면 두 몫만큼 덜 맞는다');
-  yi=sea({1:'yisunsin'},{0:'warrior',1:'knight',2:'rogue'});
-  for(const k of [0,1,2]){const f=at(s,1,k);f.hp=f.maxhp=900;}
-  ev=use(s,yi,'skill');
-  assert.equal(ev.find(e=>e.t==='odds').n,2);
-  assert.equal(new Set(hits(ev).map(h=>h.uid)).size,3);
-  yi=sea({1:'yisunsin',0:'knight'},{0:'warrior',1:'knight'});
+  if(even&&few)assert(near(few/even,1-2*YR.ODDS_DEF,.02),'적이 둘 더 많으면 방어율이 두 몫만큼 오른다');
+  // 효과 저항: 두려움을 확률대로 막아 낸다
+  const scared=(mine,foes)=>{let no=0,yes=0;for(let q=1;q<=120;q++){sea(mine,foes,q);const t=at(s,0,1);t.hp=t.maxhp=9000;ev=use(s,at(s,1,1),'basic',{uid:t.uid});no+=ev.filter(e=>e.t==='resist'&&e.uid===t.uid).length;yes+=t.st.fear;}return{no,yes};};
+  const lone=scared({1:'yisunsin'},{1:'musashi',0:'warrior',2:'rogue',4:'mage'}),fair=scared({1:'yisunsin'},{1:'musashi'});
+  assert(fair.no===0&&fair.yes>0,'열세가 아니면 저항도 없다');
+  assert(near(lone.no/(lone.no+lone.yes),3*YR.ODDS_RES,.15)&&lone.yes>0,'효과 저항 '+lone.no+'/'+(lone.no+lone.yes));
+  // 학익진: 적 모두를 치고, 그 뒤로 같은 기술을 되풀이할수록 덜 아프다
+  yi=sea({1:'yisunsin',0:'knight'},{0:'warrior',1:'knight',2:'rogue'});
+  for(const u of Object.values(s.units))u.hp=u.maxhp=9000;
   const mate=at(s,0,0),raider=at(s,1,0);
+  ev=use(s,raider,'basic',{uid:mate.uid});
+  assert(!ev.some(e=>e.t==='adapt')&&!yi.st.adapt,'학익진 전에는 익히지 않는다');
+  ev=use(s,yi,'skill');
+  assert.equal(ev.find(e=>e.t==='odds').n,1);
+  assert.equal(new Set(hits(ev).map(h=>h.uid)).size,3);
+  assert(yi.st.adapt===1&&ev.some(e=>e.t==='adaptOn'));
+  for(let q=0;q<=Math.ceil(YR.ADAPT_MAX/YR.ADAPT_CUT)+1;q++){
+    ev=use(s,raider,'basic',{uid:mate.uid});
+    const h=hits(ev).find(x=>x.uid===mate.uid),l=ev.find(e=>e.t==='adapt');
+    assert.equal(h.adapt||0,Math.round(100*Math.min(YR.ADAPT_MAX,q*YR.ADAPT_CUT)),'맞을 때마다 한 몫씩');
+    assert(l.n===q+1&&near(l.cut,Math.min(YR.ADAPT_MAX,(q+1)*YR.ADAPT_CUT)));
+  }
+  ev=use(s,at(s,1,1),'basic',{uid:mate.uid});
+  assert(!hits(ev).find(x=>x.uid===mate.uid).adapt,'다른 적의 기술은 처음부터');
+  ev=use(s,mate,'basic',{uid:raider.uid});
+  assert(!hits(ev).some(h=>h.adapt),'적에게는 적용되지 않는다');
+  // 결의: 아군이 쓰러지거나 교대해 나갈 때마다 하나
+  yi=sea({1:'yisunsin',0:'knight',2:'rogue',4:'mage'},{0:'warrior',1:'knight',2:'rogue'});
+  const fall=slot=>{const t=at(s,0,slot),a=at(s,1,0);t.hp=1;a.atk=900;return use(s,a,'basic',{uid:t.uid});};
+  ev=fall(0);
+  assert(yi.st.resolve===1&&ev.some(e=>e.t==='resolve'&&e.uid===yi.uid&&e.n===1),'아군이 쓰러지면 결의 +1');
+  ev=fall(2);
+  assert.equal(yi.st.resolve,2);
+  // 필사즉생: 결의를 모두 태우고, 결의와 열세만큼 방어막과 차례가 커진다
+  const [,,S0,S1,P0,P1]=E.CHAR.yisunsin.ult.fx.find(f=>f[0]==='rally'),friend=at(s,0,4);
+  for(const k in s.tl)s.tl[k].av=60;s.pulled={};
+  ev=use(s,yi,'ult');
+  const burnt=ev.find(e=>e.t==='resolve');
+  assert(burnt.spent===2&&burnt.odds===1&&yi.st.resolve===0,'결의를 모두 쓴다');
+  assert(ev.filter(e=>e.t==='shield').length===2&&ev.filter(e=>e.t==='shield').every(e=>e.amount===S0+3*S1),'아군 모두에게 방어막');
+  const tug=ev.find(e=>e.t==='tlShift'&&e.uid===friend.uid&&e.kind==='pull');
+  assert(near(tug.before-tug.after,(P0+3*P1)*10000/E.unitSpeed(friend),1e-6)&&!ev.some(e=>e.t==='tlShift'&&e.uid===yi.uid&&e.kind==='pull'),'다른 아군의 차례가 당겨진다');
+  // 버티기
+  yi=sea({1:'yisunsin',0:'knight'},{0:'warrior',1:'knight'});
+  const pal=at(s,0,0),brute=at(s,1,0);
   ev=use(s,yi,'ult');
   assert(ev.some(e=>e.t==='stand')&&yi.st.stand===1&&E.stands(s,0)&&!E.stands(s,1));
-  raider.atk=900;
-  for(const t of [mate,yi]){ev=use(s,raider,'basic',{uid:t.uid});const h=hits(ev).find(x=>x.uid===t.uid);assert(h.stood&&!h.killed&&t.hp===1,'체력 1로 버틴다');}
-  ev=use(s,raider,'basic',{uid:mate.uid});
-  assert(mate.hp===1&&s.units[mate.uid]&&!hits(ev).some(h=>h.killed),'체력이 1이어도 쓰러지지 않는다');
+  brute.atk=900;
+  for(const t of [pal,yi]){ev=use(s,brute,'basic',{uid:t.uid});const h=hits(ev).find(x=>x.uid===t.uid);assert(h.stood&&!h.killed&&t.hp===1,'체력 1로 버틴다');}
+  ev=use(s,brute,'basic',{uid:pal.uid});
+  assert(pal.hp===1&&s.units[pal.uid]&&!hits(ev).some(h=>h.killed),'체력이 1이어도 쓰러지지 않는다');
   for(const k in s.tl)s.tl[k].av=50;s.tl[yi.uid].av=0;s.current=null;s.phase='ready';
   ev=E.advance(s);
   assert(ev.some(e=>e.t==='standOff')&&!yi.st.stand);
-  ev=use(s,raider,'basic',{uid:mate.uid});
-  assert(!s.units[mate.uid],'이순신의 차례가 오면 끝난다');
+  ev=use(s,brute,'basic',{uid:pal.uid});
+  assert(!s.units[pal.uid],'이순신의 차례가 오면 끝난다');
   s=start({1:'musashi'},{1:'yisunsin',0:'knight'});
-  use(s,at(s,1,1),'ult');const kept=at(s,1,0);kept.st.fear=E.RULES.FEAR_MAX;kept.hp=3;
+  use(s,at(s,1,1),'ult');const kept=at(s,1,0);kept.st.fear=YR.FEAR_MAX;kept.hp=3;
   ev=use(s,at(s,0,1),'ult',{uid:kept.uid});
   assert(s.units[kept.uid]&&kept.hp===1&&!ev.some(e=>e.t==='hit'&&e.uid===kept.uid&&e.killed),'즉사도 버틴다');
   console.log('OK legends');

@@ -183,7 +183,7 @@ function touch(path) {
   return own.length ? own : ['*'];
 }
 const BOARD = { view: 'hero', pick: null, rar: '', kind: '', open: new Set(['능력치']) };
-const lab = new BalanceLab({ version: 86, shipped: window.LAB_BASE, touch, onStep: () => { if (!BOARD.wait) BOARD.wait = setTimeout(refresh, 400); }, onIdle: () => { if (tab === 'sim') draw(); } });
+const lab = new BalanceLab({ version: 87, shipped: window.LAB_BASE, touch, onStep: () => { if (!BOARD.wait) BOARD.wait = setTimeout(refresh, 400); }, onIdle: () => { if (tab === 'sim') draw(); } });
 let stat = null; // 마지막으로 센 승률
 
 /* 50%에서 얼마나 벗어나면 말을 바꿀지. 마법은 14장 중 1장이라 조금만 벗어나도 크다 */

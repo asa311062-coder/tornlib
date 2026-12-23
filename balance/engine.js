@@ -120,7 +120,11 @@
     PITCH_MUL: 0.5, // 모차르트 절대음감: 같은 마디의 다른 적에게 번지는 피해
     FORTE_RATE: 0.06, // 모차르트의 음표 하나가 강한 음이 될 확률
     FORTE_MUL: 0.6, // 강한 음 하나의 추가 피해 (공격력의 몇 배)
-    ODDS_CUT: 0.08, // 이순신: 열세 1마다 아군 모두 받는 피해 감소
+    ODDS_DEF: 0.06, // 이순신: 열세 1마다 아군 모두 방어율 증가
+    ODDS_RES: 0.15, // 이순신: 열세 1마다 아군 모두 효과 저항 증가
+    RESOLVE_MAX: 5, // 이순신: 쌓을 수 있는 결의
+    ADAPT_CUT: 0.1, // 이순신 적응: 적이 같은 기술을 되풀이할 때마다 그 기술에 덜 맞는 비율
+    ADAPT_MAX: 0.5,
     BOLT_MUL: 0.8,
     BOLT_STEP: 0.25, // 뇌신 번개 구슬: 피해 · 겹칠 때마다 더해지는 양
     VOLLEY_MUL: 1.0, // 광역 궁극기의 빈칸 몫 배율
@@ -552,12 +556,12 @@
     basic:{ name:'작은 별 변주곡', tgt:'enemyAny', notes:7, fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 음표 7개로 공격력 100% 피해' },
     skill:{ name:'터키 행진곡', tgt:'enemyAny', notes:10, fx:[['linger','T'],['dmg','T',1.2]], text:'뒷줄 포함 적 1명의 차례를 다음 적 바로 앞까지 늦추고 음표 10개로 공격력 120% 피해' },
     ult:  { name:'밤의 여왕', tgt:'none', req:'enemyAny', notes:5, fx:[['aria','enemies',0.8,0.25]], text:'적 모두에게 음표 5개씩 공격력 80% 피해 · 같은 마디의 다른 적 1명마다 25% 더' } },
-  { id:'yisunsin', name:'삼도수군통제사', rar:'legend', row:'front', reach:'ranged', cost:5, hp:40, atk:13, def:0.14, spd:98, trait:'odds',
+  { id:'yisunsin', name:'삼도수군통제사', rar:'legend', row:'front', reach:'ranged', cost:5, hp:38, atk:12, def:0.14, spd:98, trait:'odds',
     full:'이순신', years:'1545 – 1598',
-    traitName:'아직 열두 척이 있사옵니다', traitText:'열세 1마다 아군 모두 받는 피해 8% 감소',
+    traitName:'신에게는 아직', traitText:'열세 1마다 아군 모두 방어율 +6%, 효과 저항 +15% · 아군이 떠날 때마다 결의 +1',
     basic:{ name:'천자총통', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
-    skill:{ name:'학익진', tgt:'none', req:'enemyAny', fx:[['crane','enemies',0.55,0.15]], text:'적 모두에게 공격력 55% 피해 · 열세 1마다 15% 더' },
-    ult:  { name:'필사즉생', tgt:'none', req:'enemyAny', fx:[['stand'],['dmg','enemies',0.8]], text:'적 모두에게 공격력 80% 피해 · 내 다음 차례까지 아군 모두 체력 1로 버팀' } },
+    skill:{ name:'학익진', tgt:'none', req:'enemyAny', fx:[['crane','enemies',0.55,0.15],['adapt']], text:'적 모두에게 공격력 55% 피해 · 열세 1마다 15% 더 · 이제부터 적이 되풀이하는 기술에 적응' },
+    ult:  { name:'필사즉생', tgt:'none', req:'enemyAny', fx:[['stand'],['rally','allies',6,4,0.1,0.1],['dmg','enemies',0.6]], text:'적 모두에게 공격력 60% 피해 · 내 다음 차례까지 아군 모두 체력 1로 버팀 · 결의를 모두 써서 아군 모두 방어막 6, 다른 아군은 차례가 10% 빨리 옴 (결의와 열세 1마다 방어막 4, 차례 10% 더)' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -964,6 +968,9 @@
   '강한 음':'모차르트가 노린 적에게 떨어지는 음표마다 6% 확률로 울린다. 공격력 60% 추가 피해를 주고 기절시킨다. 마디로 번진 피해에서는 울리지 않는다.',
   '기절':'다음 차례를 쉰다. 정화하면 풀린다.',
   '열세':'무대에 선 적 인물이 우리 인물보다 많은 수. 소환물은 세지 않는다.',
+  '결의':'이순신이 무대에 있는 동안 아군이 쓰러지거나 무대를 떠날 때마다 1씩 쌓인다 (최대 5). 필사즉생을 쓰면 모두 쓴다.',
+  '적응':'학익진을 쓴 뒤 이순신이 무대에 있는 동안, 적이 같은 기술로 공격할 때마다 아군 모두 그 기술에 받는 피해가 10%씩 준다 (최대 50%).',
+  '효과 저항':'화상, 서리, 기절 같은 해로운 효과를 그 확률로 막는다.',
   '버팀':'어떤 피해를 받아도 체력이 1 아래로 내려가지 않는다. 즉사와 처형도 버틴다. 이순신의 차례가 오면 끝난다.',
   '반사':'다음에 받는 공격 1번을 공격한 적에게 그대로 되돌리고, 자신은 피해를 받지 않는다.',
   '정조준':'다음 공격 행동의 모든 타격이 치명타가 된다.',
@@ -1323,6 +1330,8 @@
         snare: 0,
         stun: 0,
         stand: 0,
+        resolve: 0,
+        adapt: 0,
         march: 0,
         fear: 0,
       },
@@ -3021,7 +3030,7 @@
     }
   }
   function addFear(s, u, ev, from) {
-    if (u.st.fear >= RULES.FEAR_MAX) return;
+    if (u.st.fear >= RULES.FEAR_MAX || shrug(s, u, ev)) return;
     u.st.fear++;
     ev.push({ t: 'status', uid: u.uid, key: 'fear', n: 1, total: u.st.fear, from: from ?? null });
   }
@@ -3047,6 +3056,7 @@
     if (!CHAR[u.cid].summon) s.sides[u.side].grave.push(u.cid);
     s.sides[1 - u.side].kills++;
     ev.push({ t: 'death', uid: u.uid, side: u.side, slot: u.slot, cid: u.cid });
+    steel(s, u, ev);
     // 영혼 수확(사령술사): 무대에서 누구든 쓰러질 때마다 영혼 +1
     for (const k in s.units) {
       const w = s.units[k];
@@ -3128,8 +3138,41 @@
 
   /** 열세(이순신): 무대에 선 적 인물이 이 편보다 많은 수 */
   const oddsOf = (s, sd) => Math.max(0, realUnits(s, 1 - sd).length - realUnits(s, sd).length);
-  /** 아직 열두 척이 있사옵니다: 이순신이 무대에 있으면 열세만큼 그 편이 받는 피해가 준다 */
-  const oddsCut = (s, sd) => (s.board[sd].some(x => x != null && CHAR[s.units[x].cid].trait === 'odds') ? Math.min(0.9, RULES.ODDS_CUT * oddsOf(s, sd)) : 0);
+  /** 신에게는 아직: 이순신이 무대에 있으면 열세만큼 그 편 모두의 방어율과 효과 저항이 오른다 */
+  const oddsAura = (s, sd, per) => (s.board[sd].some(x => x != null && CHAR[s.units[x].cid].trait === 'odds') ? Math.min(0.9, per * oddsOf(s, sd)) : 0);
+  const oddsDef = (s, sd) => oddsAura(s, sd, RULES.ODDS_DEF),
+    oddsRes = (s, sd) => oddsAura(s, sd, RULES.ODDS_RES);
+  /** 해로운 효과를 막아 내면 true. AI 예측은 운을 미리 보지 않고, 절반이 넘을 때만 막는다고 본다 */
+  function shrug(s, u, ev) {
+    const p = u ? oddsRes(s, u.side) : 0;
+    if (!p || (s.evalMode ? p <= 0.5 : rngNext(s) >= p)) return false;
+    ev.push({ t: 'resist', uid: u.uid });
+    return true;
+  }
+  /** 결의: 아군이 무대를 떠날 때마다 이순신에게 하나씩 */
+  function steel(s, gone, ev) {
+    if (CHAR[gone.cid].summon) return;
+    for (const w of aliveUnits(s, gone.side)) {
+      if (CHAR[w.cid].trait !== 'odds' || w.uid === gone.uid || w.st.resolve >= RULES.RESOLVE_MAX) continue;
+      w.st.resolve++;
+      ev.push({ t: 'resolve', uid: w.uid, n: w.st.resolve, from: gone.uid, slot: gone.slot });
+    }
+  }
+  /** 적응: 이 편이 그 기술(인물:종류)에 덜 맞는 비율 */
+  const adaptCut = (s, sd, key) => {
+    let n = 0;
+    for (const x of s.board[sd]) if (x != null && s.units[x].learn) n = Math.max(n, s.units[x].learn[key] || 0);
+    return Math.min(RULES.ADAPT_MAX, n * RULES.ADAPT_CUT);
+  };
+  /** 적이 기술로 공격하고 나면, 적응 중인 이순신이 그 기술을 하나 더 익힌다 */
+  function studyMove(s, u, kind, ev) {
+    const key = u.cid + ':' + kind;
+    for (const w of aliveUnits(s, 1 - u.side)) {
+      if (!w.st.adapt) continue;
+      w.learn = { ...w.learn, [key]: ((w.learn && w.learn[key]) || 0) + 1 };
+      ev.push({ t: 'adapt', uid: w.uid, cid: u.cid, kind, cut: Math.min(RULES.ADAPT_MAX, w.learn[key] * RULES.ADAPT_CUT), n: w.learn[key] });
+    }
+  }
   /** 필사즉생: 이순신의 다음 차례까지 그 편은 체력 1로 버틴다 */
   const stands = (s, sd) => Object.values(s.units).some(u => u.side === sd && u.st.stand);
   const holdOut = (s, u, n) => (n >= u.hp && stands(s, u.side) ? Math.max(0, u.hp - 1) : n);
@@ -3227,8 +3270,8 @@
     if (lone) mult *= 1 + CHAR.hunter.loneUp;
     if(t.st.oath)mult*=1-CHAR.heimdall.skill.oathCut;
     if (t.st.vow > 0) mult *= 1 - RULES.VOW_CUT; // 맞받아치기
-    const few = oddsCut(s, t.side);
-    if (few) mult *= 1 - few; // 아직 열두 척이 있사옵니다
+    const known = opts.attack && srcU && srcU.side !== t.side ? adaptCut(s, t.side, srcU.cid + ':' + opts.kind) : 0;
+    if (known) mult *= 1 - known; // 적응
     // 질주(돌격 기병): 나보다 느린 적일수록 세게 — 속도 차이 10마다 +10% (최대 +50%)
     let gallop = 0;
     if (opts.attack && srcU && srcU.side !== t.side && CHAR[srcU.cid].trait === 'gallop') {
@@ -3282,7 +3325,7 @@
           mult *= 1 - (1 - vigM) * (1 - r0);
         } else if (!crit) mult *= vigM;
       }
-      const def = opts.billyPierce?0:Math.min(0.9, t.def + (t.guard ? RULES.GUARD_DEF : 0)) * (srcU ? Math.max(0, 1 - RULES.PIERCE * srcU.st.pierce_n) : 1); // 파갑 신무: 방어 무시
+      const def = opts.billyPierce?0:Math.min(0.9, t.def + (t.guard ? RULES.GUARD_DEF : 0) + oddsDef(s, t.side)) * (srcU ? Math.max(0, 1 - RULES.PIERCE * srcU.st.pierce_n) : 1); // 파갑 신무: 방어 무시
       dmg = Math.max(1, Math.round(raw * (1 - def) * mult));
     } else {
       mult *= vigM;
@@ -3429,6 +3472,7 @@
       shareFrom: opts.kind === 'share' ? opts.from : null,
     };
     if (hpLoss < hpWound) e.stood = true; // 필사즉생으로 버팀
+    if (known) e.adapt = Math.round(known * 100);
     ev.push(e);
     fillCup(s,t,Math.min(hpLoss,hpBefore),ev);
     // 특성 추가 공격 예약: 흡혈귀 피의 갈증 (체력이 깎일 때마다 1칸) / 검무사 연무 (적 인물이 절반 아래로 떨어질 때)
@@ -3689,13 +3733,13 @@
     h.strong = r.strong;
     h.notes = Array.from({ length: r.n }, (_, i) => base / r.n + (r.strong.includes(i) ? RULES.FORTE_MUL : 0));
     const u = s.units[h.uid];
-    if (!r.strong.length || !u || s.phase === 'over' || CHAR[u.cid].passive || u.st.stun) return;
+    if (!r.strong.length || !u || s.phase === 'over' || CHAR[u.cid].passive || u.st.stun || shrug(s, u, ev)) return;
     u.st.stun = 1;
     ev.push({ t: 'stun', uid: u.uid });
   }
   /** 서리 쌓기. 5가 되면 얼어붙고 서리는 0. 이미 얼어 있으면 쌓이지 않는다. */
   function addFrost(s, u, n, ev) {
-    if (!u || u.st.frozen) return;
+    if (!u || u.st.frozen || shrug(s, u, ev)) return;
     u.st.frost = Math.min(RULES.FROST_MAX, u.st.frost + n);
     ev.push({ t: 'status', uid: u.uid, key: 'frost', n, total: u.st.frost });
     if (u.st.frost >= RULES.FROST_MAX) {
@@ -3718,7 +3762,7 @@
     if (i < 0 || !s.units[u.uid]) return;
     const { slot } = s.traps[i];
     s.traps = s.traps.filter((_, k) => k !== i);
-    if (!CHAR[u.cid].passive) u.st.snare = 1;
+    if (!CHAR[u.cid].passive && !shrug(s, u, ev)) u.st.snare = 1;
     ev.push({ t: 'trapSpring', uid: u.uid, side: u.side, slot, held: u.st.snare });
   }
   /** 손의 인물을 무대에 세운다. 바통 터치로 돌아왔던 인물은 그때의 체력으로 나온다 */
@@ -3937,7 +3981,7 @@
       }
       case 'gift':{
         const list=fx[1]==='fastest'?select(s,side,'enemies',ctx).filter(id=>s.tl[id]).sort((a,b)=>unitSpeed(s.units[b])-unitSpeed(s.units[a])).slice(0,1):select(s,side,fx[1],ctx);
-        for(const id of list)if(s.units[id])grant(s,s.units[id],fx[2],fx[3],ctx,ev);
+        for(const id of list)if(s.units[id]&&!((fx[2]==='tardy'||fx[2]==='delayClock')&&s.units[id].side!==side&&shrug(s,s.units[id],ev)))grant(s,s.units[id],fx[2],fx[3],ctx,ev);
         return;
       }
       case 'pact':{
@@ -3972,7 +4016,7 @@
         if (op === 'bubble' && !u.st.bubble) {
           u.st.bubble = 1;
           ev.push({t:'bubble', uid:u.uid});
-        } else if (op === 'iceTag' && !u.st.frozen) {
+        } else if (op === 'iceTag' && !u.st.frozen && !(u.side !== side && shrug(s, u, ev))) {
           u.st.frost = 0;
           u.st.frozen = 1;
           ev.push({t:'freeze', uid:u.uid});
@@ -4194,6 +4238,25 @@
         ev.push({ t: 'stand', uid: u.uid, side });
         return;
       }
+      case 'adapt': {
+        const u = s.units[ctx.self];
+        if (!u || u.st.adapt || s.phase === 'over') return;
+        u.st.adapt = 1;
+        ev.push({ t: 'adaptOn', uid: u.uid });
+        return;
+      }
+      case 'rally': {
+        // 필사즉생: 결의를 모두 태워 아군 모두에게 방어막을 주고 차례를 당긴다. 열세가 클수록 크다
+        const u = s.units[ctx.self];
+        if (!u) return;
+        const spent = u.st.resolve,
+          k = spent + oddsOf(s, side);
+        u.st.resolve = 0;
+        ev.push({ t: 'resolve', uid: u.uid, n: 0, spent, odds: k - spent });
+        applyFx(s, side, ['shield', fx[1], fx[2] + fx[3] * k], ctx, ev);
+        applyFx(s, side, ['pull', 'alliesOther', Math.min(1, fx[4] + fx[5] * k)], ctx, ev);
+        return;
+      }
       case 'emc2': {
         // 아인슈타인: 고른 적의 질량(최대 체력)이 그대로 빛이 되어 적 모두를 친다
         const src = s.units[ctx.self],
@@ -4262,6 +4325,7 @@
         sd.hand.push('u:' + u.cid);
         sd.summoned++;
         ev.push({ t: 'batonOut', uid: u.uid, side, cid: u.cid, hp: u.hp, card: ctx.target.card, hand: i });
+        steel(s, u, ev);
         clearTraces(s, u, ev);
         enterField(s, side, ctx.target.card.slice(2), u.slot, ev);
         return;
@@ -4275,7 +4339,7 @@
       }
       case 'bomb': {
         const u = ctx.target && s.units[ctx.target.uid];
-        if (!u || u.st.bomb) return;
+        if (!u || u.st.bomb || (u.side !== side && shrug(s, u, ev))) return;
         u.st.bomb = 1;
         ev.push({ t: 'bombSet', uid: u.uid });
         return;
@@ -4539,7 +4603,7 @@
         // 인형술사 운명의 실
         const a = ctx.target && s.units[ctx.target.uid],
           b = ctx.target && s.units[ctx.target.uid2];
-        if (!a || !b || a === b) return;
+        if (!a || !b || a === b || (a.side !== side && shrug(s, a, ev))) return;
         for (const u of [a, b]) if (u.linkTo != null && u.linkTo !== a.uid && u.linkTo !== b.uid) unlink(s, u, ev, 'replace');
         a.st.link = b.st.link = fx[2];
         a.linkTo = b.uid;
@@ -4550,7 +4614,7 @@
       case 'puppet': {
         // 인형술사 꼭두각시
         const u = ctx.target && s.units[ctx.target.uid];
-        if (!u) return;
+        if (!u || (u.side !== side && shrug(s, u, ev))) return;
         u.st.puppet = 1;
         u.puppetT = ctx.target.uid2 != null ? ctx.target.uid2 : null;
         ev.push({ t: 'puppet', uid: u.uid, tgt: u.puppetT, src: ctx.self });
@@ -4741,7 +4805,7 @@
           const u = s.units[t];
           if (!u || !CHAR[u.cid].el) continue;
           const el = pickImplant(s, side, u);
-          if (!el) continue;
+          if (!el || (u.side !== side && shrug(s, u, ev))) continue;
           u.xwEl = el;
           u.st.xweak = RULES.XWEAK;
           ev.push({ t: 'implant', uid: t, el, n: u.st.xweak, src: ctx.self });
@@ -5095,6 +5159,7 @@
           const u = s.units[t];
           const key = fx[2],
             n = fx[3];
+          if (FLOWER_DEBUFF[key] && u.side !== side && shrug(s, u, ev)) continue;
           if (key === 'haste' && u.st.haste === 0 && s.tl[t]) {
             // 속도 변화: 남은 행동 값을 속도 비율로 다시 계산
             const e = s.tl[t];
@@ -5612,6 +5677,7 @@
             const v=s.units[h.uid];
             if(h.t!=='hit'||h.kind!=='skill'||h.src!==u.uid||!v||v.side===side||h.bubble||h.mirrored||h.killed||marked.has(h.uid))continue;
             marked.add(h.uid);
+            if(shrug(s,v,ev))continue;
             const n=(v.st.flame||0)+1;
             v.st.flame=n===3?0:n;
             ev.push({t:'flameStack',uid:h.uid,n});
@@ -5643,6 +5709,7 @@
       u.st.salvoQ = 1;
       queueFU(s, u.uid, 'salvo', u.uid);
     } // 막혔던 일제 포격
+    if (attack && s.phase !== 'over' && ev.slice(ev0).some(e => e.t === 'hit' && e.src === u.uid && e.kind === a.kind)) studyMove(s, u, a.kind, ev);
     if (CHAR[u.cid].trait !== 'petal') debuffFlowers(s, side, ev0, ev);
     if (a.kind === 'skill' && !COPY_BAN[u.cid] && !CHAR[u.cid].summon) {
       s.lastSkill = u.cid;
@@ -6016,6 +6083,8 @@
         st.dirge * 2.4 -
         (st.fear ? st.fear * 1.2 + (dread ? st.fear * st.fear * 1.6 : 0) : 0) + // 두려움: 무사시가 무대에 있으면 가득 찰수록 위태롭다
         (st.stand ? realUnits(s, sd).reduce((n, w) => n + 1.2 + Math.max(0, 16 - w.hp) * 0.5, 0) : 0) + // 필사즉생
+        st.resolve * 2.2 +
+        (st.adapt ? 5 : 0) +
         (st.windup ? 3 : 0) -
         st.poison * (st.poison + 1) * 0.45 -
         st.frost * 1.3 -
@@ -6892,7 +6961,7 @@
     chars:['warrior','storm','scribe','mozart','strategist','marshal'],
     spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','delay','delay','timestop','inspire','bomb','cinders'],
     plan:{core:['mozart'],setup:['manuscript','invite'],hold:['inspire','timestop']} },
-  { id:'twelveships', name:'열두 척의 바다', edition:'신규', desc:'길게 버티는 덱. 아군이 줄어도 물러서지 말자. 적보다 수가 적을수록 덜 맞고 학익진은 더 세진다. 무너지기 직전의 필사즉생이면 이순신의 다음 차례까지 아무도 쓰러지지 않는다.',
+  { id:'twelveships', name:'열두 척의 바다', edition:'신규', desc:'길게 버티는 덱. 아군이 줄어도 물러서지 말자. 적보다 수가 적을수록 단단해지고 학익진은 더 세진다. 학익진으로 일찍 적응을 켜 두고, 결의가 쌓였을 때 필사즉생으로 한꺼번에 뒤집자.',
     chars:['knight','scribe','priest','yisunsin','bannerman','lumi'],
     spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','royalty','trap','execute','cheer'],
     plan:{core:['yisunsin'],setup:['manuscript','invite'],hold:['inspire']} },
@@ -7303,7 +7372,7 @@
   {"id":"hero_chessboard","hp":1.15,"fields":[],"level":10,"ch":8,"foe":"거울 너머의 소녀","name":"거울 나라의 체스판","desc":"카드 병정은 세 번 움직이면 하얀 기사가 된다. 병정을 먼저 치울지, 앨리스를 쓰러뜨려 한꺼번에 없앨지 고르자.","deck":"chessboard","face":"alice","boss":true},
   {"id":"hero_oneblade","hp":1,"fields":[],"level":10,"ch":7,"foe":"예순 번을 이긴 검호","name":"일필휘지","desc":"무사시의 발도술은 체력이 25% 이하인 아군을 한칼에 쓰러뜨린다. 다친 아군부터 회복하고, 두려움이 셋 쌓이기 전에 정화하자.","deck":"oneblade","face":"musashi","boss":true},
   {"id":"hero_prodigy","hp":1,"fields":[],"level":10,"ch":6,"foe":"붉은 막 뒤의 신동","name":"극장의 신동","desc":"아군의 차례가 줄줄이 이어질수록 모차르트의 음악이 멀리 번진다. 가속과 당기기로 상대 차례 사이에 끼어들어 마디를 끊자.","deck":"prodigy","face":"mozart","boss":true},
-  {"id":"hero_twelveships","hp":1,"fields":[],"level":10,"ch":7,"foe":"안개 속의 통제사","name":"열두 척의 바다","desc":"이순신은 아군이 상대보다 많을수록 단단해지고 학익진도 세진다. 인물 수를 비슷하게 맞추고, 필사즉생이 걸린 동안에는 회복과 준비로 차례를 넘기자.","deck":"twelveships","face":"yisunsin","boss":true},
+  {"id":"hero_twelveships","hp":1,"fields":[],"level":10,"ch":7,"foe":"안개 속의 통제사","name":"열두 척의 바다","desc":"이순신은 우리 인물이 더 많을수록 단단해지고, 같은 기술에는 금세 적응한다. 여러 인물의 기술을 번갈아 쓰고, 결의가 쌓이기 전에 이순신부터 쓰러뜨리자.","deck":"twelveships","face":"yisunsin","boss":true},
   {"id":"hero_relativity","hp":1,"fields":[],"level":10,"ch":8,"foe":"시계를 늦추는 물리학자","name":"질량과 빛","desc":"체력이 큰 아군일수록 E = mc²가 세진다. 궁극기 게이지가 차기 전에 뒷줄의 아인슈타인을 노리자.","deck":"relativity","face":"einstein","boss":true},
   {"id":"hero_redmoon","hp":0.8,"fields":[],"level":9,"ch":3,"foe":"붉은 달의 검사","name":"열두 시의 역린","desc":"화염이 세 번 쌓이면 추가 공격이 터진다. 코펠리아가 합주를 시작하기 전에 끊고 변신에 대비하자.","deck":"redmoon","face":"kael","boss":true},
 
@@ -7509,6 +7578,7 @@
     emc2: [[2,'질량이 바뀌는 비율','pct',0,3]],
     aria: [[2,'피해','pct',0,10],[3,'같은 마디의 다른 적 하나당 피해','pct',0,5]],
     crane: [[2,'피해','pct',0,10],[3,'열세 하나당 피해','pct',0,5]],
+    rally: [[2,'방어막','num',0,200],[3,'결의·열세 하나당 방어막','num',0,60],[4,'차례 당김','pct',0,1],[5,'결의·열세 하나당 차례 당김','pct',0,1]],
     checkmate: [[1,'앨리스의 피해','pct',0,10],[2,'병정·기사 하나당 피해','pct',0,10]],
     hurl:[[1,'던져진 적 피해','pct',0,10],[2,'충돌한 적 피해','pct',0,10]],
     quake:[[1,'준비 후 피해','pct',0,10]],
@@ -7700,7 +7770,11 @@
     ['인물 특성', 'PITCH_MUL', '모차르트 절대음감 피해', 'pct', 0, 5, ['mozart.trait']],
     ['인물 특성', 'FORTE_RATE', '모차르트 강한 음 확률 (음표마다)', 'pct', 0, 1, ['mozart.trait', 'kw.강한 음']],
     ['인물 특성', 'FORTE_MUL', '모차르트 강한 음 추가 피해', 'pct', 0, 5, ['mozart.trait', 'kw.강한 음']],
-    ['인물 특성', 'ODDS_CUT', '이순신: 열세 하나당 받는 피해 감소', 'pct', 0, 0.3, ['yisunsin.trait']],
+    ['인물 특성', 'ODDS_DEF', '이순신: 열세 하나당 방어율', 'pct', 0, 0.3, ['yisunsin.trait']],
+    ['인물 특성', 'ODDS_RES', '이순신: 열세 하나당 효과 저항', 'pct', 0, 0.5, ['yisunsin.trait']],
+    ['인물 특성', 'RESOLVE_MAX', '이순신: 결의 최대', 'cnt', 1, 9, ['kw.결의']],
+    ['인물 특성', 'ADAPT_CUT', '이순신 적응: 되풀이마다 덜 맞는 비율', 'pct', 0, 0.5, ['kw.적응']],
+    ['인물 특성', 'ADAPT_MAX', '이순신 적응: 최대', 'pct', 0, 0.9, ['kw.적응']],
     ['인물 특성', 'BOLT_MUL', '뇌신 번개 구슬 피해', 'pct', 0, 5, ['stormgod.trait']],
     ['인물 특성', 'BOLT_STEP', '뇌신 구슬이 겹칠 때마다', 'pct', 0, 3, ['stormgod.trait']],
     ['필드·폭탄', 'FIELD.STORM_P', '낙뢰 확률', 'pct', 0, 1, ['field.storm', 'kw.낙뢰', 'sp.fieldStorm']],
@@ -7980,7 +8054,8 @@
     predictTimeline,
     barOf,
     oddsOf,
-    oddsCut,
+    oddsDef,
+    oddsRes,
     stands,
     clone,
     peek,
