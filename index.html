@@ -106549,54 +106549,150 @@ const Myth = (() => {
       return step(1.-dens,h.x)*(.12+2.4*pow(m,9.))*exp(-d*d/(size*size))*(.8+.2*sin(t*(1.+h.y*2.)+h.z*20.))*mix(vec3(.55,.72,1.),vec3(1.,.82,.58),h.z); }
     mat2 ro2(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }`;
 
-  /* ----- 삼천대천세계: 별과 은하를 지나 우주의 끝, 다섯 기둥, 천 개의 세계 → 폭발 ----- */
+  /* ---------- 속이 찬 폭발: 불과 그을음을 한 겹씩 뚫고 지나가며 그린다 ---------- */
+  const FIRE = `
+    float n3(vec3 p){ float z=floor(p.z), f=p.z-z; f=f*f*(3.-2.*f); return mix(ns(p.xy+z*vec2(37.3,17.7)),ns(p.xy+(z+1.)*vec2(37.3,17.7)),f); }
+    float f3(vec3 p){ return n3(p)*.54+n3(p*2.13+5.)*.29+n3(p*4.4+11.)*.17; }
+    vec3 fire(float x,float mono){ vec3 c=mix(vec3(.006,.005,.006),vec3(1.5,.34,.06),smoothstep(.02,.30,x)); c=mix(c,vec3(2.6,1.15,.28),smoothstep(.26,.58,x)); c=mix(c,vec3(3.6,3.2,2.6),smoothstep(.55,1.05,x)); return mix(c,vec3(.95,1.,1.12)*dot(c,vec3(.45,.4,.15)),mono); }
+    // ro: 폭발의 한가운데에서 본 눈의 자리 · R: 반지름 · b: 지난 시간 → 빛, 가림
+    vec4 ball(vec3 ro,vec3 rd,float R,float b,float heat,float mono,float jit){ float B=dot(ro,rd), D=B*B-dot(ro,ro)+R*R*1.32; if(D<=0.) return vec4(0.); float s=sqrt(D), t0=max(0.,-B-s), t1=-B+s; if(t1<=0.) return vec4(0.);
+      float dt=(t1-t0)/STEPS, T=1.; vec3 L=vec3(0.); for(float i=0.;i<STEPS;i++){ vec3 q=(ro+rd*(t0+dt*(i+jit)))/R; float r=length(q); vec3 dir=q/max(r,.02); vec3 w=q*2.6+dir*(1.8-b*1.1)+vec3(3.,b*.3,7.); float n0=n3(w), m=n3(w*2.3+n0*2.+4.), h=1.-abs(n3(w*4.9+m*1.6)*2.-1.), n=n0*.55+m*.30+h*.15, e=r+(n-.5)*1.05, de=smoothstep(1.,.86,e); if(de<=0.) continue;
+        vec3 em=fire(heat*(1.02-e)*1.6+(.40-m)*3.4+(h-.74)*1.5,mono); float k=1.-exp(-de*dt/R*15.); L+=T*em*k; T*=1.-k; if(T<.03) break; } return vec4(L,1.-T); }`;
+  const SPACE = `
+    vec3 planet(vec3 n){ vec2 m=n.xy/(1.15+n.z)*3.2; float ld=fb(m*1.7+3.),de=ns(m*9.),d2=fb(m*7.+1.); float land=smoothstep(.52,.56,ld+(de-.5)*.06+(d2-.5)*.10);
+      vec3 s=mix(vec3(.004,.018,.055),mix(vec3(.028,.034,.018),vec3(.13,.095,.05),d2),land); s=mix(s,vec3(.34,.37,.42),smoothstep(.48,.72,fb(m*2.6+vec2(t*.02,7.))+(d2-.5)*.2)*.85);
+      float L=clamp(dot(n,normalize(vec3(-.6,.6,.5))),0.,1.); return s*L*2.6+vec3(1.,.55,.2)*step(.76,ns(m*26.))*land*smoothstep(.25,0.,L)*.8; }
+    vec3 galaxy(vec2 p,float s,float sd,float sq1){ p/=s; p.y*=sq1; p=ro2(sd*6.)*p; float r=length(p); if(r>1.7) return vec3(0.); float an=atan(p.y,p.x), n=fb(p*3.6+sd*50.),n2=fb(p*10.+sd*90.);
+      float arm=.5+.5*cos(2.*an-6.5*log(r+.05)+sd*4.+(n-.5)*4.), b=exp(-r*3.)*(.18+1.5*pow(arm,2.6)*smoothstep(.04,.35,r))*(.45+1.1*n2); b*=1.-.65*smoothstep(.5,.68,n2)*smoothstep(.1,.3,r);
+      return (mix(vec3(1.,.62,.30),vec3(.24,.40,1.),smoothstep(.06,.55,r+n*.15))*b*1.35+vec3(1.,.74,.44)*exp(-r*r*90.)*1.2+vec3(1.,.35,.45)*step(.74,n2)*b*1.2)*smoothstep(1.65,.7,r); }
+    // 가장 먼 데서 본 우주: 은하들이 실처럼 이어진 그물
+    vec3 web(vec2 p){ float a0=fb(p*.9+3.), r1=1.-abs(fb(p*1.5+a0*1.3)*2.-1.), r2=1.-abs(fb(p*3.7+a0*2.+9.)*2.-1.); float dust=ns(p*31.)*ns(p*57.+4.)*2.4; vec3 c=vec3(.0022,.0022,.007)+vec3(.045,.024,.11)*pow(r1,4.)+mix(vec3(.20,.13,.42),vec3(.62,.38,.26),pow(r1,6.))*pow(r1,9.)*(.10+dust*.9)*.8+vec3(.08,.11,.30)*pow(r2,9.)*(.1+dust)*(.2+pow(r1,3.));
+      for(int i=0;i<3;i++){ float f=float(i); vec2 q=p*(5.+f*6.)+f*9.1, g=floor(q); vec4 h=rnd(g+f*17.); vec2 o=ro2(h.x*6.3)*(fract(q)-.5-(h.xy-.5)*.5); o.y*=1.4+3.*h.y; float d=length(o); c+=mix(vec3(1.,.66,.38),vec3(.45,.62,1.),h.w)*step(.55-.25*pow(r1,4.),h.z)*(exp(-d*d*180.)*1.3+exp(-d*13.)*.22)/(1.+f*.5); } return c; }
+    vec3 travel(vec2 p){ vec3 c=vec3(.0012,.0014,.004);
+      for(int i=0;i<6;i++){ float k=fract(float(i)/6.+uZ*.40), s=mix(1.3,46.,k*k); c+=stars(p+float(i)*3.7,s,.35,.06)*smoothstep(0.,.2,k)*smoothstep(1.,.65,k)*(1.-smoothstep(3.6,4.4,uZ))*1.3; }
+      float R=.95*exp(-(uZ-.8)*3.), d=length(p);
+      if(uZ<3.){ c+=vec3(.08,.22,.70)*exp(-max(d-R,0.)/(R*.045+.002))*step(R,d)*(.35+.65*clamp(dot(p/(d+.001),vec2(-.7,.7)),0.,1.))*1.5; if(d<R){ vec3 n=vec3(p/R,sqrt(max(0.,1.-d*d/(R*R)))); c=planet(n)+vec3(.08,.22,.7)*pow(1.-n.z,3.)*(.3+max(0.,dot(n,normalize(vec3(-.6,.6,.3))))); } }
+      if(uZ>1.6){ float g=exp(-(uZ-3.)*1.9); c+=galaxy(p,1.35*g,.31,1.8)*smoothstep(1.6,2.9,uZ); }
+      if(uZ>2.9){ float s2=exp(-(uZ-4.4)*1.35), f=smoothstep(2.9,3.9,uZ)*(1.-smoothstep(5.,5.7,uZ)); if(f>0.) for(int y=-1;y<=2;y++) for(int x=-2;x<=2;x++){ if(x==0&&y==0) continue; vec4 h=rnd(vec2(x,y)+40.); vec2 q=(vec2(x,y)*vec2(.66,.52)+(h.xy-.5)*.42)*s2; c+=galaxy(p-q,(.08+.17*h.z)*s2,h.x*3.,1.2+2.2*h.y)*f; } c+=web(p/(s2*3.))*smoothstep(4.,5.2,uZ)*1.3; }
+      return c; }`;
+  /** 화면 가득 펼쳐지는 먼 풍경 — 카메라가 갈 수 없는 데를 그린다 */
+  const VISTAS = {
+    // 판 위로 솟아오른다: 땅 → 구름 → 행성 → 은하 → 우주의 그물
+    ascend: {
+      uni: () => ({ uZ: 0.2, uH: 0.5, uFog: 0, uRush: 0 }),
+      glsl: `${HASH}${SPACE}
+        vec3 land(vec2 p,float h){ vec2 g=p*h; float e=fb(g*.33+2.), e2=fb(g*1.1+5.), rel=(fb(g*.33+2.+vec2(-.03,.03))-e)*9.+(fb(g*1.1+5.+vec2(-.04,.04))-e2)*3.; float hill=e*.7+e2*.3; vec3 c=mix(vec3(.010,.018,.022),vec3(.050,.060,.078),smoothstep(.35,.75,hill))*(1.+clamp(rel,-.8,1.6)); c=mix(c,vec3(.20,.24,.33)*(1.+rel),smoothstep(.62,.72,hill));
+          float rv=abs(fb(g*.19+9.)-.5); c=mix(c,vec3(.10,.16,.28),smoothstep(.016,.004,rv)); float town=smoothstep(.50,.68,fb(g*.27+20.))*smoothstep(.6,.45,hill); for(int i=0;i<2;i++){ vec2 q=g*(5.+float(i)*7.); vec4 r=rnd(floor(q)+float(i)*9.); vec2 o=fract(q)-.5-(r.xy-.5)*.6; c+=vec3(2.4,1.25,.40)*step(.45,r.z)*exp(-dot(o,o)*60.)*town*(.4+r.w); } c+=vec3(.55,.26,.08)*town*.25;
+          float L=length(g); return c+vec3(3.4,2.,.8)*(exp(-L*L*26.)+.25*exp(-L*3.2)); }
+        void main(){ vec2 p=v*vec2(asp,1.); vec3 c, w=vec3(.30,.37,.55);
+          if(uZ<.28){ c=land(p,uH); for(int i=0;i<4;i++){ float H=1.6+2.6*float(i), q=uH-H; if(q<=0.) continue; vec2 g=p*(q*.55+.05)+float(i)*5.3; float n=fb(g*.9), m=fb(g*2.7+n), d=smoothstep(.44,.80,n*.65+m*.42), sh=clamp((m-fb(g*2.7+n+vec2(-.07,.07)))*3.+.55,0.,1.); c=mix(c,w*(.35+1.1*sh),clamp(d+exp(-q*2.2)*.9,0.,1.)*.92); } }
+          else c=travel(p);
+          c=mix(c,w*(.7+.7*fb(p*1.3+t*.8)),uFog); float r=length(p), an=atan(p.y,p.x); c+=vec3(.7,.85,1.2)*pow(ns(vec2(an*70.,uZ*2.)),13.)*smoothstep(.25,1.5,r)*uRush*2.; gl_FragColor=vec4(c,1.); }`,
+    },
+    // 우주의 끝에서 바라본, 우주만 한 폭발
+    nova: {
+      uni: () => ({ uT: -1, uPull: 1, uSeed: 1 }),
+      glsl: `#define STEPS 34.
+        ${HASH}float uZ=6.;${SPACE}${FIRE}
+        void main(){ vec2 p=v*vec2(asp,1.); float b=max(uT,0.), r=length(p), an=atan(p.y,p.x), go=step(0.,uT); float R=.12+2.9*(1.-exp(-b*1.5))+.16*b*b*b, D=9.5;
+          float Rl=go*(R/D*1.75+b*.55), push=go*exp(-sq((r-Rl)*3.2)); vec2 bp=(p-p/max(r,.01)*push*.30)*uPull; vec3 c=web(bp)*(1.+go*2.4*smoothstep(Rl+.25,Rl-.2,r)*exp(-b*.9));
+          c+=vec3(6.,5.8,5.4)*uSeed*(exp(-r*r*3200.)+.05*exp(-r*20.));
+          if(uT>0.){ vec3 ro=vec3(0.,0.,-D), rd=normalize(vec3(p,1.75)); float jit=rnd(gl_FragCoord.xy).x; vec4 f=ball(ro,rd,R,b,1.25*exp(-b*.30),.90,jit); float cl=length(ro-rd*dot(ro,rd));
+            // 우주를 가로지르는 충격파의 고리 둘
+            for(int i=0;i<1;i++){ vec3 N=normalize(vec3(.16,1.,-.20)); float tt=-dot(ro,N)/dot(rd,N); if(tt<=0.) continue; vec3 x=ro+rd*tt; float rr=length(x), Rr=R*(1.55+.35*float(i))+b*2.2, a1=atan(x.z,x.x), nn=fb(vec2(a1*7.,rr*.7-b*2.)); float ring=exp(-sq((rr-Rr)/(.06+.22*b)))*(.2+1.8*nn*nn)+.8*exp(-max(0.,Rr-rr)*.7)*step(rr,Rr)*pow(fb(vec2(a1*23.,rr*.5-b)),3.); ring*=tt>D?1.-f.a:1.; c+=mix(vec3(3.,3.2,4.2),vec3(3.6,2.2,1.),smoothstep(.4,1.6,b))*ring*exp(-b*.45)*1.6; }
+            c+=vec3(1.7,2.1,3.2)*exp(-abs(cl-R*1.22)*(5./(1.+b)))*exp(-b*.9)*.8; c=c*(1.-f.a)+f.rgb;
+            float ray=pow(ns(vec2(an*43.,b*.6))*.55+ns(vec2(an*97.+3.,b*.9))*.5,6.); c+=vec3(3.6,3.8,4.6)*ray*exp(-r*.6)*exp(-b*2.6)*3.; c+=vec3(3.4,3.6,4.4)*exp(-r*r*(1.2+b*2.))*exp(-b*4.)*2.; c+=vec3(5.,5.2,6.)*exp(-abs(p.y)*(70.-20.*exp(-b)))*exp(-r*.45)*exp(-b*2.2); c+=vec3(9.)*exp(-b*13.); }
+          gl_FragColor=vec4(c,1.); }`,
+    },
+    // 우주에서 본 충돌: 하늘이 떨어진 행성
+    world: {
+      uni: () => ({ uT: 0, uBack: 0 }),
+      glsl: `#define STEPS 22.
+        ${HASH}float uZ=1.;${SPACE}${FIRE}
+        void main(){ vec2 p=v*vec2(asp,1.); float b=max(uT,.0), jit=rnd(gl_FragCoord.xy).x; vec3 I=normalize(vec3(-.10,.30,-1.)), ro=vec3(0.,0.,-mix(3.4,5.0,uBack)), rd=normalize(vec3(p.x+.10,p.y+.06,1.7)); vec3 c=stars(p,20.,.4,.05)+stars(p+5.,37.,.35,.06)+web(p*.4+2.)*.5;
+          float B=dot(ro,rd), H=B*B-dot(ro,ro)+1., lim=sqrt(max(0.,dot(ro,ro)-B*B)), A=3.6*(1.-exp(-b*.85)), hitT=1e5; c+=mix(vec3(.10,.28,.9),vec3(3.,1.3,.4),min(1.,b*.8))*exp(-max(lim-1.,0.)*14.)*.9;
+          if(H>0.){ hitT=-B-sqrt(H); vec3 n=ro+rd*hitT; vec3 q=vec3(n.x,n.y,-n.z); float an=acos(clamp(dot(n,I),-1.,1.)); vec3 s=planet(q)*1.15; vec3 e1=normalize(cross(I,vec3(0.,1.,0.))), e2=cross(I,e1); float az=atan(dot(n,e2),dot(n,e1));
+            float inn=smoothstep(A,A-.22,an)*step(0.,uT), nn=f3(n*3.1), ck=1.-abs(f3(n*5.2+nn)*2.-1.), rad=abs(fract(az*17./6.28318+.8*nn)-.5); vec3 burnt=vec3(.030,.018,.014)*(.5+nn)+vec3(5.,1.7,.35)*(pow(ck,15.)+smoothstep(.07,.0,rad)*exp(-an*1.3)*.9)*(.35+1.6*exp(-an*1.2)); s=mix(s,burnt,inn);
+            float fr=exp(-sq((an-A)*9.))*step(0.,uT); s+=vec3(8.,5.4,2.6)*fr*(.55+.9*fb(vec2(az*8.,b)))+vec3(2.4,1.3,.5)*exp(-abs(an-A)*3.2)*(1.-inn)*.8*step(0.,uT); s+=vec3(3.,2.,1.1)*exp(-an*2.4)*exp(-b*1.3)*(uT<0.?.5+.5*uT:1.); s+=vec3(.08,.22,.7)*pow(1.-max(0.,dot(n,-rd)),3.)*.8*(1.-inn); c=s; }
+          // 행성을 가로질러 퍼지는 황금빛 고리
+          for(int i=0;i<1;i++){ vec3 N=normalize(I+vec3(.0,.80,.1)); vec3 o2=ro-I*.55; float tt=-dot(o2,N)/dot(rd,N); if(tt>0.&&tt<hitT){ vec3 x=o2+rd*tt; float rr=length(x), Rr=.3+(1.9+.8*float(i))*b*(1.-.10*b), nn=fb(vec2(atan(x.y,x.x)*9.,rr*2.-b*2.)); c+=vec3(4.2,2.5,.85)*(exp(-sq((rr-Rr)*(22./(1.+b*1.4))))*(.2+1.6*nn*nn)+.22*exp(-max(0.,Rr-rr)*2.)*step(rr,Rr)*nn*nn)*exp(-b*.5); } }
+          vec3 base=c; float R=.05+.86*(1.-exp(-b*1.6))+.05*b*b; vec4 f=uT<0.?vec4(0.):ball(ro-I*1.02,rd,R,b*.8,1.5*exp(-b*.33),.08,jit); c=c*(1.-f.a)+f.rgb;
+          // 하늘 밖으로 솟구치는 파편
+          vec2 ip=vec2(I.x,I.y)/( -ro.z+I.z)*1.7-vec2(.10,.06), w=p-ip; float r=length(w), a1=atan(w.y,w.x); for(int i=0;i<3;i++){ float f1=float(i), N=190.+130.*f1, id=floor(a1*N/6.28318), fx=fract(a1*N/6.28318)-.5; vec4 h=rnd(vec2(id,f1*7.)); float hd=(.10+.95*h.x*h.x)*b*(1.-.12*b)+.03, tl=hd*(.25+.35*h.y); c+=vec3(5.,2.8,1.)*step(.62,h.z)*smoothstep(.4,.0,abs(fx))*pow(smoothstep(hd-tl,hd,r),2.)*smoothstep(hd+.01,hd,r)*exp(-b*.9)*(.2+h.w); }
+          c+=vec3(5.,3.9,2.4)*(pow(ns(vec2(a1*43.,b))*.6+ns(vec2(a1*91.,b))*.45,6.)*exp(-r*1.3)*3.+exp(-r*4.)*.8)*exp(-b*2.6)+vec3(6.,4.6,3.)*exp(-abs(w.y)*42.)*exp(-r*.7)*exp(-b*1.3)+vec3(12.)*exp(-b*13.)*step(0.,uT);
+          if(uT<0.){ vec3 hc=I*(1.86-uT*3.4)+vec3(.10,.55,0.)*(-uT); float r0=.88; vec3 oc=ro-hc; float bb=dot(oc,rd), dd=bb*bb-dot(oc,oc)+r0*r0; c=base; c+=vec3(.5,.7,1.6)*exp(-max(0.,sqrt(max(0.,dot(oc,oc)-bb*bb))-r0)*9.)*.8; if(dd>0.){ float ht=-bb-sqrt(dd); vec3 n=(oc+rd*ht)/r0; vec2 g=vec2(atan(n.x,-n.z),asin(clamp(n.y,-1.,1.))); vec3 h=vec3(.006,.012,.04)+vec3(.03,.045,.15)*fb(g*1.7+3.)+vec3(.30,.20,.34)*pow(fb(g*3.+t*.1),3.)*2.; for(int i=0;i<3;i++) h+=stars(g+float(i)*3.1,10.+float(i)*9.,.6,.08)*1.6; float cv=abs(fb(g*2.4+11.)-.5); h+=vec3(5.,2.2,.6)*smoothstep(.03,.0,cv); float low=max(0.,dot(n,-I)); h+=vec3(5.,2.1,.6)*pow(low,3.)*(.6+.8*fb(g*6.-t*2.)); h+=vec3(.5,.7,1.7)*pow(1.-abs(dot(n,rd)),2.6); c=h; } }
+          gl_FragColor=vec4(c,1.); }`,
+    },
+  };
+  const { NOISE: NZ, noiseTex: NT } = GrandStage.kit,
+    lens = new T.Mesh(new T.PlaneGeometry(2, 2)),
+    lensScene = new T.Scene(),
+    lensCam = new T.Camera(),
+    lensMat = {};
+  let lensRT = null;
+  lens.frustumCulled = false;
+  lensScene.add(lens);
+  function vistaMat(id) {
+    if (lensMat[id]) return lensMat[id];
+    const o = VISTAS[id],
+      init = o.uni(),
+      u = { uN: F(NT), t: F(0), asp: F(1) };
+    for (const k in init) u[k] = F(init[k]);
+    return (lensMat[id] = new T.ShaderMaterial({
+      uniforms: u, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
+      fragmentShader: `varying vec2 v; uniform float t,asp,${Object.keys(init).join(',')}; ${NZ}\n${o.glsl}`,
+    }));
+  }
+  /** 먼 풍경 하나를 화면에 건다. show(짙기, 시각) 를 매 프레임 부른다 */
+  function vista(g, id) {
+    const m = vistaMat(id),
+      init = VISTAS[id].uni(),
+      cover = veil(40, { map: F(null) }, 'uniform sampler2D map; void main(){ gl_FragColor=vec4(texture2D(map,v*.5+.5).rgb,a); }', false);
+    for (const k in init) m.uniforms[k].value = init[k];
+    cover.visible = false;
+    g.add(cover);
+    return {
+      u: m.uniforms,
+      show(a, t) {
+        cover.visible = a > 0.002;
+        if (!cover.visible) return;
+        const b = renderer.getDrawingBufferSize(new T.Vector2()),
+          k = weak() ? 0.4 : 0.55,
+          w = Math.ceil(b.x * k),
+          h = Math.ceil(b.y * k),
+          prev = renderer.getRenderTarget(),
+          sh = renderer.shadowMap.needsUpdate;
+        if (!lensRT) lensRT = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, depthBuffer: false });
+        else if (lensRT.width !== w || lensRT.height !== h) lensRT.setSize(w, h);
+        m.uniforms.t.value = t / 1000;
+        m.uniforms.asp.value = b.x / b.y;
+        lens.material = m;
+        renderer.shadowMap.needsUpdate = false;
+        renderer.setRenderTarget(lensRT);
+        renderer.render(lensScene, lensCam);
+        renderer.setRenderTarget(prev);
+        renderer.shadowMap.needsUpdate = sh;
+        cover.u.map.value = lensRT.texture;
+        cover.u.a.value = a;
+      },
+    };
+  }
+
+  /* ----- 삼천대천세계: 우주 한가운데에서 잇달아 터지는 빛 ----- */
   const COSM = {
-    sky: `${HASH}
-      vec3 planet(vec3 n){ vec2 m=n.xy/(1.15+n.z)*3.2; float ld=fb(m*1.7+3.),de=ns(m*9.); float land=smoothstep(.52,.56,ld+(de-.5)*.06);
-        vec3 s=mix(vec3(.004,.018,.055),mix(vec3(.028,.034,.018),vec3(.11,.08,.045),de),land); s=mix(s,vec3(.32,.35,.40),smoothstep(.50,.74,fb(m*2.6+vec2(t*.02,7.)))*.8);
-        float L=clamp(dot(n,normalize(vec3(-.6,.6,.5))),0.,1.); return s*L*2.6+vec3(1.,.55,.2)*step(.78,ns(m*22.))*land*smoothstep(.25,0.,L)*.7; }
-      vec3 galaxy(vec2 p,float s,float sd,float sq1){ p/=s; p.y*=sq1; p=ro2(sd*6.)*p; float r=length(p); if(r>1.7) return vec3(0.); float an=atan(p.y,p.x), n=fb(p*3.6+sd*50.),n2=fb(p*10.+sd*90.);
-        float arm=.5+.5*cos(2.*an-6.5*log(r+.05)+sd*4.+(n-.5)*4.), b=exp(-r*3.)*(.18+1.5*pow(arm,2.6)*smoothstep(.04,.35,r))*(.45+1.1*n2); b*=1.-.65*smoothstep(.5,.68,n2)*smoothstep(.1,.3,r);
-        return (mix(vec3(1.,.62,.30),vec3(.24,.40,1.),smoothstep(.06,.55,r+n*.15))*b*1.35+vec3(1.,.74,.44)*exp(-r*r*90.)*1.2+vec3(1.,.35,.45)*step(.74,n2)*b*1.2)*smoothstep(1.65,.7,r); }
-      vec3 travel(vec2 p){ vec3 c=vec3(.0012,.0014,.004);
-        for(int i=0;i<6;i++){ float k=fract(float(i)/6.+uZ*.40), s=mix(1.3,46.,k*k); c+=stars(p+float(i)*3.7,s,.35,.06)*smoothstep(0.,.2,k)*smoothstep(1.,.65,k)*(1.-smoothstep(3.6,4.4,uZ))*1.3; }
-        float R=.95*exp(-(uZ-.8)*3.), d=length(p);
-        if(uZ<3.){ c+=vec3(.08,.22,.70)*exp(-max(d-R,0.)/(R*.045+.002))*step(R,d)*(.35+.65*clamp(dot(p/(d+.001),vec2(-.7,.7)),0.,1.))*1.5; if(d<R){ vec3 n=vec3(p/R,sqrt(max(0.,1.-d*d/(R*R)))); c=planet(n)+vec3(.08,.22,.7)*pow(1.-n.z,3.)*(.3+max(0.,dot(n,normalize(vec3(-.6,.6,.3))))); } }
-        if(uZ>1.6){ float g=exp(-(uZ-3.)*1.9); c+=galaxy(p,1.35*g,.31,1.8)*smoothstep(1.6,2.9,uZ); }
-        if(uZ>2.9){ float s2=exp(-(uZ-4.4)*1.35), f=smoothstep(2.9,3.9,uZ); for(int y=-1;y<=2;y++) for(int x=-2;x<=2;x++){ if(x==0&&y==0) continue; vec4 h=rnd(vec2(x,y)+40.); vec2 q=(vec2(x,y)*vec2(.66,.52)+(h.xy-.5)*.42)*s2; c+=galaxy(p-q,(.08+.17*h.z)*s2,h.x*3.,1.2+2.2*h.y)*f; } c+=stars(p/s2,26.,.4,.08)*vec3(1.,.8,.6)*f*.6; }
-        return c; }
-      // 우주의 끝에 서 있던 다섯 기둥 — 손가락
-      vec3 pillars(vec2 p){ p*=uPull; vec3 c=vec3(.0025,.0015,.0012)+stars(p,34.,.22,.05)*.35; float neb=fb(p*2.2+3.); c+=vec3(.20,.075,.018)*pow(neb,2.5)*2.2;
-        for(int i=0;i<5;i++){ float fi=float(i), s=i==0?0.:(mod(fi,2.)<.5?1.:-1.), o=i==0?0.:(i<3?1.:2.), X=s*(o<1.5?.62*o:1.32), w=.12+.045*o, B=-.12-.10*o, TP=1.95-.36*o;
-          w*=1.+.35*exp(-max(p.y-B,0.)*9.); float x=(p.x-X*(1.+.05*p.y))/w, q=clamp((p.y-(TP-w*1.25))/(w*1.25),0.,1.); x/=max(sqrt(1.-q*q),.02);
-          float k=smoothstep(1.01,.985,abs(x))*step(p.y,TP); if(k<=0.) continue; float nz=sqrt(max(0.,1.-x*x)), th=asin(clamp(x,-1.,1.)), tx=fb(vec2(th*1.8+fi*3.1,p.y*1.6)), fl=ns(vec2(th*9.+fi*7.,p.y*1.1));
-          float side=i==0?.75*nz:clamp(-x*s*.75+.35,0.,1.), near=max(exp(-length(vec2(X*.8,p.y*.9))*1.1),.34); vec3 g=mix(vec3(.030,.009,.002),vec3(.95,.42,.09),pow(side,1.4)*near*1.6)*(.25+2.1*tx*tx)*(.65+.7*fl);
-          for(int j=0;j<2;j++){ float jy=p.y-TP*(.42+.30*float(j))-.02*nz; g*=1.-.45*exp(-sq(jy*26.)); g+=vec3(1.,.5,.15)*exp(-sq((jy-.025)*40.))*.12*nz; } g+=vec3(1.,.55,.18)*pow(1.-nz,5.)*.4*near;
-          c=mix(c,mix(vec3(.10,.040,.012)*(.4+neb),g,smoothstep(1.7,.25,p.y)),k); }
-        return c; }
-      // 천 개의 팔, 그 끝마다 하나의 세계
-      vec3 worlds(vec2 p){ vec3 c=vec3(.026,.009,.003)*exp(-length(p)*1.2); p/=max(.02,1.-uGath); p.x/=1.32; float r=length(p), an=atan(p.y,p.x);
-        for(int i=0;i<8;i++){ float f=float(i), R=(.42+f*.17)*smoothstep(0.,1.,clamp(uWorld*2.2-f*.14,0.,1.)); if(R<.05) continue; float N=18.+f*f*.9+f*7., u=an/6.28318+f*.013+.004*sin(t*.7+f), id=floor(u*N), x=(fract(u*N)-.5)/N*6.28318; vec4 h=rnd(vec2(id,f*5.+2.));
-          float a0=x-.10*sin(clamp(r/R,0.,1.)*3.1416), arm=exp(-sq(a0*r*(95.-6.*f)))*smoothstep(R,R*.9,r)*smoothstep(.05,.3,r)*(.12+.65*pow(r/R,2.)); vec2 q=vec2(x*r,r-R*(1.+.04*(h.x-.5))); float d=length(q), s=.021-.0012*f;
-          vec3 k=h.y<.33?vec3(1.,.42,.12):(h.y<.66?vec3(.3,.55,1.):vec3(1.,.74,.36)); c+=vec3(1.,.62,.24)*arm*.95*(1.-.06*f)+k*(exp(-d*d/(s*s))*(.5+1.1*h.z)+exp(-d*34.)*.16)*(1.-.07*f)+vec3(1.,.72,.36)*smoothstep(.005,.001,abs(d-s*1.7))*.55; }
-        c+=vec3(1.6,1.05,.45)*(exp(-r*r*50.)*1.2+exp(-r*5.)*.35); float hl=abs(r-.30); c+=vec3(1.,.66,.26)*(smoothstep(.008,.001,hl)+smoothstep(.004,.001,abs(r-.335))*.6)*smoothstep(0.,.3,uWorld); return c*(1.+3.*uGath); }
+    sky: `${HASH}${SPACE}
       // 연달아 터지는 폭발: 새하얀 빛이 나가고, 그 뒤를 새까만 그을음이 좇는다
       float front(float b){ return .05+1.05*(1.-exp(-b*4.4))+5.4*b*b; }
       vec3 burst(vec2 p,vec3 c){ float r=length(p), an=atan(p.y,p.x); vec2 dir=p/max(r,.001);
-        for(int i=0;i<7;i++){ float b=uT-float(i)*uGap; if(b<=0.||float(i)>uN2+.5) break; float R=front(b), last=step(uN2-.5,float(i)); vec2 q=dir*(1.6+float(i)*2.7)+vec2(r*1.9-b*5.5,float(i)*9.);
-          float n=fb(q*1.7+dir*r*2.2), m=fb(q*4.1+n*3.), e=R*(.80+.38*n+.10*m), hot=smoothstep(e,e*.90,r);
-          float lag=.085, K=front(max(0.,b-lag))*(.50+.95*fb(q*2.3+31.)+.30*(m-.4))*step(lag,b)*(1.-last), soot=smoothstep(K,K*.86,r);
-          float vein=pow(1.-abs(fb(q*3.1+n*2.4)*2.-1.),9.); vec3 fire=mix(vec3(1.3,1.5,2.),vec3(2.5,2.52,2.6),smoothstep(e,e*.72,r))*(.80+.34*n); c=mix(c,fire,hot); c+=vec3(1.1,1.35,2.)*exp(-max(0.,r-e)*(9.-4.*last))*(1.-hot)*exp(-b*2.2);
-          c=mix(c,vec3(.0015,.0015,.002)+vec3(.022,.022,.026)*smoothstep(.45,.8,m)+vec3(1.1,1.2,1.4)*vein*exp(-b*8.),soot); }
+        for(int i=0;i<7;i++){ float b=uT-float(i)*uGap; if(b<=0.||float(i)>uN2+.5) break; float R=front(b), last=step(uN2-.5,float(i)); vec2 q=dir*(1.1+.5*r)*smoothstep(0.,.55,r)+p*2.6+vec2(float(i)*5.3-b*1.7,float(i)*9.+b*1.1);
+          float n=fb(q*1.7-dir*b*3.), m=fb(q*4.1+n*3.), e=R*(.80+.38*n+.10*m), hot=smoothstep(e,e*.90,r);
+          float lag=.060, K=front(max(0.,b-lag))*(.62+.95*fb(q*2.3+31.)+.55*(m-.4)+.35*(fb(q*7.3+n*4.)-.5))*step(lag,b)*(1.-last), soot=smoothstep(K,K*.86,r);
+          float vein=pow(1.-abs(fb(q*3.1+n*2.4)*2.-1.),30.); vec3 fire=mix(vec3(1.3,1.5,2.),vec3(2.5,2.52,2.6),smoothstep(e,e*.72,r))*(.80+.34*n); c=mix(c,fire,hot); c+=vec3(1.1,1.35,2.)*exp(-max(0.,r-e)*(9.-4.*last))*(1.-hot)*exp(-b*2.2);
+          c=mix(c,vec3(.0015,.0015,.002)+vec3(.022,.022,.026)*smoothstep(.45,.8,m)+vec3(1.1,1.2,1.4)*vein*exp(-b*12.),soot); }
         float ray=pow(ns(vec2(an*15.,uT*3.))*.6+ns(vec2(an*37.+5.,uT*5.))*.5,5.); return c+vec3(1.6,1.8,2.2)*ray*exp(-r*1.7)*step(.001,uT)*exp(-fract(uT/uGap)*6.); }
-      vec3 sky(vec3 d){ vec2 p=(d.xy/max(.12,-d.z)-uSun)*2.15; vec3 c=vec3(0.);
-        if(uFin<.999&&uDark<.999) c=travel(p*(1.+.15*uFin)); if(uFin>.001) c=mix(c,pillars(p),uFin); if(uWorld>.001) c=mix(c,worlds(p),smoothstep(0.,.16,uWorld)); c*=1.-uDark;
-        float r=length(p); c+=vec3(7.,6.7,6.)*uDot*(exp(-r*r*5200.)+.09*exp(-r*30.))+vec3(6.,5.9,5.6)*uLine*(exp(-abs(p.y)*230.)+.12*exp(-abs(p.y)*24.))*smoothstep(uLine*3.2,uLine*3.2-.7,abs(p.x));
-        if(uT>0.) c=burst(p,c); return c; }`,
-    floor: `vec3 deck(vec3 w,float r,vec3 c){ vec2 q=w.xz-uMid; float l=length(q), an=atan(q.y,q.x), k=smoothstep(uOpen*13.,uOpen*13.-2.,l)*(1.-uDark);
-        float g=0.; for(int i=0;i<4;i++){ float R=1.9+float(i)*2.1; g+=smoothstep(.045,.0,abs(l-R)); float n=8.*pow(2.,min(float(i),2.)), a=abs(fract((an+t*.03*(mod(float(i),2.)*2.-1.))*n/6.28318)-.5)*2., x=(l-R)/2.1; if(x>0.&&x<1.) g+=smoothstep(.05,.0,abs(a-.92*pow(sin(3.1416*pow(x,.62)),.78))*R/n*3.)*.8; }
-        c=c*.62+vec3(1.5,.86,.27)*g*k*.55*exp(-l*.10);
-        if(uT>0.){ float d=length(w.xz-uL); c+=vec3(1.5,1.6,1.9)*exp(-fract(uT/uGap)*2.6)*1.6/(1.+d*d*.012)*(.8+.4*ns(vec2(atan(w.x-uL.x,w.z-uL.y)*34.,1.))); } return c; }`,
+      vec3 sky(vec3 d){ vec2 p=(d.xy/max(.12,-d.z)-uSun)*2.15; vec3 c=web(p*.5)*1.6; return uT>0.?burst(p,c):c; }`,
+    floor: `vec3 deck(vec3 w,float r,vec3 c){ c*=.8; if(uT>0.){ float d=length(w.xz-uL); c+=vec3(1.5,1.6,1.9)*exp(-fract(uT/uGap)*2.6)*1.6/(1.+d*d*.012)*(.8+.4*ns(vec2(atan(w.x-uL.x,w.z-uL.y)*34.,1.))); } return c; }`,
     base: C(0.001, 0.001, 0.003),
     rim: C(3, 1.8, 0.6),
     refl: 0.6,
@@ -106605,7 +106701,7 @@ const Myth = (() => {
     reach: 40,
   };
   const V2 = (x, y) => new T.Vector2(x, y),
-    cosmUni = () => ({ uZ: 0.72, uFin: 0, uPull: 1, uWorld: 0, uGath: 0, uDark: 0, uDot: 0, uLine: 0, uT: 0, uGap: 0.33, uN2: 4, uOpen: 0, uSun: V2(0, 0.2), uMid: V2(0, 0), uL: V2(0, 0) });
+    cosmUni = () => ({ uZ: 5.6, uT: 0, uGap: 0.33, uN2: 4, uSun: V2(0, 0.2), uL: V2(0, 0) });
 
   /* ----- 끝이 보이지 않는 성당 → 유리가 깨지고 벽이 걷힌 폭풍의 하늘 ----- */
   const NAVE = {
@@ -106674,7 +106770,9 @@ const Myth = (() => {
 
   /* ----- 아틀라스가 이고 있는 하늘 ----- */
   const FIRM = {
-    sky: `${HASH}
+    sky: `
+#define STEPS 15.
+${HASH}${FIRE}
       vec3 heaven(vec3 n){ vec2 g=vec2(atan(n.x,n.z)+t*.05,asin(clamp(n.y,-1.,1.))); float bd=g.y*.8+g.x*.35+.35*(fb(g*2.)-.5), mw=exp(-bd*bd*9.), dk=fb(g*4.2+9.); vec3 c=vec3(.006,.012,.040)+vec3(.028,.040,.135)*fb(g*1.7+3.)+mw*(vec3(.16,.12,.32)*smoothstep(.3,.8,fb(g*3.1-7.))+vec3(.32,.19,.15)*smoothstep(.45,.9,fb(g*5.3+2.)))*(1.-.75*smoothstep(.45,.75,dk));
         for(int i=0;i<4;i++){ float f=float(i); vec2 q=g*(13.+f*13.); vec4 s=rnd(floor(q)+f*31.); vec2 d=fract(q)-.5-(s.yz-.5)*.7; float h=dot(d,d); c+=step(.78-.12*f-.12*mw,s.x)*(exp(-h*(420.-70.*f))*4./(1.+f*.5)+.06*exp(-h*50.)*step(.95,s.x))*mix(vec3(.8,.9,1.2),vec3(1.3,1.,.7),s.w); }
         vec2 m=abs(fract(g*vec2(24.,12.)/6.28318)-.5); c+=vec3(1.7,1.15,.42)*(smoothstep(.492,.499,m.x)+smoothstep(.492,.499,m.y))*.20; vec2 z=vec2(g.x*8./6.28318,g.y); c+=vec3(1.8,1.2,.45)*(smoothstep(.010,.002,abs(g.y-.41*sin(g.x+1.)))+.5*smoothstep(.006,.001,abs(g.y-.41*sin(g.x+1.)-.05)))*.5;
@@ -106685,9 +106783,10 @@ const Myth = (() => {
         vec3 oc=uCam-uG; float b=dot(oc,d), D=b*b-dot(oc,oc)+uR0*uR0, near=max(sqrt(max(dot(oc,oc)-b*b,0.))-uR0,0.)*step(b,0.);
         if(D>0.){ float s=sqrt(D), q=-b-s; if(q<0.) q=-b+s; if(q>0.){ vec3 n=(uCam+d*q-uG)/uR0; float ed=clamp(abs(dot(n,d)),0.,1.); vec3 s1=heaven(n)*(1.25+.5*ed); s1+=mix(vec3(.10,.24,.85),vec3(4.,1.5,.4),uHot)*pow(1.-ed,mix(3.4,2.,uHot))*1.1; s1+=vec3(5.,2.2,.7)*uHot*smoothstep(.35,.8,fb(n.xz*4.+vec2(t*.7,-t*2.)))*smoothstep(.2,-.9,n.y)*.8; c=s1; } }
         else c+=mix(vec3(.07,.18,.62),vec3(3.,1.2,.35),uHot)*exp(-near*(.26-.12*uHot))*.8;
+        if(uBoom>0.){ vec4 f=ball(uCam-uBC,d,uBR,uBoom*.7,1.5*exp(-uBoom*.35),.06,rnd(gl_FragCoord.xy).x); vec3 e=normalize(uBC+vec3(0.,uBR*.3,0.)-uCam); float g=max(0.,dot(e,d)); c+=(vec3(3.4,1.6,.45)*pow(g,5.)*.6+vec3(4.,2.9,1.5)*pow(g,24.)*.7)*uBA; vec2 q=d.xz/(d.y+.05); float n=fb(q*.8), ring=exp(-sq((length(q-e.xz/(.3))-uBoom*4.)*1.4)); c+=vec3(2.4,1.2,.5)*ring*n*smoothstep(.02,.2,d.y)*uBA; c=mix(c,c*(1.-f.a)+f.rgb,uBA); }
         return c+vec3(5.,3.8,2.4)*uWhite; }`,
     floor: `vec3 deck(vec3 w,float r,vec3 c){ float tx=fb(w.xz*.9), t2=fb(w.xz*3.1+7.); vec3 o=vec3(.045,.040,.038)*(.4+1.1*tx)*(.6+.7*t2)*(1.+1.2*uHot)+c*.45; vec2 p=w.xz-uMid; float l=length(p), an=atan(p.y,p.x), k=abs(fract(an*11./6.28318+.5*fb(p*.3))-.5)*l*.5, v2=abs(fb(p*.55+3.)-.5);
-        o+=(vec3(4.6,2.,.6)*smoothstep(.10,.0,k-.01)*exp(-l*.10)+vec3(3.6,1.4,.4)*smoothstep(.022,.0,v2)*.8)*smoothstep(uRift*26.,uRift*26.-3.,l)*uGlow; float sh=smoothstep(uCast*15.,uCast*15.-5.,l); return o*(1.-.85*sh*step(.01,uCast)); }`,
+        o+=(vec3(4.6,2.,.6)*smoothstep(.10,.0,k-.01)*exp(-l*.10)+vec3(3.6,1.4,.4)*smoothstep(.022,.0,v2)*.8)*smoothstep(uRift*26.,uRift*26.-3.,l)*uGlow; float sh=smoothstep(uCast*15.,uCast*15.-5.,l); o*=1.-.85*sh*step(.01,uCast); if(uBoom>0.) o+=(vec3(.22,.10,.04)+vec3(1.6,.75,.24)*exp(-max(0.,w.z-uBC.z-uBR*.8)*.055))*(.35+tx)*uBA; return o; }`,
     base: C(0.003, 0.003, 0.006),
     rim: C(2.6, 1.3, 0.5),
     refl: 0.5,
@@ -106695,16 +106794,41 @@ const Myth = (() => {
     dim: 0.5,
     reach: 46,
   };
-  const firmUni = () => ({ uCrack: 0, uHot: 0, uVoid: 0, uWhite: 0, uRift: 0, uGlow: 1, uCast: 0, uR0: 24, uG: V3(0, 40, 0), uMid: V2(0, 0) });
+  const firmUni = () => ({ uBoom: 0, uBR: 10, uBA: 1, uCon: 0, uBC: V3(0, 0, -50), uCrack: 0, uHot: 0, uVoid: 0, uWhite: 0, uRift: 0, uGlow: 1, uCast: 0, uR0: 24, uG: V3(0, 40, 0), uMid: V2(0, 0) });
   const REALMS = { shakyamuni: [COSM, cosmUni], jesus: [NAVE, naveUni], celestial: [FIRM, firmUni] };
-  for (const id in REALMS) PREP[id] = async () => GrandStage.kit.warm([{ ...REALMS[id][0], uni: REALMS[id][1]() }]);
+  /** 처음 쓸 때 멈칫하지 않게 그림들을 미리 만들어 둔다: 세상 · 먼 풍경 · 물건 */
+  const KIT = {
+    shakyamuni: [['shakyamuni', 'lotus'], ['ascend', 'nova'], () => [wake(9), bloomFlower(1)]],
+    jesus: [['jesus', 'seas'], [], () => [rood(), tide(), wings(1), dustWall()]],
+    celestial: [['celestial'], ['world'], () => [pillars(9, 3), dustWall()]],
+  };
+  for (const id in KIT)
+    PREP[id] = async () => {
+      const [worlds, far, make] = KIT[id],
+        g = new T.Group(),
+        prev = renderer.getRenderTarget();
+      g.add(...make());
+      renderer.setRenderTarget(composer.renderTarget1);
+      renderer.compile(g, camera, scene);
+      for (const k of far) {
+        await wait(120);
+        lens.material = vistaMat(k);
+        renderer.setRenderTarget(composer.renderTarget1);
+        renderer.compile(lensScene, lensCam);
+        renderer.setRenderTarget(prev);
+      }
+      renderer.setRenderTarget(prev);
+      (KEEP[id] = g).visible = false; // 재질을 버리면 셰이더도 사라진다
+      GrandStage.kit.warm(worlds.map(k => ({ ...REALMS[k][0], uni: REALMS[k][1]() })));
+    };
+  const KEEP = {};
 
   /* ---------- 장면을 짜는 도구 ---------- */
   /** 화면을 덮는 막. u.w: 흰빛 · u.k: 어둠 · u.ink: 흰 화면을 갉아먹는 검은 잔향 */
   const shroud = () =>
-    veil(62, { w: F(0), k: F(0), ink: F(0), at: F(V2(0, 0)) }, `uniform float asp,w,k,ink; uniform vec2 at; void main(){ vec2 p=(v-at)*vec2(asp,1.); float r=length(p), an=atan(p.y,p.x); vec2 dr=p/max(r,.001); vec2 fl=dr*(2.2+r)+p*1.5-dr*t*1.3; float n=fb(fl), m=fb(fl*3.1+n*2.5);
+    veil(62, { w: F(0), k: F(0), ink: F(0), at: F(V2(0, 0)) }, `uniform float asp,w,k,ink; uniform vec2 at; void main(){ vec2 p=(v-at)*vec2(asp,1.); float r=length(p), an=atan(p.y,p.x); vec2 dr=p/max(r,.001); vec2 fl=dr*(1.2+r)*smoothstep(0.,.8,r)+p*2.4-dr*t*.9*smoothstep(0.,.5,r); float n=fb(fl), m=fb(fl*3.1+n*2.5);
         float hole=ink*3.3-.55, z=r+(n-.5)*1.5+(m-.5)*.75, e=smoothstep(hole+.05,hole-.05,z)*step(.001,ink), ring=0.; for(int i=0;i<3;i++){ float R=hole+.30+.34*float(i); ring=max(ring,smoothstep(.07,.03,abs(z-R+.10*(m-.5)))*(.9-.25*float(i))); }
-        float blk=clamp(max(e,ring*step(.001,ink)*smoothstep(0.,.12,ink)),0.,1.); vec3 c=vec3(2.4)*w*(1.-blk); float al=max(clamp(w,0.,1.),0.); vec3 mote=vec3(0.); if(k>.01) for(int i=0;i<3;i++){ float f=float(i); vec2 q=v*vec2(asp,1.)*(2.6+f*1.9)+vec2(sin(t*.5+f*2.)*.5,t*(.34+f*.1)), g=floor(q); vec4 h=rnd(g+f*31.); vec2 o=fract(q)-.5-(h.xy-.5)*.7; mote+=vec3(1.6,1.6,1.7)*step(.82,h.z)*exp(-dot(o,o)*1500./(1.+f)); }
+        float blk=clamp(max(e,ring*step(.001,ink)*smoothstep(0.,.12,ink)),0.,1.); vec3 c=vec3(2.4)*smoothstep(0.,.45,w)*(1.-blk); float al=max(clamp(w,0.,1.),0.); vec3 mote=vec3(0.); if(k>.01) for(int i=0;i<3;i++){ float f=float(i); vec2 q=v*vec2(asp,1.)*(2.6+f*1.9)+vec2(sin(t*.5+f*2.)*.5,t*(.34+f*.1)), g=floor(q); vec4 h=rnd(g+f*31.); vec2 o=fract(q)-.5-(h.xy-.5)*.7; mote+=vec3(1.6,1.6,1.7)*step(.82,h.z)*exp(-dot(o,o)*1500./(1.+f)); }
         gl_FragColor=vec4(c+mote*k,max(al,k)*a); }`, false);
   /** 카드가 일어선다. k: 선 정도 */
   const lean = (v, a) => (v.side === 0 ? -a : a),
@@ -106819,7 +106943,7 @@ const Myth = (() => {
       geo,
       fxMat({ top: F(66), hot: F(0), fire: F(0), lit: F(1), bolt: F(0), melt: F(0), sun: F(V3(0, 80, -60)) }, `varying vec3 vp,vw,vn; uniform float top,hot,fire,lit,bolt,melt; uniform vec3 sun;
         float ln(float x,float w){ return smoothstep(w,w*.25,abs(x)); }
-        void main(){ vec3 n=normalize(vn), e=normalize(cameraPosition-vw); vec3 q=vp; bool fr=abs(q.z)>2.9; float onArm=step(${(w + 0.4).toFixed(1)},abs(q.x)); vec2 u=onArm>.5?vec2(q.y-${y.toFixed(1)},abs(q.x)):vec2(q.x,q.y); float hw=${w.toFixed(1)};
+        void main(){ if(vw.y<.0) discard; vec3 n=normalize(vn), e=normalize(cameraPosition-vw); vec3 q=vp; bool fr=abs(q.z)>2.9; float onArm=step(${(w + 0.4).toFixed(1)},abs(q.x)); vec2 u=onArm>.5?vec2(q.y-${y.toFixed(1)},abs(q.x)):vec2(q.x,q.y); float hw=${w.toFixed(1)};
           float tx=fb(q.xy*.55+q.z), t2=fb(q.xy*2.3+q.z*3.); vec3 al=mix(vec3(.17,.145,.12),vec3(.36,.31,.25),tx)*(.75+.5*t2);
           // 돌을 쌓은 이음매 — 하나가 카드 한 장보다 크다
           float jy=abs(fract(u.y/3.2)-.5)*3.2, row=floor(u.y/3.2), jx=abs(fract(u.x/2.9+.5*mod(row,2.))-.5)*2.9; al*=1.-.6*max(ln(jy-1.6,.10),ln(jx-1.45,.09)); al*=.86+.28*rnd(vec2(row,floor(u.x/2.9+.5*mod(row,2.)))).x;
@@ -107006,108 +107130,7 @@ const Myth = (() => {
       CamRig.reset(2.4);
     }
   };
-  /** 업보 하나가 깨어난다: 그 적의 잔상이 등 뒤에서 일어나 똑같이 달려든다 */
-  function requite(c, foe, h, i = 0, from = null) {
-    if (!foe) return Promise.resolve();
-    const g = stageGroup(),
-      m = ghost(foe),
-      R = prng(foe.uid * 31 + i * 7 + 1),
-      back = foe.home.clone().sub(from || c.uv.home).setY(0).normalize(),
-      side = V3(-back.z, 0, back.x).multiplyScalar((i % 2 ? 1 : -1) * (0.35 + 0.5 * R())),
-      a = foe.home.clone().add(back.clone().multiplyScalar(1.25)).add(side).setY(1.15);
-    g.add(m);
-    Snd.bronze(294 + 49 * (i % 4), 0.07);
-    return play(g, 620, (p, t, cue) => {
-      m.u.t.value = t / 1000;
-      const go = ease.inCubic(phase(t, 270, 400)),
-        w = ease.outCubic(phase(t, 0, 240));
-      m.position.lerpVectors(a, up(foe.home, 0.2), go);
-      m.position.y += 0.25 * w * (1 - go);
-      m.rotation.set(-Math.PI / 2 + 0.5 * w * (1 - go), 0, (i % 2 ? 1 : -1) * 0.5 * w * (1 - go));
-      m.u.a.value = 0.95 * w * (1 - smooth(phase(t, 400, 600)));
-      cue(400, () => {
-        Snd.slap();
-        burst(foe.chest, { count: few(26), speed: 3.2, color: [GOLD, PALE, EMBER], size: 0.05, life: 0.5, stretch: 0.05 });
-        ringBurst(foe.chest, camera.position.clone().sub(foe.chest), GOLD.clone(), 1.9, 360);
-        if (h) c.impact([h], { hitstop: 34, shake: 0.22, knock: 0.2, sparks: false });
-      });
-    });
-  }
   const karmaHits = c => c.seg.filter(e => e.t === 'hit' && e.kind === 'karma');
-  async function fillip(c) {
-    const { uv, tv } = c;
-    if (!tv) return;
-    const g = stageGroup(),
-      halo = mandala(4.4, 8, GOLD, false),
-      dot = uv.root.position.clone().add(V3(0, 1.0, 0.1)),
-      dir = tv.chest.clone().sub(dot).normalize(),
-      far = tv.chest.clone().add(dir.clone().setY(0).normalize().multiplyScalar(1.05)),
-      w = wire(24, { w: 0.02, col: PALE, order: 13, depth: false, hot: 1 });
-    g.add(halo, w);
-    arch(w, dot, far, 0);
-    Snd.room(0.8);
-    BGM.duck(1900 / playSpeed);
-    dusk(1750, 0.5);
-    await play(g, 1500, (p, t, cue) => {
-      halo.u.t.value = t / 1000;
-      w.u.t.value = t / 1000;
-      halo.position.copy(uv.root.position).add(V3(0, 0.95, -0.5));
-      face(halo);
-      halo.u.k.value = ease.outCubic(phase(t, 0, 620)) * (1 - 0.12 * smooth(phase(t, 560, 700)));
-      halo.u.a.value = 0.8 * (1 - smooth(phase(t, 1000, 1480)));
-      cue(20, () => Snd.bronze(196, 0.12));
-      // 손가락 끝에 모인 한 점
-      cue(260, () => starFlash(dot, { size: 0.7, color: GOLD.clone(), core: LIGHT.clone(), dur: 420, rays: 2 }));
-      cue(700, () => {
-        Snd.hiss(3600, 1900, 0.035, 0.42, { q: 2 });
-        w.u.head.value = 1;
-      });
-      w.visible = t > 700;
-      w.u.a.value = (1 - smooth(phase(t, 760, 980))) * 1.2;
-      // 한 박자 늦게, 적의 등 뒤에서 터진다
-      cue(980, () => {
-        Snd.drum(1.5);
-        Snd.bronze(98, 0.2);
-        impactFrame(45);
-        ringBurst(far, dir.clone().negate(), PALE.clone(), 3.6, 560);
-        ringBurst(far, dir.clone().negate(), GOLD.clone(), 2.2, 420);
-        burst(far, { count: few(60), speed: 5.4, color: [PALE, GOLD, EMBER], size: 0.05, life: 0.6, dir, spread: 0.55, stretch: 0.08 });
-        flashLight(far, 0xffd890, 18, 380);
-        c.impact(null, { hitstop: 90, shake: 0.5, knock: 0.42, sparks: false });
-      });
-    });
-    const ks = karmaHits(c);
-    if (ks.length) {
-      tell(tv, '인과응보', 'critl', 0.35);
-      await Promise.all(ks.map((h, i) => wait(i * 130).then(() => requite(c, tv, h, i))));
-    }
-    Snd.room(0);
-    await wait(140);
-  }
-  async function reverie(c) {
-    const e = c.seg.find(x => x.t === 'dream'),
-      v = (e && units[e.uid]) || c.tv;
-    if (!v) return;
-    const g = stageGroup(),
-      flo = lay(mandala(4.2 + v.span, 3, C(2.4, 1.2, 1.7)), v.home);
-    g.add(flo);
-    Snd.room(1);
-    BGM.duck(1800 / playSpeed);
-    dusk(1700, 0.38, [0.03, 0.008, 0.024]);
-    thread(up(c.uv.root.position, 0.9), v.chest, { col: ROSE, h: 1.3, ms: 640 });
-    await play(g, 1500, (p, t, cue) => {
-      flo.u.t.value = t / 1000;
-      flo.u.k.value = ease.outCubic(phase(t, 200, 900));
-      flo.u.a.value = 0.8 * (1 - smooth(phase(t, 1000, 1500)));
-      cue(20, () => Snd.bronze(262, 0.1));
-      cue(300, () => {
-        Snd.strum([392, 494, 587, 740], 0.05, 0.11);
-        swirlSprites(v.home, { n: few(30), tex: TEX.petal, color: C(2.6, 1.3, 1.9), r: 0.8 + v.span * 0.5, h: 1.7, dur: 1250, size: 0.14, spin: 1.8 });
-      });
-      cue(720, () => e && (c.mark(e), dreamOn(v, e)));
-    });
-    Snd.room(0);
-  }
   function dreamOn(v, ev) {
     put('dream', ev.n, v);
     tell(v, '꿈에 잠김', 'buff');
@@ -107122,128 +107145,131 @@ const Myth = (() => {
       at = centre(foes),
       row = rowOf(foes, at),
       waves = foes.map(v => ks.filter(h => h.uid === v.uid)),
-      N = Math.max(3, ...waves.map(w => w.length)), // 마지막 하나 앞에 터지는 수
-      GAP = 440,
-      A = 1000,
-      P = 3250, // 다섯 기둥
-      W = 4650, // 천 개의 세계
-      D = 6350, // 모두 한 점으로
-      X = 7050, // 첫 폭발
-      LAST = X + N * GAP,
-      SWALLOW = LAST + 640,
-      INK = SWALLOW + 420, // 흰 화면을 검은 잔향이 갉아먹는다
+      N = Math.max(3, ...waves.map(w => w.length + 1)), // 판 앞에서 터지는 수
+      GAP = 380,
+      SKY = 1050, // 방을 벗어나 하늘로
+      CLOUD = 2050, // 구름을 뚫는다
+      X = 4350, // 우주에 닿자마자 터진다
+      FLING = X + N * GAP - 120,
+      PULL = X + N * GAP + 160, // 우주의 끝까지 물러난다
+      Z = PULL + 820, // 마지막 폭발
+      SWALLOW = Z + 2450,
+      INK = SWALLOW + 330, // 흰 화면을 검은 잔향이 갉아먹는다
       VOID = INK + 900,
-      BACK = VOID + 420,
+      BACK = VOID + 380,
       END = BACK + 1000,
       s = stagecraft('shakyamuni', at, END),
       { U, realm } = s,
-      halo = mandala(6.4, 8, PALE, false),
+      up1 = vista(s.g, 'ascend'),
+      nova = vista(s.g, 'nova'),
       far = V3(at.x, 0.7, at.z - 6),
       shades = foes.map(v => Legend.shade(v)),
       R = prng(uv.uid * 13 + 5),
       spin = foes.map(() => [R() - 0.5, R() - 0.5, R() - 0.5]),
-      seat = uv.home.clone();
+      seat = uv.home.clone(),
+      held = [...hands[0], ...hands[1]].map(h => h.mesh),
+      eye0 = camera.position.clone(),
+      look0 = CamRig.tLook.clone(),
+      fov0 = CamRig.tFov;
     foes.forEach(v => s.moved.add(v));
     s.moved.add(uv);
-    s.g.add(halo);
-    U.uMid.value.set(at.x, at.z);
     U.uL.value.set(far.x, far.z);
-    U.uN2.value = N;
+    U.uZ.value = 5.6;
+    U.uN2.value = 99;
     U.uGap.value = GAP / 1000;
-    s.eye(V3(seat.x, 2.1, seat.z + 6), V3(seat.x, 1.7, seat.z), 44, 4);
     Snd.room(1);
     try {
       await play(s.g, END, (_, t, cue) => {
         const T1 = Math.max(0, t - X) / 1000,
-          boom = t >= X && t < VOID;
-        realm.reveal(t < VOID ? ease.outCubic(phase(t, 60, A)) : 0);
-        // 눈을 뜬다: 카드가 떠오르고 등 뒤에 만다라가 핀다
-        const rise = ease.inOutCubic(phase(t, 60, 900)),
-          leave = ease.inCubic(phase(t, 1150, 1900));
-        uv.offset.y = 1.3 * rise + 9 * leave;
-        uv.root.visible = leave < 1 || t >= VOID;
-        uv.extraRot.x = lean(uv, 1.1 * rise);
-        halo.position.copy(uv.root.position).add(V3(0, 0.15, -0.55));
-        face(halo);
-        halo.u.t.value = t / 1000;
-        halo.u.k.value = ease.outCubic(phase(t, 250, 1100));
-        halo.u.a.value = 0.8 * (1 - smooth(phase(t, 1300, 1800)));
-        // 별과 은하를 지나 우주의 끝까지
-        const go = phase(t, 950, P + 250);
-        U.uZ.value = mix(0.72, 5, Math.pow(go, 1.25));
-        U.uOpen.value = ease.outCubic(phase(t, 700, 2600)) * (1 - phase(t, D, X - 200));
-        U.uFin.value = smooth(phase(t, P, P + 600));
-        U.uPull.value = 1 + 1.45 * ease.inOutCubic(phase(t, P + 250, W));
-        U.uWorld.value = t < W ? 0 : phase(t, W, W + 1300);
-        U.uGath.value = ease.inCubic(phase(t, D - 350, D + 230)) * 0.97;
-        U.uDark.value = smooth(phase(t, D, D + 260));
-        U.uDot.value = smooth(phase(t, D - 50, D + 150)) * (t < X ? 1 + 1.6 * phase(t, X - 140, X) : 0);
-        U.uLine.value = t < X ? ease.inOutCubic(phase(t, X - 150, X)) : 0;
+          boom = t >= X && t < PULL;
+        realm.reveal(t > CLOUD && t < VOID ? 1 : 0);
+        // 눈을 뜬다: 모두 멈추고, 카드 게임을 내려다보며 똑바로 솟구친다
+        if (t < X) {
+          const k = ease.inOutCubic(phase(t, 60, 800)),
+            y = 8.5 + 78 * phase(t, 520, SKY + 420) ** 3.2,
+            mid = V3(0, 0, 0).lerp(seat, 0.35);
+          s.eye(eye0.clone().lerp(V3(mid.x, y, mid.z + 0.05 + 0.10 * y * (1 - phase(t, 700, SKY))), k), look0.clone().lerp(mid, k), mix(fov0, 52, k), 9, true);
+          uv.offset.y = 0.5 * ease.outCubic(phase(t, 80, 600));
+          if (t < CLOUD) held.forEach(m => (m.visible = false));
+        }
+        uv.root.visible = t < CLOUD || t >= VOID;
+        const go = phase(t, CLOUD - 150, X);
+        up1.u.uH.value = 0.42 * Math.exp(3.5 * phase(t, SKY, CLOUD) ** 1.3);
+        up1.u.uZ.value = t < CLOUD ? 0 : mix(0.3, 5.6, go ** 1.12);
+        up1.u.uFog.value = t < CLOUD ? ease.inCubic(phase(t, CLOUD - 420, CLOUD)) : 1 - smooth(phase(t, CLOUD, CLOUD + 330));
+        up1.u.uRush.value = phase(t, CLOUD, CLOUD + 300) * (1 - phase(t, X - 700, X - 100));
+        if (t < X + 40) up1.show(t < X ? smooth(phase(t, SKY, SKY + 330)) : 0, t);
+        // 쉴 새 없이 터진다: 흰빛, 그 뒤를 좇는 검은 잔향
         U.uT.value = boom ? T1 : 0;
-        const k = ease.outCubic(phase(t, 1500, 2300)),
-          hush = phase(t, D, X);
-        if (t < VOID)
+        if (t >= X && t < PULL)
           foes.forEach((v, i) => {
-            const f = Math.max(0, t - (LAST + 240 + row[i] * -60 + 40 * Math.abs(spin[i][0]))) / 1000,
-              hit = boom ? Math.exp(-((T1 / (GAP / 1000)) % 1) * 3) : 0,
-              q = (0.012 * hush + 0.05 * hit) * Math.sin(t * 0.11 + i * 2),
+            const f = Math.max(0, t - (FLING + 40 * Math.abs(spin[i][0]))) / 1000,
+              hit = Math.exp(-((T1 / (GAP / 1000)) % 1) * 3),
+              q = 0.05 * hit * Math.sin(t * 0.11 + i * 2),
               [a1, a2, a3] = spin[i];
-            stand(v, k, row[i]);
+            stand(v, 1, row[i]);
             v.offset.x = q + a1 * 7 * f;
             v.offset.y += (4 + 6 * a2) * f + 0.4 * q;
             v.offset.z = 0.22 * hit + 34 * f * f;
-            v.extraRot.x = lean(v, 1.16 * k + 0.12 * hit - 9 * f * (1 + a3));
+            v.extraRot.x = lean(v, 1.16 + 0.12 * hit - 9 * f * (1 + a3));
             v.extraRot.y = a1 * 14 * f;
             v.extraRot.z = 0.03 * Math.sin(t * 0.09 + i) * hit + a2 * 12 * f;
-            v.root.visible = f < 0.42;
-            shades[i].u.k.value = boom ? 1 : 0;
-            shades[i].u.L.value.set(0, 1);
+            shades[i].u.k.value = 1;
           });
+        // 까마득히 먼 데서: 고요, 한 점, 그리고 우주만 한 폭발
+        nova.u.uT.value = t < Z ? -1 : (t - Z) / 1000;
+        nova.u.uPull.value = t < Z ? mix(0.12, 1, ease.outCubic(phase(t, PULL, Z - 120))) : 1 + 0.25 * phase(t, Z, SWALLOW);
+        nova.u.uSeed.value = t < Z ? mix(5, 0.35, phase(t, PULL, PULL + 520)) + 2.2 * phase(t, Z - 170, Z) : 0;
+        nova.show(t >= PULL && t < VOID ? 1 : 0, t);
         // 흰빛이 모두 삼키고 → 검은 잔향이 번지고 → 판이 돌아온다
-        s.veil(t < VOID ? ease.inCubic(phase(t, LAST + 260, SWALLOW)) : 0, smooth(phase(t, INK + 520, VOID)) * (1 - smooth(phase(t, BACK, BACK + 800))), phase(t, INK, VOID) ** 0.8, t);
-        bloom.strength = boom ? s.glow0 * 0.4 : s.glow0; // 번지는 빛이 검은 잔향을 씻어 내지 않게
-        s.vig.value = mix(s.vig0, 1, smooth(phase(t, D, X)) * (1 - smooth(phase(t, LAST, LAST + 200))));
-        if (t >= X && t < SWALLOW + 200) {
-          CamRig.amp = 1.6 + 1.5 * phase(t, X, LAST) + 2.4 * phase(t, LAST, LAST + 200);
-          CamRig.trauma = Math.max(CamRig.trauma, t > LAST ? 1 : 0.62);
-        } else if (t >= SWALLOW + 200) CamRig.amp = mix(CamRig.amp, 1, 0.12);
+        const cut = t < X ? 0 : Math.exp(-(t - X) / 90);
+        s.veil(t < VOID ? Math.max(cut, ease.inCubic(phase(t, SWALLOW - 620, SWALLOW))) : 0, smooth(phase(t, INK + 520, VOID)) * (1 - smooth(phase(t, BACK, BACK + 800))), phase(t, INK, VOID) ** 0.8, t);
+        bloom.strength = boom ? s.glow0 * 0.4 : t >= Z && t < VOID ? s.glow0 * 0.55 : s.glow0; // 번지는 빛이 검은 잔향을 씻어 내지 않게
+        s.vig.value = t < X ? mix(s.vig0, 0.9, phase(t, 200, 900)) : t < Z ? 1 : s.vig0;
+        if (boom) {
+          CamRig.amp = 1.6 + 2.2 * phase(t, X, PULL);
+          CamRig.trauma = Math.max(CamRig.trauma, 0.7);
+        } else CamRig.amp = mix(CamRig.amp, 1, 0.12);
         cue(40, () => (Snd.bronze(98, 0.34), Snd.bronze(196, 0.12)));
-        cue(920, () => {
-          Snd.hiss(90, 1600, 2.2, 0.5, { a: 1.6, q: 0.5 });
+        cue(480, () => {
+          Snd.hiss(70, 2200, 1.7, 0.75, { a: 1.3, q: 0.5 });
           Sfx.gust();
-          s.eye(V3(at.x, 1.5, at.z + 9.4), V3(at.x, 2.05, at.z - 1), 48, 2.4);
         });
-        cue(P, () => {
-          Snd.bronze(65, 0.4);
-          Snd.stone(1.6);
-        });
-        cue(P + 200, () => s.eye(V3(at.x, 1.15, at.z + 9.9), V3(at.x, 2.5, at.z - 1), 50, 1.4));
-        cue(W, () => {
-          Snd.strum([131, 196, 262, 294, 392, 523, 587], 0.09, 0.11);
-          s.eye(V3(at.x, 1.45, at.z + 9.6), V3(at.x, 2.15, at.z - 1), 48, 1.2);
-        });
-        for (let i = 0; i < 5; i++) cue(W + 200 + i * 190, () => Snd.bronze([294, 392, 440, 587, 784][i], 0.05));
-        cue(D - 330, () => Snd.hiss(3200, 90, 0.6, 0.6, { a: 0.5, q: 0.7 }));
-        cue(D + 60, () => {
-          Snd.room(0);
-          Sfx.heartbeat();
-        });
-        cue(X - 160, () => Sfx.photon());
-        for (let i = 0; i <= N; i++)
+        cue(CLOUD - 260, () => (Sfx.gust(), Snd.hiss(500, 5200, 0.6, 0.6, { a: 0.3, q: 0.4 })));
+        cue(CLOUD + 100, () => Snd.strum([131, 196, 262, 392, 523, 784], 0.09, 0.14));
+        cue(CLOUD + 900, () => Snd.tone([[0, 55], [1, 110]], 1.5, 0.6, { a: 1.1 }));
+        cue(X - 420, () => Snd.hiss(300, 7000, 0.42, 0.9, { a: 0.38, q: 0.5 }));
+        for (let i = 0; i < N; i++)
           cue(X + i * GAP, () => {
-            const last = i === N;
+            if (!i) {
+              s.eye(V3(at.x, 1.45, at.z + 9.2), V3(at.x, 2.05, at.z - 1), 48, 2, true);
+              foes.forEach(v => ((v.v.st.karma = 0), v.syncMarks()));
+            }
             Sfx.blast();
-            if (last || !i) (Sfx.explode(), Sfx.thunder(1), Sfx.quake(1));
-            else Snd.drum(0.7);
-            impactFrame(last ? 90 : 36);
-            CamRig.shake(last ? 1 : 0.6);
-            CamRig.tPos.z += last ? 3.4 : 0.35;
-            const main = i ? [] : c.hits.filter(h => h.kind !== 'karma'),
-              list = main.concat(waves.map(w => w[i - 1]).filter(Boolean));
+            if (!i || i === N - 1) (Sfx.explode(), Sfx.thunder(1), Sfx.quake(1));
+            else (Snd.drum(0.7), Sfx.explode());
+            impactFrame(i ? 34 : 70);
+            CamRig.shake(0.8);
+            CamRig.tPos.z += 0.45;
+            const list = (i ? [] : c.hits.filter(h => h.kind !== 'karma')).concat(waves.map(w => w[i - 1]).filter(Boolean));
             if (list.length) c.impact(list, { hitstop: 0, shake: 0.2, knock: 0, sparks: false });
-            if (!i) foes.forEach(v => ((v.v.st.karma = 0), v.syncMarks()));
           });
-        cue(SWALLOW - 60, () => (Sfx.genesis(), Sfx.explode()));
+        cue(PULL, () => {
+          Snd.room(0);
+          Snd.hiss(2600, 60, 0.7, 0.7, { a: 0.02, q: 0.5 });
+        });
+        cue(PULL + 420, () => Sfx.heartbeat());
+        cue(Z - 180, () => Sfx.photon());
+        cue(Z, () => {
+          Sfx.blast();
+          Sfx.explode();
+          Sfx.quake(1);
+          Sfx.genesis();
+          Snd.drum(0.35);
+          impactFrame(110);
+        });
+        cue(Z + 260, () => (Sfx.explode(), Sfx.thunder(1), Snd.tone([[0, 48], [1, 24]], 2.6, 1, { a: 0.05 })));
+        cue(Z + 900, () => (Sfx.explode(), Snd.hiss(60, 900, 1.6, 1, { type: 'lowpass', a: 1.3 })));
         cue(INK, () => (Snd.hiss(700, 60, 1.3, 0.8, { type: 'lowpass', a: 0.1 }), Snd.tone([[0, 62], [1, 26]], 1.6, 0.8, { a: 0.03 })));
         cue(VOID - 120, () => Sfx.ringing());
         cue(VOID, () => {
@@ -107324,90 +107350,6 @@ const Myth = (() => {
     }
   }
   RareStage.arrivals.jesus = (nv, dest) => descend(nv, dest);
-  /** 잠잠하라: 발밑이 폭풍의 바다가 되고, 삼키기 직전에 멎는다. 다치게 하는 것은 고요다 */
-  async function peace(c) {
-    const { uv, tv } = c;
-    if (!tv) return;
-    const g = stageGroup(),
-      size = 4.6 + (tv.span - CARD_W),
-      sea = lay(
-        fxQuad(
-          fxMat({ amp: F(0), calm: F(0), k: F(0) }, `uniform float amp,calm,k; void main(){ vec2 p=v*2.-1.; float r=length(p), ed=smoothstep(1.,.66,r+.16*(fb(p*3.+t*.3)-.5)); vec2 q=p*3.4;
-            vec2 w=vec2(fb(q+vec2(t*1.1,-t*.4)),fb(q*1.2-vec2(t*.5,t*.9)+4.))-.5; float h=fb(q*1.25+w*2.6*amp+vec2(t*.5,0.)), h2=fb(q*1.25+w*2.6*amp+vec2(t*.5+.05,.05)); float sl=(h-h2)*16.;
-            vec3 storm=mix(vec3(.004,.022,.05),vec3(.05,.24,.36),smoothstep(.32,.72,h))+vec3(.35,.6,.7)*max(0.,sl)*.5+vec3(1.5,1.7,1.8)*smoothstep(.60,.72,h+.10*ns(q*9.+t*2.))*amp;
-            float bar=exp(-abs(p.x)*46.)*exp(-abs(p.y)*2.6)+exp(-abs(p.y-.16)*46.)*exp(-abs(p.x)*4.6); vec3 still=vec3(.012,.05,.10)+vec3(.05,.11,.17)*smoothstep(.9,0.,r)+vec3(1.9,1.65,1.1)*bar*.8;
-            vec3 c=mix(storm,still,smoothstep(0.,.16,calm)); c+=vec3(1.7,1.6,1.3)*exp(-sq((r-calm)*26.))*(1.-calm)*step(.001,calm); gl_FragColor=vec4(c,ed*k*.95*a); }`, { add: false }),
-          3, size, size,
-        ),
-        tv.home, 0.035,
-      );
-    g.add(sea);
-    frame(tv.home, 0.92);
-    Snd.room(0.6);
-    BGM.duck(2300 / playSpeed);
-    dusk(2100, 0.45, [0, 0.008, 0.02]);
-    const y0 = tv.offset.y;
-    await play(g, 2100, (p, t, cue) => {
-      sea.u.t.value = (t < 1080 ? t : 1080 + (t - 1080) * 0.12) / 1000;
-      sea.u.k.value = smooth(phase(t, 0, 320)) * (1 - smooth(phase(t, 1650, 2080)));
-      sea.u.amp.value = smooth(phase(t, 60, 760)) * (t < 1080 ? 1 : 0.2);
-      sea.u.calm.value = ease.outCubic(phase(t, 1080, 1750));
-      const st = phase(t, 200, 1000) * (t < 1080 ? 1 : 0);
-      tv.offset.y = y0 + st * (0.16 + 0.12 * Math.sin(t * 0.011));
-      tv.extraRot.z = st * 0.2 * Math.sin(t * 0.009);
-      tv.extraRot.x = st * 0.14 * Math.sin(t * 0.0076 + 1);
-      cue(30, () => (Snd.splash(1.4), Snd.hiss(240, 900, 1.05, 0.5, { a: 0.7, q: 0.5 })));
-      for (let i = 0; i < 6; i++)
-        cue(260 + i * 130, () => {
-          const a = i * 2.3;
-          burst(tv.home.clone().add(V3(Math.cos(a) * 1.1, 0.1, Math.sin(a) * 1.1)), { normal: true, count: few(14), speed: 1.8, color: [C(0.75, 0.86, 0.92), C(0.4, 0.6, 0.7)], size: 0.07, life: 0.55, up: 2, gravity: 5 });
-          if (i % 2) Snd.splash(0.8);
-        });
-      cue(1080, () => {
-        // 모든 것이 멎는다
-        hitstop(120);
-        Snd.tone(523, 2.2, 0.16, { a: 0.02 });
-        Snd.tone(784, 1.8, 0.07, { a: 0.03, at: 0.05 });
-      });
-      cue(1290, () => {
-        ringBurst(up(tv.home, 0.09), _Y, LIGHT.clone(), size * 0.95, 760);
-        c.impact(null, { hitstop: 40, shake: 0.12, knock: 0.05, sparks: false });
-      });
-    });
-    settle(tv);
-    Snd.room(0);
-    CamRig.reset(2.6);
-  }
-  async function ransom(c) {
-    const e = c.seg.find(x => x.t === 'atone'),
-      v = (e && units[e.uid]) || c.tv;
-    if (!v) return;
-    const g = stageGroup(),
-      x = cross(3.6, 8),
-      ray = shaft(1.6 + v.span, 6, 7);
-    g.add(x, ray);
-    BGM.duck(1800 / playSpeed);
-    Snd.room(1);
-    dusk(1700, 0.46);
-    await play(g, 1600, (p, t, cue) => {
-      x.u.t.value = ray.u.t.value = t / 1000;
-      x.position.copy(c.uv.root.position).add(V3(0, 1.1, -0.4));
-      face(x);
-      x.u.k.value = ease.outCubic(phase(t, 0, 520));
-      x.u.a.value = 1 - smooth(phase(t, 1000, 1560));
-      ray.position.set(v.root.position.x, 3, v.root.position.z - 0.2);
-      ray.u.k.value = smooth(phase(t, 560, 900)) * (1 - smooth(phase(t, 1150, 1580)));
-      cue(20, () => Snd.strum([196, 262, 330], 0.09, 0.1));
-      cue(300, () => thread(up(c.uv.root.position, 0.7), v.chest, { col: PALE, h: 1, ms: 760, w: 0.04 }));
-      cue(680, () => {
-        if (e) (c.mark(e), atoneOn(v, e));
-        Snd.bronze(392, 0.12);
-        starFlash(v.chest, { size: 1.5, color: GOLD.clone(), core: LIGHT.clone(), dur: 320, rays: 2, rot: Math.PI / 2 });
-        riseMotes(up(v.home, 0.1), PALE.clone(), few(26));
-      });
-    });
-    Snd.room(0);
-  }
   function atoneOn(v, ev) {
     v.v.st.atoneSrc = ev.from;
     put('atone', ev.n, v);
@@ -107644,16 +107586,21 @@ const Myth = (() => {
       foes = foesOf(c),
       at = foes.length ? centre(foes) : V3(0, 0, -2.4),
       row = rowOf(foes, at),
-      SH = 2500, // 유리 너머로 그림자가 지나간다
-      BRK = 3650, // 유리가 깨진다
-      OUT = BRK + 1500, // 벽이 걷히고 폭풍의 하늘
+      SH = 2200, // 유리 너머로 그림자가 지나간다
+      BRK = 3250, // 유리가 깨진다
+      OUT = BRK + 1300, // 벽이 걷히고 폭풍의 하늘
       WIDE = OUT + 1300, // 멀리서 통째로 본다
-      UNDER = WIDE + 1900, // 밑에서 올려다본다
+      UNDER = WIDE + 1750, // 밑에서 올려다본다
       SLAM = UNDER + 760,
       HIT = SLAM + 230,
-      FAR = HIT + 760, // 꽂힌 십자가를 다시 멀리서
-      GLOW = FAR + 700,
-      BACK = FAR + 2650, // 빛 속에서 판으로 돌아온다
+      // 파바바박 — 하늘이 망치질하듯 땅속으로 박아 넣는다. [때, 깊이]. 점점 빨라진다
+      PEG = [[0, 1.3], [330, 1.5], [600, 1.6], [820, 1.7], [1000, 1.8], [1150, 1.9], [1280, 2]].map(([a, b]) => [HIT + a, b]),
+      FAR = HIT + 1640, // 멀리서도 박힌다
+      PEG2 = [[260, 4], [620, 4.5], [900, 5], [1500, 13]].map(([a, b]) => [FAR + a, b]),
+      ALL = PEG.concat(PEG2),
+      LASTP = FAR + 1500,
+      GLOW = LASTP + 800,
+      BACK = GLOW + 1950, // 빛 속에서 판으로 돌아온다
       END = BACK + 650,
       s = stagecraft('jesus', at, END),
       { U, realm } = s,
@@ -107706,7 +107653,7 @@ const Myth = (() => {
         const bolt = Math.max(0, ...[OUT + 260, OUT + 1050, WIDE + 120, WIDE + 1000, UNDER + 60, FAR + 60].map(b => (t >= b ? Math.exp(-(t - b) / 90) + 0.7 * Math.exp(-(((t - b - 150) / 40) ** 2)) : 0)));
         U.uBolt.value = x.u.bolt.value = bolt;
         U.uGlow.value = out ? (t >= UNDER && t < HIT ? 0.5 : mix(0.55, 1, smooth(phase(t, OUT + 300, UNDER)))) * (1 - 0.55 * phase(t, GLOW, END - 500)) : smooth(phase(t, 250, 1500)) * (1 - 0.72 * U.uShade.value) + 0.55 * U.uBrk.value;
-        U.uEye.value = 15 + 6 * smooth(phase(t, OUT, UNDER)) + 30 * ease.outCubic(phase(t, HIT, HIT + 700));
+        U.uEye.value = 15 + 6 * smooth(phase(t, OUT, UNDER)) + 30 * ease.outCubic(phase(t, LASTP, LASTP + 700));
         U.uDawn.value = 0.62 * smooth(phase(t, GLOW, GLOW + 1300));
         // 유리 조각: 터지는 순간만 빠르고, 이내 느리게 흐른다
         glass.visible = t >= BRK && t < OUT + 1500;
@@ -107714,7 +107661,9 @@ const Myth = (() => {
         glass.u.s.value = age;
         glass.u.a.value = 1 - smooth(phase(t, OUT + 700, OUT + 1450));
         // 십자가: 구름을 가르고 무겁게 내려오다 → 떨어진다
-        y = (t < WIDE ? mix(72, 24, ease.inOutCubic(phase(t, OUT + 100, WIDE + 200))) : t < UNDER ? mix(44, 13, ease.inOutCubic(phase(t, WIDE - 200, UNDER + 200))) : 52 * (1 - phase(t, UNDER, HIT) ** 2.2)) - 1.3 * ease.outCubic(phase(t, HIT, HIT + 60));
+        y = (t < WIDE ? mix(72, 24, ease.inOutCubic(phase(t, OUT + 100, WIDE + 200))) : t < UNDER ? mix(44, 13, ease.inOutCubic(phase(t, WIDE - 200, UNDER + 200))) : 52 * (1 - phase(t, UNDER, HIT) ** 2.2)) - ALL.reduce((d, [a, b]) => d + b * ease.inCubic(phase(t, a - 55, a + 12)), 0);
+        const beat = ALL.reduce((m, [a]) => (t >= a ? a : m), 0),
+          thud = beat ? Math.exp(-(t - beat) / 130) : 0;
         x.visible = out;
         const far1 = (t >= WIDE && t < UNDER) || t >= FAR;
         x.scale.setScalar(far1 ? 1.5 : 1);
@@ -107722,13 +107671,13 @@ const Myth = (() => {
         x.u.t.value = t / 1000;
         x.u.top.value = t < WIDE ? 66 : t < UNDER ? mix(84, 190, ease.inOutCubic(phase(t, WIDE, WIDE + 1250))) : 180;
         x.u.lit.value = 0.75 * U.uGlow.value;
-        x.u.hot.value = 0.5 * smooth(phase(t, OUT + 1300, OUT + 1900)) + 0.35 * phase(t, HIT, HIT + 200);
-        x.u.fire.value = 0.5 * phase(t, HIT - 260, HIT) * (t < HIT ? 1 : Math.exp(-(t - HIT) / 420));
+        x.u.hot.value = 0.5 * smooth(phase(t, OUT + 1300, OUT + 1900)) + 0.35 * phase(t, HIT, HIT + 200) + 1.5 * thud;
+        x.u.fire.value = t < HIT ? 0.5 * phase(t, HIT - 260, HIT) : 0.75 * thud;
         x.u.melt.value = phase(t, GLOW + 700, BACK - 60);
         bloom.strength = s.glow0 * (out ? 0.62 : 0.8);
         U.uCast.value = out ? smooth(phase(t, OUT + 500, HIT)) * (1 - phase(t, HIT, HIT + 120)) : 0;
-        U.uHit.value = t < HIT ? 0 : ease.outCubic(phase(t, HIT, HIT + 750));
-        U.uHeat.value = t < HIT ? 0 : 1.5 * Math.exp(-(t - HIT) / 900) + 0.25;
+        U.uHit.value = t < HIT ? 0 : 0.34 * ease.outCubic(phase(t, HIT, HIT + 300)) + 0.26 * phase(t, HIT + 300, FAR) + 0.4 * ease.outCubic(phase(t, LASTP, LASTP + 600));
+        U.uHeat.value = t < HIT ? 0 : 0.35 + 1.7 * thud + (t > LASTP ? 1.2 * Math.exp(-(t - LASTP) / 900) : 0);
         // 카드: 일어서서 올려다보다 → 짓눌린다
         const up1 = ease.outCubic(phase(t, 900, 1700)),
           dread = phase(t, OUT + 400, HIT);
@@ -107742,13 +107691,13 @@ const Myth = (() => {
             v.offset.x = q;
             v.extraRot.z = 0.5 * q;
           } else {
-            v.offset.set(a.x * 1.5 * fly, 3.1 * fly * (0.7 + 0.3 * ((i * 7) % 3)), (a.z + 1.3) * 1.2 * fly);
+            v.offset.set(a.x * 1.5 * fly, 3.1 * fly * (0.7 + 0.3 * ((i * 7) % 3)) + 0.9 * thud * (f > 0.3 ? 1 : 0), (a.z + 1.3) * 1.2 * fly);
             v.extraRot.set(lean(v, 0.76 * (1 - Math.min(1, f / 1.25))) + 1.6 * fly * (i % 2 ? 1 : -1), 0, 1.3 * fly * ((i % 3) - 1));
           }
         });
         // 먼지의 벽
         dust.forEach((d, i) => {
-          const q = phase(t, HIT + 30 + i * 170, HIT + 2300 + i * 300),
+          const q = t < FAR ? phase(t, HIT + 30 + i * 600, HIT + 1300 + i * 600) : phase(t, LASTP + 20 + i * 170, LASTP + 2300 + i * 300),
             r = 4 + 62 * ease.outCubic(q);
           d.visible = q > 0 && q < 1;
           d.position.set(at.x, 0, at.z);
@@ -107758,14 +107707,14 @@ const Myth = (() => {
           d.u.a.value = (1 - smooth(phase(q, 0.45, 1))) * (i ? 0.7 : 1);
         });
         // 흰빛 → 새까만 한순간
-        const f1 = t >= HIT ? Math.exp(-Math.max(0, t - HIT - 70) / 150) : 0,
+        const f1 = t >= HIT ? Math.max(Math.exp(-Math.max(0, t - HIT - 70) / 150), t >= LASTP ? Math.exp(-Math.max(0, t - LASTP - 60) / 190) : 0, 0.22 * thud) : 0,
           wash = t >= BRK ? 0.5 * Math.exp(-(t - BRK) / 80) : 0,
           turn = Math.exp(-(((t - OUT) / 150) ** 2));
         s.veil(Math.min(1, f1 + wash + turn + (t < BACK ? ease.inCubic(phase(t, BACK - 620, BACK - 60)) : 1 - smooth(phase(t, BACK, END)))), 0, 0, t);
         s.vig.value = mix(s.vig0, 0.85, smooth(phase(t, SH, BRK)) * (t < BRK ? 1 : 0) + (out ? smooth(phase(t, OUT + 300, HIT)) * (1 - phase(t, HIT, HIT + 300)) : 0));
         if (t > SH && t < BRK) CamRig.trauma = Math.max(CamRig.trauma, 0.12 + 0.25 * phase(t, SH, BRK));
         if (out && t < HIT) CamRig.trauma = Math.max(CamRig.trauma, 0.14 + 0.4 * phase(t, UNDER, HIT));
-        if (t >= HIT) CamRig.amp = 1 + 4 * Math.exp(-(t - HIT) / 420);
+        if (t >= HIT) CamRig.amp = 1 + 3.2 * thud + (t > LASTP ? 4 * Math.exp(-(t - LASTP) / 420) : 0);
 
         cue(40, () => (Snd.bronze(65, 0.4), Snd.strum([98, 131, 196, 262, 330, 392], 0.08, 0.2)));
         cue(700, () => s.eye(V3(at.x, 1.25, at.z + 9.2), V3(at.x, 7.4, at.z - 9), 56, 1.25));
@@ -107831,8 +107780,28 @@ const Myth = (() => {
           sparks(up(at, 0.5), 170, { speed: 24, up: 1.5, life: 1.5, w: 0.08, len: 0.1, colors: [LIGHT, GOLD, EMBER], gravity: 9 });
           if (foes.length) c.impact(null, { hitstop: 130, shake: 0.6, knock: 0, heavy: true, sparks: false });
         });
-        cue(HIT + 260, () => Snd.stone(1.6));
-        cue(HIT + 620, () => Snd.stone(1));
+        ALL.slice(1).forEach(([a], i) =>
+          cue(a, () => {
+            const last = a === LASTP,
+              far2 = a > FAR,
+              k = last ? 1 : 0.55 + 0.05 * i;
+            Sfx.explode();
+            Snd.stone(last ? 2.2 : 1.5);
+            Snd.drum(last ? 0.32 : 0.75 - 0.03 * i);
+            if (last) (Sfx.blast(), Sfx.quake(1), Sfx.thunder(1), Snd.bronze(37, 0.9));
+            impactFrame(last ? 120 : 26);
+            hitstop(last ? 110 : 34);
+            CamRig.shake(k);
+            if (!far2) {
+              CamRig.tPos.z += 0.35;
+              CamRig.tLook.y -= 0.12;
+            }
+            realm.ring(at, last ? 2 : 1.3, last ? 60 : 22, last ? 1.6 : 0.8);
+            shockwave(up(at, 0.05), C(3.4, 2.3, 1.1), far2 ? 60 : 13 + 2 * i, far2 ? 1100 : 520);
+            sparks(up(at, 0.4), last ? 200 : 60, { speed: far2 ? 46 : 17 + 2 * i, up: 1.7, life: far2 ? 1.6 : 0.8, w: far2 ? 0.3 : 0.07, len: 0.1, colors: [LIGHT, GOLD, EMBER], gravity: far2 ? 14 : 12 });
+            if (!far2) rubble(at.clone().add(V3((i % 2 ? 1 : -1) * 3.2, 0, 2)), 22, { r: 5, s: 0.32, h: 3.4 + 0.5 * i, hang: 120, ms: 760 });
+            else rubble(at, last ? 130 : 60, { r: 16, s: last ? 2.2 : 1.5, h: last ? 34 : 17, hang: 300, ms: last ? 1900 : 1200 });
+          }));
         cue(FAR, () => {
           s.eye(V3(at.x + 14, 1.4, at.z + 74), V3(at.x, 47, at.z), 78, 1, true);
           CamRig.tPos.set(at.x + 9, 2, at.z + 86);
@@ -107926,80 +107895,6 @@ const Myth = (() => {
       CamRig.reset(2.4);
     }
   };
-  /** 발을 들어 내리찍는다. 갈라진 땅이 적에게 달려간다 */
-  async function tremor(c) {
-    const { uv, tv } = c;
-    if (!tv) return;
-    const a = uv.home.clone(),
-      b = tv.home.clone(),
-      n = Math.max(3, Math.round(a.distanceTo(b) / 0.75)),
-      near = c.hits.filter(h => h.uid !== tv.uid);
-    Snd.creak(0.35);
-    await tween(420, k => {
-      uv.offset.y = 0.55 * k;
-      uv.extraRot.x = (uv.side ? 1 : -1) * 0.13 * k;
-    }, ease.outCubic);
-    await wait(90);
-    await tween(110, k => {
-      uv.offset.y = 0.55 * (1 - k);
-      uv.extraRot.x = (uv.side ? 1 : -1) * 0.13 * (1 - k);
-    }, ease.inCubic);
-    settle(uv);
-    Snd.stone(1.4);
-    CamRig.shake(0.6);
-    hitstop(70);
-    dust(a, few(36), 1.6);
-    shockwave(a, C(2, 1.3, 0.6), 5, 520);
-    crack(a, 3.2);
-    for (let i = 1; i < n; i++) {
-      const p = a.clone().lerp(b, i / n).add(V3((Math.random() - 0.5) * 0.35, 0, (Math.random() - 0.5) * 0.35));
-      crack(p, 1.5);
-      burst(up(p, 0.1), { count: few(10), speed: 2.2, color: [EMBER, C(2, 1.2, 0.6)], size: 0.04, life: 0.45, up: 1.4 });
-      dust(p, 6, 0.4);
-      CamRig.shake(0.1);
-      await wait(38);
-    }
-    Snd.stone(1);
-    Snd.drum(1.2);
-    crack(b, 2.6);
-    rubble(b, 34, { r: 0.75, s: 0.15, h: 1.7, hang: 520, ms: 1600 });
-    burst(up(b, 0.2), { count: few(40), speed: 4, color: [EMBER, C(3, 2.2, 1.2)], size: 0.05, life: 0.6, up: 2, stretch: 0.05 });
-    flashLight(b, 0xffa050, 15, 320);
-    c.impact(c.hits.filter(h => h.uid === tv.uid), { hitstop: 100, shake: 0.6, knock: 0.35, heavy: true, sparks: false });
-    await wait(130);
-    for (const h of near) {
-      const v = units[h.uid];
-      if (v) {
-        crack(v.home, 1.5);
-        rubble(v.home, 14, { r: 0.5, s: 0.1, h: 0.9, hang: 380, ms: 1200 });
-      }
-      c.impact([h], { hitstop: 24, shake: 0.2, knock: 0.18, sparks: false });
-      await wait(70);
-    }
-    await wait(420);
-  }
-  async function brace(c) {
-    const { uv } = c,
-      e = c.seg.find(x => x.t === 'shoulder'),
-      mates = Object.values(units).filter(w => w.alive && w !== uv && w.side === uv.side && w.root.visible && !w.tomb);
-    dusk(1500, 0.4);
-    Snd.creak(0.5);
-    mates.forEach((w, i) => wait(i * 70).then(() => thread(w.chest, up(uv.home, 0.75), { col: GOLD, h: 0.7, ms: 700, w: 0.036 })));
-    await tween(520, k => (uv.offset.y = 0.22 * k), ease.outCubic);
-    await wait(120);
-    await tween(120, k => (uv.offset.y = 0.22 * (1 - k)), ease.inCubic);
-    settle(uv);
-    Snd.stone(1.3);
-    CamRig.shake(0.5);
-    hitstop(60);
-    crack(uv.home, 3.6);
-    dust(uv.home, few(40), 1.7);
-    shockwave(uv.home, C(2.3, 1.5, 0.6), 6, 640);
-    rubble(uv.home, 30, { r: 1.9, s: 0.1, h: 0.8, hang: 420, ms: 1300 });
-    if (e) (c.mark(e), shoulderOn(uv, e));
-    mates.forEach(w => ringBurst(up(w.home, 0.07), _Y, GOLD.clone(), 1.9, 520));
-    await wait(620);
-  }
   function shoulderOn(v, ev) {
     put('shoulder', ev.n, v);
     tell(v, '모두의 짐을 짊어짐', 'guard');
@@ -108045,43 +107940,88 @@ const Myth = (() => {
       if (cb) cb();
     });
   }
-  /** 반동: 짓눌리던 몸이 하늘을 밀어 올린다 */
+  /** 반동: 짓눌리던 몸이 하늘을 밀어 올리고, 그 힘이 적의 머리 위로 쏟아진다 */
   async function rebound(c) {
     const { uv } = c,
       foes = foesOf(c).length ? foesOf(c) : enemies(uv),
-      g = stageGroup(),
-      sky = sphere(4.6, 8);
-    g.add(sky);
+      HEAVE = 560,
+      HIT = HEAVE + 420,
+      END = HIT + 1250,
+      at = uv.home.clone().setY(0),
+      fc = centre(foes),
+      s = stagecraft('celestial', at, END),
+      { U, realm } = s,
+      wall = dustWall();
+    [uv, ...foes].forEach(v => s.moved.add(v));
+    wall.visible = false;
+    s.g.add(wall);
+    U.uMid.value.set(at.x, at.z);
+    U.uBC.value.set(fc.x, -3, Math.min(fc.z, at.z) - 60);
+    const z1 = Math.max(at.z, fc.z);
+    s.eye(V3(at.x * 0.5 + 1.6, 1.3, z1 + 9.2), V3(fc.x * 0.6, 4.4, Math.min(at.z, fc.z) - 2), 66, 3.6);
     tell(uv, '반동', 'critl', 0.5);
-    dusk(1500, 0.5);
-    Snd.hiss(70, 400, 0.6, 0.7, { type: 'lowpass', a: 0.4 });
-    const heave = play(g, 1100, (p, t, cue) => {
-      sky.u.t.value = t / 1000;
-      const push = ease.outBack(phase(t, 380, 640));
-      sky.position.copy(uv.home).add(V3(0, 1.35 - 0.25 * smooth(phase(t, 0, 360)) + 2.4 * push, -0.8));
-      face(sky);
-      sky.u.a.value = smooth(t / 260) * (1 - smooth(phase(t, 720, 1080)));
-      sky.u.crack.value = smooth(phase(t, 0, 400));
-      sky.u.hot.value = smooth(phase(t, 200, 560));
-      uv.offset.y = t < 380 ? -0.03 : 0.35 * Math.sin(phase(t, 380, 760) * Math.PI);
-      cue(380, () => {
-        Snd.stone(1.3);
-        Snd.drum(1);
-        CamRig.shake(0.55);
-        crack(uv.home, 3);
-        shockwave(uv.home, C(2.4, 1.4, 0.6), 6, 560);
+    Snd.hiss(60, 500, 0.6, 0.9, { type: 'lowpass', a: 0.45 });
+    try {
+      await play(s.g, END, (_, t, cue) => {
+        realm.reveal(fadeIn(t, END, 260));
+        const f = Math.max(0, t - HIT) / 1000,
+          press = smooth(phase(t, 60, HEAVE - 60)),
+          go = ease.outCubic(phase(t, HEAVE, HEAVE + 700)),
+          fly = Math.sin(Math.min(1, f / 0.95) * Math.PI),
+          back = 1 - smooth(phase(t, END - 420, END - 60));
+        U.uR0.value = 24;
+        U.uG.value.set(at.x, mix(48, 26.2, smooth(phase(t, 120, HEAVE - 40))) + 90 * go, at.z - 12 - 40 * go);
+        U.uCrack.value = 0.3 + 0.5 * press;
+        U.uHot.value = (t < HEAVE ? 0.5 * press : 0.8) * (1 - phase(t, HIT + 200, HIT + 900));
+        U.uRift.value = ease.outCubic(phase(t, HEAVE, HEAVE + 500));
+        U.uBoom.value = t < HIT ? 0 : f + 0.05;
+        U.uBR.value = 8 + 26 * ease.outCubic(phase(t, HIT, HIT + 700));
+        U.uBA.value = 1 - smooth(phase(t, HIT + 350, HIT + 1000));
+        uv.offset.y = t < HEAVE ? -0.03 : 1.7 * Math.sin(phase(t, HEAVE, HEAVE + 620) * Math.PI);
+        foes.forEach((v, i) => {
+          stand(v, ease.outCubic(phase(t, 120, 480)) * back, 0);
+          v.offset.y += 2.6 * fly * (0.7 + 0.3 * ((i * 5) % 3));
+          v.extraRot.z = (i % 2 ? 0.8 : -0.8) * fly;
+        });
+        const q = phase(t, HIT, HIT + 1100),
+          r = 3 + 30 * ease.outCubic(q);
+        wall.visible = q > 0 && q < 1;
+        wall.position.copy(fc);
+        wall.scale.set(r, 3 + 5 * q, r);
+        wall.u.t.value = t / 1000;
+        wall.u.hot.value = 2 * Math.exp(-q * 5);
+        wall.u.a.value = 0.8 * (1 - smooth(phase(q, 0.4, 1)));
+        s.veil(t < HIT ? 0 : 0.9 * Math.exp(-Math.max(0, t - HIT - 40) / 110), 0, 0, t);
+        CamRig.trauma = Math.max(CamRig.trauma, 0.45 * press * (t < HEAVE ? 1 : 0) + 0.5 * Math.exp(-f * 4) * (t > HIT ? 1 : 0));
+        CamRig.amp = 1 + (t > HIT ? 3.5 * Math.exp(-f * 4) : 0);
+        cue(HEAVE, () => {
+          Snd.stone(1.8);
+          Snd.drum(0.6);
+          Sfx.titanCall();
+          CamRig.shake(0.8);
+          impactFrame(40);
+          realm.ring(at, 1.8, 26, 1);
+          rubble(at, 60, { r: 3, s: 0.24, h: 4, hang: 260, ms: 1100 });
+        });
+        cue(HIT, () => {
+          Sfx.blast();
+          Sfx.explode();
+          Sfx.quake(1);
+          Snd.drum(0.4);
+          impactFrame(80);
+          CamRig.shake(1);
+          realm.ring(fc, 2, 32, 1.2);
+          shockwave(up(fc, 0.05), C(3.4, 2, 0.8), 18, 760);
+          rubble(fc, 80, { r: 6, s: 0.34, h: 6, hang: 300, ms: 1100 });
+          sparks(up(fc, 0.5), 150, { speed: 21, up: 2, life: 1.1, w: 0.07, len: 0.09, colors: [EMBER, GOLD, LIGHT], gravity: 11 });
+          c.impact(c.hits, { hitstop: 110, shake: 0.5, knock: 0, heavy: true, sparks: false });
+        });
+        cue(END - 520, () => CamRig.reset(3.4));
       });
-    });
-    await wait(560);
-    await Promise.all(
-      foes.map((v, i) => wait(i * 90).then(() => meteor(v.home, 0.26, 420, () => {
-        CamRig.shake(0.28);
-        c.impact(c.hits.filter(h => h.uid === v.uid), { hitstop: 40, shake: 0.2, knock: 0.25, sparks: false });
-      }))),
-    );
-    await heave;
-    settle(uv);
-    await wait(180);
+    } finally {
+      s.end();
+    }
+    CamRig.reset(2.6);
   }
   /** 하늘이 통째로 내려앉는다 */
   async function heavenFall(foes, land, o = {}) {
@@ -108114,19 +108054,24 @@ const Myth = (() => {
       });
     });
   }
-  /** 이고 있던 하늘을 던져 올리고, 그 하늘이 적에게 떨어진다. o.death: 받쳐 줄 이가 없어 그대로 무너진다 */
+  /** 이고 있던 하늘을 던져 올리고, 그 하늘과 땅이 부딪친다. o.death: 받쳐 줄 이가 없어 그대로 무너진다 */
   async function skyDrop(id, foes, at, uv, o) {
     const dead = !!o.death,
       row = rowOf(foes, at),
       home = uv ? uv.home.clone() : at.clone(),
-      HOLD = dead ? 900 : 1500,
+      HOLD = dead ? 900 : 1350,
       THROW = HOLD + (dead ? 0 : 1000),
-      HUSH = THROW + (dead ? 0 : 420),
-      HIT = HUSH + (dead ? 1350 : 1500),
-      END = HIT + 2300,
+      HUSH = THROW + (dead ? 0 : 520),
+      TOUCH = HUSH + (dead ? 1350 : 1450), // 하늘이 눈앞을 가득 채운다
+      KA = TOUCH + (dead ? 0 : 680), // 우주에서 본 천지충돌
+      SHORE = KA + (dead ? 0 : 2350), // 폭발이 지평선을 넘어온다
+      HIT = SHORE + (dead ? 0 : 900),
+      END = HIT + 2500,
       s = stagecraft('celestial', at, END),
       { U, realm } = s,
-      dust = [dustWall(), dustWall()],
+      space = vista(s.g, 'world'),
+      dust = [dustWall(), dustWall(), dustWall()],
+      shades = dead ? [] : foes.map(v => Legend.shade(v)),
       R = prng(id * 11 + 7),
       list = Array.from({ length: few(900) }, () => {
         const a = R() * TAU,
@@ -108141,6 +108086,7 @@ const Myth = (() => {
     dust.forEach(d => ((d.visible = false), s.g.add(d)));
     s.g.add(sky);
     U.uMid.value.set(home.x, home.z);
+    U.uBC.value.set(at.x, -3, at.z - 58);
     s.eye(V3(home.x + 2.2, 0.9, home.z + 8.6), V3(home.x, 4.6, home.z - 2), 58, 2.6);
     Snd.room(0.9);
     let age = 0,
@@ -108148,28 +108094,32 @@ const Myth = (() => {
     try {
       await play(s.g, END, (_, t, cue) => {
         const dt = Math.max(0, t - prev) / 1000,
-          G1 = U.uG.value;
+          G1 = U.uG.value,
+          away = !dead && t >= TOUCH;
         prev = t;
         realm.reveal(ease.outCubic(phase(t, 0, 850)) * (1 - ease.inCubic(phase(t, END - 700, END - 20))));
         // 하늘: 어깨 위의 무게 → 솟구침 → 고요 → 떨어진다
         const heave = ease.inOutCubic(phase(t, HOLD, THROW + 350)),
-          fall = phase(t, HUSH, HIT) ** (dead ? 3 : 2.1),
+          fall = phase(t, HUSH, TOUCH) ** (dead ? 3 : 2.3),
           from = home.clone().add(V3(0, 26.5 - 0.7 * phase(t, 300, HOLD), -9)),
           to = V3(at.x, 13, at.z - 12);
         if (dead) G1.copy(from).lerp(to, fall).add(V3(0.12 * Math.sin(t * 0.05), 0, 0));
         else if (t < HUSH) G1.set(from.x, from.y + 150 * heave, from.z - 60 * heave);
         else G1.set(mix(from.x + 14, to.x, fall), mix(92, to.y, fall), mix(from.z - 84, to.z, fall));
-        U.uR0.value = dead ? 24 : 24 + 3 * fall;
+        U.uR0.value = t >= TOUCH ? 0.01 : dead ? 24 : 24 + 3 * fall;
         U.uCrack.value = dead ? 0.25 + 0.75 * phase(t, 300, HUSH + 500) : t < HUSH ? 0.12 + 0.05 * (o.load || 0) : mix(0.55, 1, fall);
-        U.uHot.value = (dead ? fall ** 1.4 : t < HUSH ? 0 : 0.45 + 0.55 * fall) * (t < HIT ? 1 : Math.exp(-(t - HIT) / 500));
-        U.uVoid.value = dead ? 0 : smooth(phase(t, THROW, HUSH)) * (1 - smooth(phase(t, HIT + 100, HIT + 700)));
-        bloom.strength = s.glow0 * 0.7;
-        U.uWhite.value = t >= HIT ? Math.exp(-(t - HIT) / 260) : 0;
-        if (t >= HIT) U.uR0.value = 0.01;
-        U.uCast.value = t < HIT ? (dead ? phase(t, HUSH, HIT) : phase(t, HUSH + 200, HIT)) : 0;
-        if (t < HIT) U.uRift.value = (dead ? 0.25 : 0.35) * ease.outCubic(phase(t, HOLD, HOLD + 500));
-        else U.uRift.value = 0.2 + 0.9 * ease.outCubic(phase(t, HIT, HIT + 600));
-        U.uGlow.value = t < HIT ? 1 : 0.3 + 1.6 * Math.exp(-(t - HIT) / 700);
+        U.uHot.value = away ? (t < HIT ? 1 : Math.exp(-(t - HIT) / 600)) : (dead ? fall ** 1.4 : t < HUSH ? 0 : 0.45 + 0.55 * fall) * (t < HIT ? 1 : Math.exp(-(t - HIT) / 500));
+        U.uVoid.value = dead ? 0 : smooth(phase(t, THROW, HUSH)) * (1 - smooth(phase(t, HIT + 700, HIT + 1300)));
+        // 지평선 너머에서 부풀어 오르는 불의 산
+        U.uBoom.value = dead ? (t >= HIT ? (t - HIT) / 1000 + 0.05 : 0) : t >= SHORE ? (t - SHORE) / 1000 + 0.05 : 0;
+        U.uBR.value = dead ? 10 + 38 * ease.outCubic(phase(t, HIT, HIT + 900)) : 12 + 38 * ease.outCubic(phase(t, SHORE, HIT + 700));
+        U.uBA.value = 1 - smooth(phase(t, HIT + 700, HIT + 1700));
+        bloom.strength = s.glow0 * (away ? 0.5 : 0.7);
+        U.uWhite.value = t >= HIT ? 1.2 * Math.exp(-(t - HIT) / 240) : 0;
+        U.uCast.value = t < TOUCH ? (dead ? phase(t, HUSH, HIT) : phase(t, HUSH + 200, TOUCH)) : 0;
+        if (t < HIT) U.uRift.value = (dead ? 0.25 : 0.35) * ease.outCubic(phase(t, HOLD, HOLD + 500)) + (away ? 0.4 * phase(t, SHORE, HIT) : 0);
+        else U.uRift.value = 0.2 + 1.1 * ease.outCubic(phase(t, HIT, HIT + 600));
+        U.uGlow.value = t < HIT ? 1 : 0.3 + 2.4 * Math.exp(-(t - HIT) / 800);
         if (uv) {
           const lift = smooth(phase(t, 250, 1000)),
             push = Math.sin(Math.PI * phase(t, HOLD - 250, THROW)) * 0.5;
@@ -108177,35 +108127,52 @@ const Myth = (() => {
           uv.extraRot.x = lean(uv, 0.95 * lift * (1 - smooth(phase(t, HUSH, HUSH + 300))));
           uv.offset.x = 0.025 * phase(t, 700, HOLD) * (t < THROW ? 1 : 0) * Math.sin(t * 0.08);
         }
+        space.u.uT.value = (t - KA) / 1000;
+        space.u.uBack.value = ease.outCubic(phase(t, KA, SHORE + 300));
+        space.show(away && t < SHORE ? 1 : 0, t);
         const up1 = ease.outCubic(phase(t, HUSH - 300, HUSH + 200)),
+          near = phase(t, SHORE + 150, HIT),
           f = Math.max(0, t - HIT) / 1000,
-          fly = Math.sin(Math.min(1, f / 1.15) * Math.PI);
+          fly = Math.sin(Math.min(1, f / 1.35) * Math.PI);
         foes.forEach((v, i) => {
-          const a = v.home.clone().sub(at).setY(0);
-          if (t < HIT) (stand(v, up1, row[i]), (v.offset.x = 0.05 * fall * Math.sin(t * 0.09 + i * 2)));
-          else {
-            v.offset.set(a.x * 1.1 * fly, 2.6 * fly * (0.7 + 0.3 * ((i * 5) % 3)), (a.z + 1.2) * fly);
-            v.extraRot.set(lean(v, 1.16 * (1 - Math.min(1, f / 1.15))) + 1.5 * fly * (i % 2 ? 1 : -1), 0, 1.2 * fly * ((i % 3) - 1));
+          const a = v.home.clone().sub(at).setY(0),
+            q = 0.05 * Math.max(fall * (t < TOUCH ? 1 : 0), near * 1.6) * Math.sin(t * 0.09 + i * 2);
+          if (t < HIT) {
+            stand(v, up1, row[i]);
+            v.offset.x = q;
+            v.offset.z = 0.3 * near * near;
+            v.extraRot.x += lean(v, 0.25 * near * near);
+          } else {
+            v.offset.set(a.x * 1.7 * fly, 4.2 * fly * (0.7 + 0.3 * ((i * 5) % 3)), (a.z + 2.4) * fly);
+            v.extraRot.set(lean(v, 1.16 * (1 - Math.min(1, f / 1.35))) + 2.4 * fly * (i % 2 ? 1 : -1), 0, 1.8 * fly * ((i % 3) - 1));
           }
+          if (shades[i]) shades[i].u.k.value = away && t < HIT + 160 ? 1 : 0;
         });
         sky.visible = t >= HIT;
         age += t >= HIT ? dt * (t < HIT + 180 ? 1.4 : t < HIT + 900 ? 0.4 : 1.2) : 0;
         sky.u.s.value = age;
         sky.u.a.value = 1 - smooth(phase(t, END - 900, END - 250));
         dust.forEach((d, i) => {
-          const q = phase(t, HIT + 30 + i * 170, HIT + 1400 + i * 260),
-            r = 3 + 40 * ease.outCubic(q);
+          const q = phase(t, HIT + 10 + i * 190, HIT + 1500 + i * 260),
+            r = 3 + 46 * ease.outCubic(q);
           d.visible = q > 0 && q < 1;
           d.position.set(at.x, 0, at.z);
-          d.scale.set(r, 4 + 8 * ease.outCubic(q), r);
+          d.scale.set(r, 5 + 11 * ease.outCubic(q), r);
           d.u.t.value = t / 1000 + i * 5;
-          d.u.hot.value = 1.8 * Math.exp(-q * 6);
+          d.u.hot.value = 2.4 * Math.exp(-q * 5);
           d.u.a.value = (1 - smooth(phase(q, 0.45, 1))) * (i ? 0.7 : 1);
         });
-        s.veil(t >= HIT ? Math.exp(-Math.max(0, t - HIT - 60) / 140) : 0, 0, 0, t);
-        s.vig.value = mix(s.vig0, 0.9, t < HIT ? smooth(phase(t, HUSH, HIT)) : 1 - phase(t, HIT, HIT + 300));
-        if (t < HIT) CamRig.trauma = Math.max(CamRig.trauma, 0.1 + 0.2 * phase(t, 800, HOLD) * (t < THROW ? 1 : 0) + 0.45 * fall);
-        else CamRig.amp = 1 + 3.4 * Math.exp(-(t - HIT) / 420);
+        const hold = dead ? 60 : 130;
+        s.veil(
+          Math.max(
+            t >= HIT ? Math.exp(-Math.max(0, t - HIT - hold) / 170) : 0,
+            dead ? 0 : Math.exp(-(((t - TOUCH) / 70) ** 2)),
+            dead ? 0 : ease.inCubic(phase(t, SHORE - 420, SHORE - 20)) * (t < SHORE ? 1 : Math.exp(-(t - SHORE) / 140)),
+          ), 0, 0, t);
+        s.vig.value = mix(s.vig0, 0.9, t < TOUCH ? smooth(phase(t, HUSH, TOUCH)) : away && t < HIT ? 0.3 : 1 - phase(t, HIT, HIT + 300));
+        if (t < TOUCH) CamRig.trauma = Math.max(CamRig.trauma, 0.1 + 0.2 * phase(t, 800, HOLD) * (t < THROW ? 1 : 0) + 0.5 * fall);
+        else if (t < HIT) CamRig.trauma = Math.max(CamRig.trauma, t < SHORE ? 0 : 0.35 + 0.5 * near);
+        else CamRig.amp = 1 + 6 * Math.exp(-(t - HIT) / 520);
 
         cue(30, () => (Snd.tone([[0, 32], [1, 44]], 1.8, 0.9, { a: 0.9 }), Snd.stone(0.8)));
         cue(700, () => Snd.creak(0.8));
@@ -108217,12 +108184,39 @@ const Myth = (() => {
             s.eye(V3(home.x + 1.4, 0.6, home.z + 9.6), V3(home.x, 9, home.z - 6), 66, 1.6);
           });
           cue(HOLD + 260, () => {
-            CamRig.shake(0.8);
+            Sfx.blast();
+            CamRig.shake(1);
+            impactFrame(50);
             Snd.hiss(100, 2400, 0.8, 0.9, { a: 0.2, q: 0.5 });
-            rubble(home, 60, { r: 3, s: 0.3, h: 3.2, hang: 700, ms: 1900 });
+            realm.ring(home, 1.6, 30, 1.2);
+            shockwave(up(home, 0.05), C(3, 1.9, 0.8), 18, 800);
+            rubble(home, 80, { r: 3.4, s: 0.32, h: 3.6, hang: 700, ms: 1700 });
           });
           cue(THROW + 200, () => Snd.room(0));
-          cue(HUSH - 250, () => s.eye(V3(at.x - 1.5, 0.7, at.z + 13), V3(at.x, 9.5, at.z - 5), 66, 2.4));
+          for (let i = 0; i < 3; i++) cue(THROW + 60 + i * 330, () => Sfx.heartbeat()); // 고작 세 번 뛰는 동안의 자유
+          cue(HUSH - 200, () => s.eye(V3(at.x - 1.5, 0.7, at.z + 13), V3(at.x, 9.5, at.z - 5), 66, 2.4));
+          cue(TOUCH - 30, () => {
+            Snd.room(0);
+            Snd.hiss(2400, 50, 0.5, 0.8, { a: 0.01, q: 0.5 });
+          });
+          cue(KA, () => {
+            Sfx.blast();
+            Sfx.explode();
+            Sfx.quake(1);
+            Sfx.genesis();
+            Snd.drum(0.3);
+            Snd.tone([[0, 52], [1, 22]], 2.6, 1, { a: 0.02 });
+            impactFrame(120);
+          });
+          cue(KA + 420, () => (Sfx.explode(), Sfx.thunder(1)));
+          cue(KA + 1000, () => (Sfx.explode(), Sfx.quake(1)));
+          cue(SHORE - 420, () => Snd.hiss(60, 1800, 1.3, 1, { type: 'lowpass', a: 1.1 }));
+          cue(SHORE, () => {
+            s.eye(V3(at.x + 1.2, 0.55, at.z + 11.5), V3(at.x, 6.4, at.z - 12), 74, 1.2, true);
+            CamRig.tPos.z += 2.5;
+            Snd.room(1);
+            Sfx.quake(1);
+          });
         } else cue(HUSH - 200, () => s.eye(V3(at.x + 1, 0.7, at.z + 13), V3(at.x, 9.5, at.z - 5), 66, 1.8));
         cue(HUSH, () => {
           Snd.room(1);
@@ -108235,26 +108229,37 @@ const Myth = (() => {
           Sfx.explode();
           Sfx.quake(1);
           Sfx.shatter();
+          Sfx.thunder(1);
           Snd.stone(2);
           Snd.drum(0.5);
           for (let i = 0; i < 4; i++) Snd.glass(i * 0.08);
-          impactFrame(100);
+          impactFrame(130);
           CamRig.shake(1);
           CamRig.lambda = 2.4;
           CamRig.tPos.z += 3;
           CamRig.tPos.y += 1.4;
-          CamRig.tLook.y -= 5.5;
+          CamRig.tLook.y -= dead ? 5.5 : 3;
           U.uMid.value.set(at.x, at.z);
           realm.ring(at, 2, 36, 1.5);
-          for (let i = 0; i < 3; i++) shockwave(up(at, 0.05), C(3, 1.9, 0.8), 15 + i * 11, 850 + i * 240);
-          rubble(at, 110, { r: 7, s: 0.6, h: 8, hang: 560, ms: 2000 });
-          sparks(up(at, 0.5), 140, { speed: 20, up: 1.5, life: 1.3, w: 0.07, len: 0.1, colors: [C(1.6, 2, 4), GOLD, LIGHT], gravity: 9 });
+          for (let i = 0; i < 4; i++) shockwave(up(at, 0.05), C(3, 1.9, 0.8), 15 + i * 12, 850 + i * 240);
+          rubble(at, 90, { r: 10, s: 0.42, h: 9, hang: 380, ms: 1400 });
+          sparks(up(at, 0.5), 200, { speed: 26, up: 1.5, life: 1.5, w: 0.08, len: 0.1, colors: [C(1.6, 2, 4), GOLD, LIGHT], gravity: 9 });
           o.land();
         });
-        cue(HIT + 420, () => Snd.stone(1.2));
+        for (let i = 1; i < 4; i++)
+          cue(HIT + i * 260, () => {
+            Sfx.explode();
+            Snd.stone(1.4);
+            CamRig.shake(0.7);
+            if (i < 3) impactFrame(40);
+            const p = at.clone().add(V3((i - 2) * 7, 0, -6 - 3 * i));
+            shockwave(up(p, 0.05), C(3.4, 1.8, 0.6), 20, 900);
+            sparks(up(p, 0.5), 90, { speed: 22, up: 2.2, life: 1.3, w: 0.09, len: 0.1, colors: [EMBER, GOLD, LIGHT], gravity: 10 });
+          });
         cue(END - 700, () => (Snd.room(0.3), CamRig.reset(2.6)));
       });
     } finally {
+      shades.forEach(q => q.free());
       s.end();
     }
     CamRig.reset(2.4);
@@ -108396,6 +108401,738 @@ const Myth = (() => {
       c.restore();
     }
     c.restore();
+  }
+
+  /* #####################################################################
+     일반 공격 · 전투 스킬의 큰 무대 — 전투판은 그대로, 둘레만 다른 세상이 된다
+     ##################################################################### */
+  /** 새벽 직전의 물. uGlow 동트는 정도 · uDream 장밋빛 꿈 · uCleft 하늘이 갈라진 폭 · uAz 그 방향 */
+  const LOTUS = {
+    sky: `${HASH}
+      vec3 sky(vec3 d){ float h=d.y, az=atan(d.x,-d.z)-uAz; vec3 hot=mix(vec3(1.9,.74,.20),vec3(2.1,.80,.78),uDream);
+        vec3 c=mix(hot*uGlow,mix(vec3(.07,.09,.30),vec3(.50,.22,.44),uDream)*(.35+.65*uGlow),smoothstep(0.,.17,h)); c=mix(c,mix(vec3(.005,.009,.036),vec3(.085,.040,.17),uDream),smoothstep(.08,.60,h));
+        vec2 sp=d.xy/max(.2,-d.z); c+=(stars(sp,17.,.32,.05)+stars(sp+3.,34.,.35,.06)*.6)*smoothstep(.05,.3,h)*1.3;
+        vec2 q=d.xz/(h+.10); float w=fb(q*.45+vec2(0.,t*.03)), n=fb(q*.8+w*1.9+vec2(t*.02,0.)), n2=fb(q*2.3+n*1.7);
+        float den=smoothstep(.40,.70,n*.7+n2*.34)*smoothstep(.015,.12,h), e=abs(az)+(n2-.5)*.16*min(1.,uCleft*4.), wd=uCleft*(.05+.62*h), in1=smoothstep(wd,wd*.45,e)*step(.001,uCleft), edge=exp(-abs(e-wd)*11.)*min(1.,uCleft*3.);
+        c=mix(c,mix(vec3(.018,.022,.055),vec3(.16,.07,.15),uDream)+hot*(.10+.95*exp(-h*4.5))*smoothstep(.70,.34,n2)*uGlow*.8,den*.88*(1.-in1));
+        float ray=pow(ns(vec2(az*31.,t*.25))*.6+ns(vec2(az*73.,t*.4))*.5,2.);
+        c=mix(c,mix(vec3(2.5,1.75,.85),vec3(.55,.42,.62),smoothstep(0.,.55,h))*(.42+.95*uFlash)*(.35+1.1*ray)+stars(sp,23.,.5,.06),in1);
+        c+=hot*1.5*edge*(.3+n2)*exp(-h*.8)+vec3(4.4,3.1,1.5)*(exp(-abs(az)*16.)*exp(-h*1.3)*.75+pow(max(0.,cos(az)),12.)*ray*.30*exp(-h*1.2))*uFlash;
+        return c; }`,
+    floor: `vec3 deck(vec3 w,float r,vec3 c){ vec2 p=w.xz-uLn.xy; float al=dot(p,uLn.zw), ac=abs(p.x*uLn.w-p.y*uLn.z); c+=vec3(.004,.010,.022); c+=vec3(3.,2.,.9)*exp(-ac*(2.2+3.*(1.-uFlash)))*uFlash*.45+vec3(6.,4.6,2.6)*exp(-ac*30.)*uNeedle; return c; }`,
+    base: C(0.002, 0.004, 0.010),
+    rim: C(2.2, 1.6, 0.9),
+    refl: 0.95,
+    ripple: 0.010,
+    dim: 0.45,
+    reach: 90,
+  };
+  const lotusUni = () => ({ uGlow: 0.5, uDream: 0, uCleft: 0, uFlash: 0, uAz: 0, uNeedle: 0, uLn: new T.Vector4(0, 0, 0, 1) });
+  /** 폭풍의 바다. uCalm 0 = 폭풍, 1 = 거울 같은 새벽 · uBolt 번개 · uOpen 열린 하늘 */
+  const SEAS = {
+    sky: `${HASH}
+      vec3 sky(vec3 d){ float h=d.y, az=atan(d.x,-d.z), s1=1.-uCalm; vec2 q=d.xz/(h+.11); float w=fb(q*.45+vec2(t*.06,0.)*s1), n=fb(q*.75+w*2.3+vec2(t*.12,t*.05)*s1), n2=fb(q*2.2+n*2.2);
+        vec3 st=mix(vec3(.010,.018,.030),vec3(.10,.15,.19),smoothstep(.34,.74,n))+vec3(.28,.34,.38)*pow(n2,3.2)*.7; st*=.45+.8*exp(-h*1.6); st+=vec3(1.6,2.,3.2)*uBolt*(pow(n2,2.)*.9*exp(-abs(az-.5)*1.7)+.06);
+        float bx=az-.5+(fb(vec2(h*5.,3.))-.5)*.5+(ns(vec2(h*23.,7.))-.5)*.07; st+=vec3(5.,6.,9.)*uBolt*smoothstep(.007,.0,abs(bx))*step(h,.62);
+        vec3 da=mix(vec3(2.1,1.12,.52),vec3(.62,.60,.88),smoothstep(0.,.22,h)); da=mix(da,vec3(.07,.15,.42),smoothstep(.14,.70,h)); vec2 sv=vec2(az-.42,h-.075); float sd=length(sv); da+=vec3(4.4,3.2,1.7)*(exp(-sd*sd*520.)*1.3+exp(-sd*6.)*.42);
+        float cl=smoothstep(.46,.74,n*.6+n2*.45)*smoothstep(.01,.10,h); da=mix(da,mix(vec3(.46,.36,.52),vec3(2.6,1.5,.85),smoothstep(.72,.36,n2)*exp(-h*1.7)+.12),cl*.72);
+        if(uEve>0.){ vec3 ev=mix(vec3(1.25,.52,.26),vec3(.09,.10,.30),smoothstep(0.,.15,h)); ev=mix(ev,vec3(.008,.014,.055),smoothstep(.10,.60,h)); ev+=stars(d.xy/max(.2,-d.z),21.,.4,.05)*smoothstep(.08,.3,h); ev=mix(ev,vec3(.035,.035,.085)+vec3(1.1,.60,.30)*smoothstep(.72,.36,n2)*(exp(-h*3.)*.8+.12*uOpen),cl*.8); da=mix(da,ev,uEve); }
+        vec3 c=mix(st,da,uCalm);
+        if(uOpen>0.){ vec3 o=normalize(vec3(0.,.62,-1.)); float an=acos(clamp(dot(d,o),-1.,1.)), hole=uOpen*.20+(n2-.5)*.30; vec3 u1=normalize(cross(o,vec3(1.,0.,0.))); float a1=atan(dot(d,u1),d.x), ray=pow(ns(vec2(a1*7.,t*.2))*.6+ns(vec2(a1*19.,t*.3))*.5,2.2);
+          c=mix(c,vec3(3.4,2.7,1.6)*(.5+.6*ray),smoothstep(hole+.08,hole-.14,an)*min(1.,uOpen*2.)); c+=vec3(2.6,1.7,.75)*uOpen*(exp(-abs(an-hole)*8.)*.32+ray*exp(-an*2.1)*.75); }
+        return c; }`,
+    floor: `vec3 deck(vec3 w,float r,vec3 c){ float s1=1.-uCalm; vec2 p=w.xz; float n=fb(p*.5+vec2(t*.5,-t*.8)), m=fb(p*1.7+n*3.+t*.7); vec3 st=mix(vec3(.006,.020,.030),vec3(.05,.13,.16),smoothstep(.35,.75,n))+vec3(.55,.66,.70)*smoothstep(.60,.78,m*.6+n*.45); return mix(c+vec3(.006,.012,.020),st+c*.4,s1); }`,
+    base: C(0.003, 0.006, 0.012),
+    rim: C(2.2, 1.9, 1.4),
+    refl: 0.95,
+    ripple: 0.05,
+    dim: 0.4,
+    reach: 120,
+  };
+  const seasUni = () => ({ uEve: 0, uCalm: 0, uBolt: 0, uOpen: 0 });
+  Object.assign(REALMS, { lotus: [LOTUS, lotusUni], seas: [SEAS, seasUni] });
+
+  /* ---------- 큰 무대의 물건들 ---------- */
+  const VN = `uniform sampler2D uN; uniform float t; float ns(vec2 p){ vec2 f=fract(p); return texture2D(uN,(floor(p)+f*f*(3.-2.*f)+.5)/256.).r; } float fb(vec2 p){ return .6*ns(p)+.3*ns(p*2.1+7.)+.14*ns(p*4.3+3.); }`;
+  /** 바늘이 지나간 자리에서 물이 갈라져 솟는다. +z 로 뻗는다. u.head: 지나간 거리 · u.H: 높이 */
+  function wake(L) {
+    return fxMesh(
+      new T.PlaneGeometry(1, 1, weak() ? 70 : 110, weak() ? 130 : 240),
+      fxMat({ L: F(L), head: F(0), H: F(1), lit: F(0) }, `varying vec3 vp,vn,vw; varying float vh,vf; uniform float lit; void main(){ vec3 n=normalize(vn), e=normalize(cameraPosition-vw); if(dot(n,e)<0.) n=-n; float fr=pow(1.-dot(n,e),3.), f1=fb(vec2(vp.z*1.3,vp.y*1.1-t*3.2)), f2=fb(vec2(vp.z*4.1+f1*2.,vp.y*3.-t*6.));
+          float foam=smoothstep(.60,.86,f1*.45+f2*.35+pow(vh,2.)*.42); vec3 c=mix(vec3(.006,.030,.060),vec3(.03,.20,.26),vh)+vec3(.35,.46,.62)*fr*.6; c+=vec3(3.0,1.8,.65)*lit*(pow(vh,1.6)*.40+fr*.35)*(.25+f2); c=mix(c,vec3(.55,.66,.76)*(.30+.7*f2)+vec3(1.9,1.2,.5)*lit*.45,foam*.85);
+          gl_FragColor=vec4(c,smoothstep(.03,.22,vp.y)*a*smoothstep(.0,.8,vf)*(.55+.45*max(foam,vh))); }`, {
+        add: false, write: true,
+        vert: `${VN} varying vec2 v; varying vec3 vp,vn,vw; varying float vh,vf; uniform float L,head,H;
+          float hh(vec2 q){ float f=head-q.y, w=.95+1.5*(1.-exp(-max(0.,f)*.09)), x=abs(q.x)-w, rg=x<0.?exp(-x*x*9.):exp(-x*(.95-.35*smoothstep(0.,14.,f))); float j=.35+1.25*fb(vec2(q.y*.42,sign(q.x)*3.+t*.9))+.55*ns(vec2(q.y*1.9,t*3.+sign(q.x)*5.)); return smoothstep(0.,3.2,f)*rg*j*H*smoothstep(0.,2.,q.y); }
+          void main(){ v=uv; float s=position.x*2.; vec2 q=vec2(sign(s)*pow(abs(s),1.7)*13.,(position.y+.5)*L); float y=hh(q), dx=hh(q+vec2(.12,0.))-y, dz=hh(q+vec2(0.,.12))-y; vp=vec3(q.x,y,q.y); vh=clamp(y/max(.1,H*1.25),0.,1.); vf=max(0.,head-q.y); vn=normalize(mat3(modelMatrix)*vec3(-dx,.12,-dz)); vec4 p=modelMatrix*vec4(vp.x+sign(s)*vh*vh*.7*H*.3,y,q.y,1.); vw=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }`,
+      }),
+      14,
+    );
+  }
+  /** 산만 한 연꽃. u.open: 피어난 정도 */
+  function bloomFlower(size) {
+    const geo = new T.InstancedBufferGeometry(),
+      base = new T.PlaneGeometry(1, 1, 8, 16),
+      list = [];
+    geo.index = base.index;
+    geo.setAttribute('position', base.attributes.position);
+    [[8, 0.62, 0.62], [10, 0.76, 0.85], [13, 0.9, 1.06], [15, 1.0, 1.26], [18, 1.06, 1.42]].forEach(([n, len, tilt], l) => {
+      for (let i = 0; i < n; i++) list.push(((i + (l % 2) * 0.5) / n) * TAU + 0.12 * Math.sin(i * 7 + l), len * (0.94 + 0.12 * ((i * 37) % 10) / 10), tilt, l / 4);
+    });
+    geo.setAttribute('aP', new T.InstancedBufferAttribute(new Float32Array(list), 4));
+    geo.instanceCount = list.length / 4;
+    const m = fxMesh(
+      geo,
+      fxMat({ open: F(0), lit: F(1) }, `varying vec3 vn,vw; varying vec2 vq; varying float vl; uniform float lit; void main(){ if(vw.y<uy&&uy>-5.) discard; vec3 n=normalize(vn), e=normalize(cameraPosition-vw); float f=abs(dot(n,e)), vein=abs(fract(vq.x*7.+.25*sin(vq.y*9.))-.5), w=vq.y; vec3 c=mix(vec3(1.05,.86,.80),vec3(1.0,.27,.46),smoothstep(.12,1.,w)*(.75+.35*vl)); c*=.34+.50*f+.22*w; c+=vec3(2.6,1.35,.45)*exp(-w*4.)*lit; c+=vec3(1.9,.85,1.05)*pow(1.-f,2.6)*lit*.75; c-=c*.16*smoothstep(.12,.0,vein)*(1.-w); c+=vec3(2.2,1.5,1.2)*smoothstep(.86,1.,abs(vq.x))*.20*lit; gl_FragColor=vec4(c,a); }`.replace('void main', 'uniform float uy; void main'), {
+        add: false, write: true,
+        vert: `attribute vec4 aP; uniform float open,t; varying vec2 v,vq; varying vec3 vn,vw; varying float vl;
+          vec3 at(vec2 q){ float w=q.y, o=clamp(open*1.35-aP.w*-.0-(1.-aP.w)*.35,0.,1.); o=o*o*(3.-2.*o); float th=mix(.10+.05*aP.w,aP.z,o)+.018*sin(t*1.3+aP.x*3.), k=mix(.55,.62,o); float ph=th+(1.-w)*k-.30*w*w*(1.-o*.4); float L=aP.y; float W=.40*L*pow(sin(3.14159*pow(w,.72)),.75); vec3 p=vec3(q.x*W,L*w*cos(ph),.07+L*w*sin(ph)); float cu=q.x*q.x*.20*L*sin(3.14159*min(1.,w*1.1)); p.y+=cu*sin(ph); p.z-=cu*cos(ph); float c=cos(aP.x), s=sin(aP.x); return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); }
+          void main(){ v=uv; vq=vec2(position.x*2.,position.y+.5); vq.y=clamp(vq.y,.004,.996); vec3 p=at(vq), b=at(vq+vec2(.04,0.))-p, d=at(vq+vec2(0.,.003))-p; vl=aP.w; vn=mat3(modelMatrix)*cross(b,d); vec4 q=modelMatrix*vec4(p,1.); vw=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
+        ...{} }),
+      12,
+    );
+    m.u.uy = F(-9);
+    m.scale.setScalar(size);
+    return m;
+  }
+  /** 산처럼 선 해일. u.D: 마루의 자리(로컬 z) · u.H: 높이 · u.gone: 빛으로 풀린 정도 */
+  function tide() {
+    return fxMesh(
+      new T.PlaneGeometry(1, 1, weak() ? 120 : 210, weak() ? 70 : 120),
+      fxMat({ D: F(-60), H: F(4), gone: F(0), lit: F(0), s: F(0) }, `varying vec3 vp,vn,vw; varying float vh; uniform float gone,lit,H,s; void main(){ vec3 n=normalize(vn), e=normalize(cameraPosition-vw); if(dot(n,e)<0.) n=-n; float fr=pow(1.-dot(n,e),4.);
+          float st=fb(vec2(vp.x*.42,vp.y*.10+s*.9)), s2=fb(vec2(vp.x*1.5+st*2.,vp.y*.30+s*1.8)), s3=fb(vec2(vp.x*4.,vp.y*1.1+s*3.)); float foam=smoothstep(.56,.80,s2*.55+s3*.30+.55*pow(vh,5.)+.10*st);
+          vec3 c=mix(vec3(.003,.016,.026),vec3(.012,.085,.105),smoothstep(.1,.9,st)*.6+vh*.5); c+=vec3(.05,.42,.40)*pow(vh,3.)*(.4+s2)*(1.+2.*lit); c+=vec3(.30,.42,.50)*fr*.55; c*=.55+.75*max(0.,n.y)+.35*vh; c=mix(c,vec3(.66,.76,.80)*(.35+.75*s3),foam); c+=vec3(3.6,2.4,1.1)*lit*(fr*.5+.35*pow(vh,2.));
+          float g=fb(vp.xy*.35)*.6+fb(vp.xy*1.7)*.4; if(gone>0.){ float z=g+.25*(1.-vh)-gone*1.45+.1; if(z<0.) discard; c+=vec3(6.,4.6,2.6)*smoothstep(.12,0.,z); }
+          gl_FragColor=vec4(c,a*smoothstep(.0,.5,vp.y)); }`, {
+        add: false, write: true,
+        vert: `${VN} varying vec2 v; varying vec3 vp,vn,vw; varying float vh; uniform float D,H,s;
+          vec3 at(vec2 q){ float x=q.x, zc=D+x*x*.0042-2.*sin(x*.09), r=q.y-zc, k=r<0.?exp(-r*r/150.):exp(-r*r/8.); float j=.80+.34*fb(vec2(x*.06,3.))+.10*ns(vec2(x*.35,s*.6)); float y=H*k*j+.35*(fb(vec2(x*.3+s*.6,q.y*.3))-.5)*k*H*.35; float c=pow(clamp(y/max(.1,H),0.,1.2),4.); return vec3(x,y-c*H*.05,q.y+c*H*.24); }
+          void main(){ v=uv; vec2 q=vec2(position.x*150.,(position.y)*90.-28.); q.y=mix(q.y,D+(position.y)*34.,.8); vec3 p=at(q), b=at(q+vec2(.5,0.))-p, d=at(q+vec2(0.,.25))-p; vp=p; vh=clamp(p.y/max(.1,H),0.,1.); vn=mat3(modelMatrix)*cross(d,b); vec4 w=modelMatrix*vec4(p,1.); vw=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+      }),
+      9,
+    );
+  }
+  /** 하늘을 덮는 빛의 날개 한 쌍. u.open: 펼침 · u.fold: 감싸안음 */
+  function wings(size) {
+    const geo = new T.InstancedBufferGeometry(),
+      base = new T.PlaneGeometry(1, 1, 2, 10),
+      L = [];
+    geo.index = base.index;
+    geo.setAttribute('position', base.attributes.position);
+    for (const s of [-1, 1])
+      [[24, 1, 0], [22, 0.62, 1], [20, 0.36, 2], [18, 0.2, 3]].forEach(([n, len, l]) => {
+        for (let i = 0; i < n; i++) L.push(s, i / (n - 1), len, l);
+      });
+    geo.setAttribute('aP', new T.InstancedBufferAttribute(new Float32Array(L), 4));
+    geo.instanceCount = L.length / 4;
+    const m = fxMesh(
+      geo,
+      fxMat({ open: F(0), fold: F(0), lit: F(1), uy: F(-99) }, `varying vec3 vw; varying vec2 vq; varying vec2 vk; uniform float lit,uy; void main(){ if(vw.y<uy) discard; float x=vq.x, w=vq.y, ed=smoothstep(1.,.80,abs(x)+.05*sin(w*60.+x*9.)*step(.3,w)); if(ed<.02) discard; float barb=.88+.12*sin((w*1.5-abs(x)*.42)*44.), q=smoothstep(.09,.02,abs(x)); vec3 c=mix(vec3(.20,.17,.24),vec3(1.05,.93,.78),smoothstep(.0,.9,w))*barb*(.66+.10*vk.y)*(.7+.45*vk.x); c+=vec3(2.6,1.9,.95)*lit*(.55*smoothstep(.55,1.,abs(x))+.8*q*(1.-w)+.5*pow(w,3.)); c*=mix(.80,1.,smoothstep(-.9,.4,x)); gl_FragColor=vec4(c,ed*a*smoothstep(0.,.06,w)); }`, {
+        add: false, write: true,
+        vert: `attribute vec4 aP; uniform float open,fold,t; varying vec2 v,vq,vk; varying vec3 vw;
+          vec2 bone(float k){ vec2 A=vec2(.05,.20), B=vec2(.42,.62), D=vec2(1.,.74); return mix(mix(A,B,k),mix(B,D,k),k); }
+          void main(){ v=uv; vq=vec2(position.x*2.,position.y+.5); vk=vec2(aP.y,aP.w); float k=aP.y, w=vq.y, o=smoothstep(0.,1.,open*1.5-k*.5); vec2 b=bone(k); float an=mix(-1.75,.30,pow(k,1.25))-.10*aP.w+.03*sin(t*1.7+k*5.); an=mix(-1.65,an,o); float ln=aP.z*mix(.42,1.02,k)*(.55+.45*o); float wd=mix(.075,.055,k)*(1.+aP.w*.25*(1.-k*.7))*sin(3.14159*pow(clamp(w,.01,.99),.62))*1.0+.004; vec2 d=vec2(cos(an),sin(an)), n=vec2(-d.y,d.x); b=mix(vec2(.05,.2)+(b-vec2(.05,.2))*vec2(.25,1.3),b,o);
+            vec2 p=b+d*ln*w+n*vq.x*wd*.95; p.y-=.05*w*w*ln; float z=.012*aP.w+.05*sin(p.x*2.)-.10*w*ln; float f=fold*1.25*smoothstep(.0,.55,p.x); float x=p.x; float rx=.05+(x-.05)*cos(f)*mix(1.,.62,fold), rz=z+(x-.05)*sin(f)*.95; vec3 P=vec3(aP.x*rx,p.y-.10*fold*x,rz); vec4 q=modelMatrix*vec4(P,1.); vw=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
+      }),
+      11,
+    );
+    m.scale.setScalar(size);
+    return m;
+  }
+  /** 땅이 기둥으로 솟구치며 밀려간다. +z 로 뻗는다. u.head: 지나간 거리 · u.T0: 과녁까지 · u.sink */
+  function pillars(L, T0) {
+    const cyl = new T.CylinderGeometry(0.93, 1, 1, 6).toNonIndexed().translate(0, 0.5, 0),
+      geo = new T.InstancedBufferGeometry(),
+      P = [],
+      R = prng(77);
+    cyl.computeVertexNormals();
+    for (const k of ['position', 'normal']) geo.setAttribute(k, cyl.attributes[k]);
+    for (let z = 1.2; z < L; ) {
+      const r = 0.34 + 0.055 * z,
+        W = 1.1 + 0.42 * z;
+      for (let x = -W; x <= W; x += r * 1.82) P.push(x + (R() - 0.5) * r * 0.5, z + (R() - 0.5) * r * 0.8, r * (0.86 + 0.25 * R()), R());
+      z += r * 1.6;
+    }
+    geo.setAttribute('aP', new T.InstancedBufferAttribute(new Float32Array(P), 4));
+    geo.instanceCount = P.length / 4;
+    return fxMesh(
+      geo,
+      fxMat({ head: F(0), T0: F(T0), sink: F(0), hot: F(1) }, `varying vec3 vw,vn,vp; varying vec2 vs; uniform float hot; void main(){ if(vw.y<.0) discard; vec3 n=normalize(vn), e=normalize(cameraPosition-vw); float tx=fb(vec2(vw.x+vw.z,vw.y*.8)*1.1), t2=fb(vec2(vw.x-vw.z,vw.y*2.)*2.6); vec3 al=mix(vec3(.050,.045,.045),vec3(.19,.165,.15),tx)*(.55+.75*t2)*(.7+.6*vs.x); vec3 c=al*(vec3(.9,1.15,2.2)*max(0.,dot(n,normalize(vec3(.2,.9,.35))))+vec3(.14)+vec3(2.2,1.2,.5)*max(0.,dot(n,normalize(vec3(-.5,.15,.8))))*.55); c+=vec3(.25,.45,1.2)*pow(1.-abs(dot(n,e)),3.)*.45; float ck=abs(fb(vec2(atan(vp.z,vp.x)*1.7+vs.x*9.,vw.y*.7))-.5);
+          c+=vec3(4.6,1.5,.28)*hot*(exp(-vw.y*2.6)*.42+smoothstep(.016,.0,ck)*exp(-vw.y*.35)*.8*(.15+vs.y)); c*=mix(1.,.72,step(.9,n.y)*(1.-vs.x)); c+=vec3(2.,.8,.2)*hot*smoothstep(.93,1.,length(vp.xz))*step(.9,n.y)*.25*vs.y; gl_FragColor=vec4(c,a); }`, {
+        add: false, write: true,
+        vert: `attribute vec4 aP; uniform float head,T0,sink,t; varying vec2 v,vs; varying vec3 vw,vn,vp;
+          void main(){ v=vec2(0.); float f=head-aP.y-abs(aP.x)*.22, up=f<0.?0.:1.-exp(-f*1.1), cr=f<0.?0.:exp(-sq(max(0.,f-1.4)*.42)); float z=aP.y, tg=exp(-(sq(aP.x)+sq(z-T0-1.6))/9.), A=(.5+.17*z)*(.18+1.9*aP.w*aP.w)+tg*5.4*(.35+.9*aP.w), sh=1.-smoothstep(1.6,.2,length(vec2(aP.x,z-T0)))*.93; float y=A*sh*(up*.60+cr*.95)*(1.-sink)+(f<0.?-.3:0.);
+            vec3 p=vec3(position.x*aP.z,position.y*(y+.6)-.6,position.z*aP.z); float ln=.22*(aP.w-.3)+.16; p.z+=max(0.,p.y)*ln; p.x+=max(0.,p.y)*sign(aP.x)*.22*aP.w; p+=vec3(aP.x,0.,aP.y); vp=position; vs=vec2(aP.w,cr); vn=mat3(modelMatrix)*normal; vec4 q=modelMatrix*vec4(p,1.); vw=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`.replace('void main', 'float sq(float x){ return x*x; } void main'),
+      }),
+      10,
+    );
+  }
+  /** 물에 비친 그림자: 같은 물건을 뒤집어 한 번 더 */
+  function mirrored(g, m, k) {
+    const r = m.clone();
+    r.material = m.material.clone();
+    r.u = r.material.uniforms;
+    for (const n in m.u) if (n !== 'a' && n !== 'uy') r.u[n] = m.u[n];
+    r.u.a = F(k);
+    r.material.depthWrite = false;
+    r.renderOrder = m.renderOrder - 6;
+    r.scale.y *= -1;
+    g.add(r);
+    return r;
+  }
+  /** 두 카드를 잇는 줄의 앞뒤: 화면 가까운 쪽에서 먼 쪽으로 */
+  function lineOf(a, b) {
+    const near = a.z >= b.z ? a : b,
+      far = a.z >= b.z ? b : a,
+      d = far.clone().sub(near).setY(0).normalize();
+    if (d.lengthSq() < 0.1) d.set(0, 0, -1);
+    return { near: near.clone().setY(0), far: far.clone().setY(0), d, az: Math.atan2(d.x, -d.z) };
+  }
+  const fadeIn = (t, end, a = 330, b = 420) => ease.outCubic(phase(t, 0, a)) * (1 - ease.inCubic(phase(t, end - b, end - 20)));
+
+  /* ---------- 석가모니 · 일반 공격: 고요. 바늘 하나가 물을 가르고, 한 박자 뒤 하늘이 갈라진다 ---------- */
+  async function fillip(c) {
+    const { uv, tv } = c;
+    if (!tv) return;
+    const ks = karmaHits(c),
+      GO = 640,
+      HIT = 1010,
+      KA = HIT + 420,
+      END = HIT + 1500 + (ks.length ? 260 + ks.length * 150 : 0),
+      a = uv.home.clone().setY(0),
+      b = tv.home.clone().setY(0),
+      dir = b.clone().sub(a).normalize(),
+      l = lineOf(a, b),
+      dist = a.distanceTo(b),
+      away = uv.side === 0 || a.z > b.z,
+      s = stagecraft('lotus', b, END),
+      { U, realm } = s,
+      w = wake(away ? 70 : dist + 5);
+    s.moved.add(tv).add(uv);
+    w.position.copy(a);
+    w.rotation.y = Math.atan2(dir.x, dir.z);
+    w.visible = false;
+    s.g.add(w);
+    U.uAz.value = l.az;
+    U.uLn.value.set(a.x, a.z, dir.x, dir.z);
+    s.eye(l.near.clone().addScaledVector(l.d, -6.8).add(V3(0.9, 2.5, 0)), l.far.clone().setY(2.6), 58, 3.4);
+    Snd.room(0.9);
+    try {
+      await play(s.g, END, (_, t, cue) => {
+        realm.reveal(fadeIn(t, END));
+        const f = Math.max(0, t - HIT) / 1000,
+          open = ease.outExpo ? ease.outExpo(phase(t, HIT, HIT + 760)) : ease.outCubic(phase(t, HIT, HIT + 620));
+        U.uGlow.value = 0.34 + 0.2 * phase(t, 0, GO) + 0.7 * open;
+        U.uNeedle.value = t < GO ? 0 : Math.exp(-(t - GO) / 260) * 1.6;
+        U.uCleft.value = 0.014 * phase(t, GO, GO + 60) + 0.95 * open;
+        U.uFlash.value = t < HIT ? 0 : 0.28 + 1.5 * Math.exp(-f * 4.2);
+        bloom.strength = s.glow0 * 0.6;
+        realm.f.uRip.value = t < GO ? 0.0015 : 0.012;
+        w.visible = t > GO;
+        w.u.t.value = t / 1000;
+        w.u.head.value = 88 * phase(t, GO, GO + 420) ** 1.15;
+        w.u.H.value = (0.75 + 2.1 * ease.outBack(phase(t, HIT - 160, HIT + 260))) * (1 - 0.55 * phase(t, HIT + 300, END - 300));
+        w.u.lit.value = t < HIT ? 0.12 : 0.45 + 1.0 * Math.exp(-f * 2.6);
+        w.u.a.value = 1 - smooth(phase(t, END - 420, END - 80));
+        uv.offset.y = 0.28 * smooth(phase(t, 60, 460)) * (1 - smooth(phase(t, END - 450, END - 60)));
+        const k = ease.outCubic(phase(t, 120, 480)) * (1 - smooth(phase(t, END - 450, END - 60))),
+          jolt = t < HIT ? 0 : Math.exp(-f * 5);
+        tv.offset.set(0, 0, 0);
+        stand(tv, k, 0);
+        tv.offset.y += 1.25 * jolt * Math.min(1, f * 14);
+        tv.offset.addScaledVector(dir, (away ? 1.6 : 0.8) * jolt * Math.min(1, f * 14));
+        tv.extraRot.x += lean(tv, -0.55 * jolt);
+        s.veil(t < HIT ? 0 : 0.85 * Math.exp(-Math.max(0, t - HIT - 30) / 90), 0, 0, t);
+        s.vig.value = mix(s.vig0, 0.7, phase(t, 200, GO) * (1 - phase(t, HIT, HIT + 200)));
+        if (t > HIT) CamRig.amp = 1 + 2.6 * Math.exp(-f * 4);
+        cue(30, () => Snd.bronze(196, 0.16));
+        cue(GO - 40, () => Snd.room(0));
+        cue(GO, () => {
+          Snd.hiss(5200, 1600, 0.09, 0.8, { q: 1.6 });
+          Snd.tone([[0, 1900], [1, 700]], 0.12, 0.25, { a: 0.003 });
+          starFlash(up(b, 1), { size: 1.6, color: GOLD.clone(), core: LIGHT.clone(), dur: 240, rays: 2 });
+        });
+        cue(HIT - 170, () => Snd.splash(1.8));
+        cue(HIT, () => {
+          Snd.room(1);
+          Sfx.explode();
+          Sfx.thunder(0.8);
+          Snd.drum(0.8);
+          Snd.bronze(98, 0.34);
+          impactFrame(70);
+          CamRig.shake(0.85);
+          CamRig.tPos.addScaledVector(l.d, -1.2);
+          realm.ring(b, 1.8, 26, 1.2);
+          sparks(up(b, 0.6), 130, { speed: 19, up: 2.2, life: 1.2, w: 0.06, len: 0.09, colors: [LIGHT, PALE, GOLD], gravity: 11 });
+          for (let i = 1; i < 4; i++) burst(b.clone().addScaledVector(dir, i * 1.4).setY(0.3), { normal: true, count: few(26), speed: 6, color: [C(0.8, 0.88, 0.95), C(0.45, 0.6, 0.72)], size: 0.13, life: 0.9, up: 4.5, gravity: 9 });
+          c.impact(c.hits.filter(h => h.kind !== 'karma'), { hitstop: 110, shake: 0.4, knock: 0, sparks: false });
+        });
+        cue(HIT + 170, () => (Sfx.gust(), Snd.hiss(90, 1600, 1.2, 0.8, { type: 'lowpass', a: 0.25 })));
+        if (ks.length) {
+          cue(KA, () => tell(tv, '인과응보', 'critl', 1.2));
+          ks.forEach((h, i) => cue(KA + i * 150, () => requite(c, tv, h, i, null, true)));
+        }
+        cue(END - 520, () => CamRig.reset(3.4));
+      });
+    } finally {
+      s.end();
+    }
+    CamRig.reset(2.6);
+  }
+
+  /** 업보 하나가 깨어난다: 그 적의 잔상이 등 뒤에서 일어나 똑같이 달려든다. big: 선 카드에게 크게 */
+  function requite(c, foe, h, i = 0, from = null, big = false) {
+    if (!foe) return Promise.resolve();
+    const g = stageGroup(),
+      m = ghost(foe),
+      R = prng(foe.uid * 31 + i * 7 + 1),
+      back = foe.home.clone().sub(from || c.uv.home).setY(0).normalize(),
+      sd = i % 2 ? 1 : -1,
+      side = V3(-back.z, 0, back.x).multiplyScalar(sd * (0.35 + 0.5 * R())),
+      a = big ? foe.home.clone().add(V3(sd * (2.6 + 1.6 * R()), 2.9 + R(), -2.4)) : foe.home.clone().add(back.clone().multiplyScalar(1.25)).add(side).setY(1.15),
+      z = big ? up(foe.home, 1.1) : up(foe.home, 0.2),
+      rx = -Math.PI / 2 + (big ? 1.16 : 0),
+      sz = big ? 2.3 : 1;
+    g.add(m);
+    Snd.bronze(294 + 49 * (i % 4), 0.07);
+    return play(g, 620, (p, t, cue) => {
+      m.u.t.value = t / 1000;
+      const go = ease.inCubic(phase(t, 270, 400)),
+        w = ease.outCubic(phase(t, 0, 240));
+      m.position.lerpVectors(a, z, go);
+      m.position.y += 0.25 * w * (1 - go);
+      m.rotation.set(rx + 0.5 * w * (1 - go), 0, -sd * (big ? 0.35 : -0.5) * w * (1 - go));
+      m.scale.set(foe.span * mix(sz, 1, go), foe.tall * mix(sz, 1, go), 1);
+      m.u.a.value = 0.95 * w * (1 - smooth(phase(t, 400, 600)));
+      cue(400, () => {
+        Snd.slap();
+        if (big) (Snd.drum(1.2), CamRig.shake(0.35), sparks(z, 46, { speed: 11, life: 0.6, w: 0.045, len: 0.08, colors: [GOLD, PALE, EMBER] }));
+        burst(big ? z : foe.chest, { count: few(26), speed: 3.2, color: [GOLD, PALE, EMBER], size: 0.05, life: 0.5, stretch: 0.05 });
+        if (!big) ringBurst(foe.chest, camera.position.clone().sub(foe.chest), GOLD.clone(), 1.9, 360);
+        if (h) c.impact([h], { hitstop: 34, shake: 0.22, knock: big ? 0 : 0.2, sparks: false });
+      });
+    });
+  }
+
+  /* ---------- 석가모니 · 전투 스킬: 장밋빛 꿈의 물 위에 산만 한 연꽃이 피어 아군을 품는다 ---------- */
+  async function reverie(c) {
+    const e = c.seg.find(x => x.t === 'dream'),
+      v = (e && units[e.uid]) || c.tv;
+    if (!v) return;
+    const END = 3000,
+      at = v.home.clone().setY(0),
+      s = stagecraft('lotus', at, END),
+      { U, realm } = s,
+      flo = bloomFlower(7.4);
+    s.moved.add(v);
+    flo.position.copy(at).setY(0.02);
+    s.g.add(flo);
+    const low = mirrored(s.g, flo, 0.3);
+    low.position.y = -0.02;
+    U.uAz.value = 0;
+    s.eye(V3(at.x + 2.4, 2.2, at.z + 10.5), V3(at.x, 3, at.z), 56, 3, false);
+    Snd.room(1);
+    try {
+      await play(s.g, END, (_, t, cue) => {
+        const back = 1 - smooth(phase(t, END - 480, END - 80));
+        realm.reveal(fadeIn(t, END, 380, 480));
+        U.uDream.value = smooth(phase(t, 100, 1500));
+        U.uGlow.value = 0.45 + 0.6 * smooth(phase(t, 700, 1900));
+        realm.f.uRip.value = 0.004;
+        flo.u.t.value = t / 1000;
+        flo.u.open.value = ease.inOutCubic(phase(t, 420, 1950));
+        flo.u.lit.value = 0.55 + 0.9 * Math.exp(-(((t - 1650) / 420) ** 2));
+        const g1 = ease.outBack(phase(t, 260, 1100));
+        flo.scale.setScalar(7.4 * Math.max(0.001, g1) * mix(0.6, 1, back));
+        low.scale.set(flo.scale.x, -flo.scale.x, flo.scale.x);
+        flo.u.a.value = back;
+        low.u.a.value = 0.3 * back;
+        const k = smooth(phase(t, 200, 900)) * back;
+        stand(v, k, 0);
+        v.offset.y = (4.3 + 0.18 * Math.sin(t * 0.0026)) * k;
+        cue(20, () => (Snd.bronze(131, 0.22), Snd.bronze(262, 0.08)));
+        cue(420, () => {
+          Snd.strum([196, 262, 330, 392, 494, 587, 784], 0.13, 0.13);
+          s.eye(V3(at.x, 7.4, at.z + 14.6), V3(at.x, 3.3, at.z), 54, 1.5);
+        });
+        cue(700, () => swirlSprites(at, { n: few(90), tex: TEX.petal, color: C(2.1, 1.0, 1.4), r: 7, h: 9, dur: 2100, size: 0.34, spin: 1.1 }));
+        cue(1500, () => {
+          Snd.bronze(98, 0.32);
+          Snd.strum([392, 494, 587, 784, 988], 0.05, 0.12);
+          realm.ring(at, 1.1, 30, 1.8);
+          riseMotes(up(at, 0.4), C(3, 1.9, 1.5), few(70));
+          swirlSprites(at, { n: few(60), tex: TEX.petal, color: C(2.4, 1.3, 1.6), r: 3.4, h: 6, dur: 1300, size: 0.22, spin: 2.2 });
+          if (e) (c.mark(e), dreamOn(v, e));
+        });
+        cue(END - 520, () => CamRig.reset(3.4));
+      });
+    } finally {
+      s.end();
+    }
+    CamRig.reset(2.4);
+  }
+
+  /* ---------- 예수 · 일반 공격: 산만 한 해일이 덮치기 직전, 온 바다가 한순간에 잠잠해진다 ---------- */
+  async function peace(c) {
+    const { uv, tv } = c;
+    if (!tv) return;
+    const STOP = 1330,
+      HIT = STOP + 300,
+      END = HIT + 1350,
+      at = tv.home.clone().setY(0),
+      s = stagecraft('seas', at, END),
+      { U, realm } = s,
+      wave = tide(),
+      R = prng(uv.uid * 5 + 3),
+      drops = shards(
+        Array.from({ length: few(620) }, () => {
+          const x = (R() - 0.5) * 46,
+            y = 0.6 + 21 * R() ** 1.3;
+          return { p: V3(at.x + x, y, at.z - 7 + (R() - 0.5) * 9), v: V3((R() - 0.5) * 1.6, 0.4 + 1.6 * R(), (R() - 0.2) * 3), c: (R() < 0.6 ? C(0.5, 0.75, 0.95) : C(2.2, 1.6, 0.9)).multiplyScalar(0.6 + 0.8 * R()), s: 0.05 + 0.26 * R() ** 2.4, at: 0.3 * R() };
+        }),
+        { g: 0.25 },
+      );
+    s.moved.add(tv);
+    wave.position.copy(at);
+    drops.visible = false;
+    s.g.add(wave, drops);
+    s.eye(V3(at.x - 1.6, 0.95, at.z + 8.8), V3(at.x, 3.2, at.z - 4), 62, 3.4);
+    Snd.room(0.7);
+    try {
+      await play(s.g, END, (_, t, cue) => {
+        realm.reveal(fadeIn(t, END));
+        const run = phase(t, 60, STOP),
+          still = t >= STOP,
+          calm = ease.outCubic(phase(t, HIT, HIT + 420)),
+          sea = Math.min(t, STOP) / 1000,
+          back = 1 - smooth(phase(t, END - 430, END - 80));
+        U.uCalm.value = calm;
+        U.uBolt.value = still ? 0 : Math.max(Math.exp(-Math.max(0, t - 420) / 90) * (t >= 420 ? 1 : 0), 1.2 * Math.exp(-Math.max(0, t - 1040) / 110) * (t >= 1040 ? 1 : 0));
+        realm.f.uRip.value = mix(0.06, 0.0012, calm);
+        wave.u.s.value = sea * 1.25;
+        wave.u.D.value = mix(-40, Math.min(-8.2, -at.z - 7.4), ease.inCubic(run) * 0.65 + run * 0.35);
+        wave.u.H.value = 3 + 20 * ease.inOutCubic(run);
+        wave.u.lit.value = 0.9 * phase(t, HIT - 60, HIT + 60);
+        wave.u.gone.value = ease.outCubic(phase(t, HIT, HIT + 620));
+        wave.visible = t < HIT + 640;
+        drops.visible = t >= HIT;
+        drops.u.s.value = Math.max(0, t - HIT) / 1000 + 0.02;
+        drops.u.a.value = back;
+        const k = ease.outCubic(phase(t, 150, 520)) * back,
+          rock = still ? 0 : phase(t, 200, 900);
+        stand(tv, k, 0);
+        if (still) {
+          const f = Math.max(0, t - HIT) / 1000;
+          tv.offset.y += 0.35 * Math.exp(-f * 4) * Math.min(1, f * 20);
+          tv.extraRot.x += lean(tv, -0.35 * Math.exp(-f * 4) * Math.min(1, f * 20));
+        } else {
+          tv.offset.y += rock * (0.28 + 0.3 * Math.sin(t * 0.009));
+          tv.extraRot.z = 0.24 * rock * Math.sin(t * 0.0076);
+        }
+        if (!still) CamRig.trauma = Math.max(CamRig.trauma, 0.12 + 0.5 * run * run);
+        s.veil(t < HIT ? 0 : 0.95 * Math.exp(-Math.max(0, t - HIT - 40) / 150), 0, 0, t);
+        s.vig.value = mix(s.vig0, 0.8, run * (1 - calm));
+        bloom.strength = s.glow0 * mix(0.8, 0.72, calm);
+        cue(20, () => (Snd.hiss(60, 700, 1.4, 1, { type: 'lowpass', a: 1.1 }), Sfx.gust(), Snd.splash(1.6)));
+        cue(420, () => Sfx.thunder(0.8));
+        cue(560, () => (Snd.splash(2), Snd.tone([[0, 34], [1, 58]], 0.85, 1, { a: 0.6 })));
+        cue(620, () => s.eye(V3(at.x - 0.8, 0.7, at.z + 9.4), V3(at.x, 6.6, at.z - 6), 70, 2.2));
+        cue(1040, () => (Sfx.thunder(1), Snd.splash(2.4)));
+        cue(STOP, () => Snd.room(0)); // 모든 것이 멎는다. 소리도
+        cue(HIT, () => {
+          Snd.room(1);
+          Snd.bronze(65, 0.5);
+          Snd.drum(0.5);
+          Sfx.photon();
+          Snd.strum([262, 392, 523, 784], 0.04, 0.16);
+          impactFrame(60);
+          CamRig.shake(0.6);
+          s.eye(V3(at.x, 1.5, at.z + 9.6), V3(at.x, 3.2, at.z - 6), 58, 1.5);
+          realm.ring(at, 1.6, 44, 1.5);
+          c.impact(null, { hitstop: 90, shake: 0.2, knock: 0, sparks: false });
+        });
+        cue(HIT + 260, () => Snd.tone(523, 1.4, 0.12, { a: 0.05 }));
+        cue(END - 520, () => CamRig.reset(3.4));
+      });
+    } finally {
+      s.end();
+    }
+    CamRig.reset(2.4);
+  }
+
+  /* ---------- 예수 · 전투 스킬: 하늘이 열리고, 빛의 날개가 내려와 아군을 감싸안는다 ---------- */
+  async function ransom(c) {
+    const e = c.seg.find(x => x.t === 'atone'),
+      v = (e && units[e.uid]) || c.tv;
+    if (!v) return;
+    const END = 3050,
+      at = v.home.clone().setY(0),
+      s = stagecraft('seas', at, END),
+      { U, realm } = s,
+      w = wings(11),
+      ray = shaft(5.5, 26, 8);
+    s.moved.add(v);
+    ray.position.set(at.x, 12.6, at.z - 1.4);
+    s.g.add(w, ray);
+    w.position.set(at.x, -0.6, at.z - 1.7);
+    w.u.uy.value = 0;
+    U.uCalm.value = 1;
+    U.uEve.value = 1;
+    s.eye(V3(at.x - 2, 1.4, at.z + 10), V3(at.x, 4.4, at.z), 60, 3);
+    Snd.room(1);
+    try {
+      await play(s.g, END, (_, t, cue) => {
+        const back = 1 - smooth(phase(t, END - 480, END - 90));
+        realm.reveal(fadeIn(t, END, 380, 480));
+        realm.f.uRip.value = 0.003;
+        U.uOpen.value = ease.outCubic(phase(t, 250, 1100)) * 0.9;
+        ray.u.t.value = w.u.t.value = t / 1000;
+        ray.u.k.value = smooth(phase(t, 420, 1000)) * back;
+        const come = ease.outCubic(phase(t, 480, 1350));
+        w.position.y = mix(16, -0.6, come);
+        w.u.open.value = ease.inOutCubic(phase(t, 560, 1400));
+        w.u.fold.value = ease.inOutCubic(phase(t, 1500, 2050)) * (1 - 0.35 * phase(t, 2150, END - 200));
+        w.u.lit.value = 0.55 + 0.9 * Math.exp(-(((t - 2050) / 260) ** 2));
+        w.u.a.value = smooth(phase(t, 480, 800)) * back;
+        bloom.strength = s.glow0 * 0.75;
+        const k = smooth(phase(t, 200, 800)) * back;
+        stand(v, k, 0);
+        v.offset.y = (2.0 + 0.12 * Math.sin(t * 0.003)) * k;
+        cue(20, () => Snd.strum([196, 262, 330], 0.09, 0.12));
+        cue(420, () => {
+          Snd.strum([131, 196, 262, 392, 523, 659, 784], 0.12, 0.13);
+          Snd.hiss(400, 3200, 1.1, 0.35, { a: 0.8, q: 0.4 });
+          s.eye(V3(at.x, 3.4, at.z + 15), V3(at.x, 4.9, at.z), 58, 1.5);
+        });
+        cue(1150, () => Sfx.gust());
+        for (let i = 0; i < 3; i++) cue(1500 + i * 110, () => thread(up(c.uv.root.position, 0.8), up(at, 2.4), { col: PALE, h: 2 + i, ms: 760, w: 0.07, sag: (i - 1) * 2.2 }));
+        cue(1980, () => {
+          Snd.bronze(98, 0.36);
+          Snd.bronze(392, 0.12);
+          CamRig.shake(0.3);
+          realm.ring(at, 1.4, 34, 1.5);
+          starFlash(up(at, 2.3), { size: 4, color: GOLD.clone(), core: LIGHT.clone(), dur: 420, rays: 2, rot: Math.PI / 2 });
+          riseMotes(up(at, 0.4), PALE.clone(), few(80));
+          if (e) (c.mark(e), atoneOn(v, e));
+        });
+        cue(END - 520, () => CamRig.reset(3.4));
+      });
+    } finally {
+      s.end();
+    }
+    CamRig.reset(2.4);
+  }
+
+  /* ---------- 아틀라스 · 일반 공격: 발을 구르면 대지가 기둥으로 일어서 해일처럼 밀려간다 ---------- */
+  async function tremor(c) {
+    const { uv, tv } = c;
+    if (!tv) return;
+    const STAMP = 860,
+      HIT = STAMP + 430,
+      END = HIT + 1600,
+      a = uv.home.clone().setY(0),
+      b = tv.home.clone().setY(0),
+      dir = b.clone().sub(a).normalize(),
+      dist = a.distanceTo(b),
+      l = lineOf(a, b),
+      away = a.z > b.z,
+      near = c.hits.filter(h => h.uid !== tv.uid),
+      sides = near.map(h => units[h.uid]).filter(Boolean),
+      s = stagecraft('celestial', a, END),
+      { U, realm } = s,
+      rock = pillars(away ? 40 : dist + 3.4, dist),
+      wall = dustWall();
+    for (const v of [uv, tv, ...sides]) s.moved.add(v);
+    rock.position.copy(a);
+    rock.rotation.y = Math.atan2(dir.x, dir.z);
+    rock.visible = wall.visible = false;
+    s.g.add(rock, wall);
+    U.uMid.value.set(a.x, a.z);
+    U.uG.value.set(l.near.x + l.d.x * 22, 27, l.near.z + l.d.z * 22);
+    U.uR0.value = 17;
+    U.uGlow.value = 1.3;
+    s.eye(l.near.clone().addScaledVector(l.d, -7.4).add(V3(2.4, 1.9, 0)), l.far.clone().setY(3.0), 62, 3.2);
+    Snd.room(0.6);
+    try {
+      await play(s.g, END, (_, t, cue) => {
+        realm.reveal(fadeIn(t, END));
+        const back = smooth(phase(t, END - 460, END - 60)),
+          f = Math.max(0, t - HIT) / 1000,
+          lift = ease.inOutCubic(phase(t, 260, 740)) * (1 - ease.inCubic(phase(t, STAMP - 90, STAMP))),
+          fly = Math.sin(Math.min(1, f / 1.05) * Math.PI);
+        uv.offset.y = 2.1 * lift;
+        uv.extraRot.x = lean(uv, 0.55 * lift);
+        rock.visible = t >= STAMP;
+        rock.u.t.value = t / 1000;
+        rock.u.head.value = t < HIT ? (dist + 1.2) * phase(t, STAMP, HIT) ** 1.3 : dist + 1.2 + 34 * ease.outCubic(phase(t, HIT, HIT + 900));
+        rock.u.sink.value = ease.inCubic(phase(t, END - 640, END - 120));
+        rock.u.hot.value = 0.55 + 0.9 * Math.exp(-f * 2.4);
+        bloom.strength = s.glow0 * 0.7;
+        rock.u.a.value = 1 - back;
+        U.uRift.value = 0.9 * phase(t, STAMP, HIT + 300);
+        U.uHot.value = 0.5 * (t < HIT ? phase(t, STAMP, HIT) : Math.exp(-f * 1.6));
+        U.uCrack.value = 0.12;
+        U.uG.value.y = 27 + (t < STAMP ? 0.8 * lift : -0.9 * Math.exp(-(t - STAMP) / 260));
+        const k = ease.outCubic(phase(t, 150, 520)) * (1 - back);
+        tv.offset.set(0, 0, 0);
+        stand(tv, k, 0);
+        tv.offset.y += 4.6 * fly;
+        tv.offset.addScaledVector(dir, (away ? 1.4 : 0.4) * fly);
+        tv.extraRot.x += lean(tv, -3.0 * fly * (1 - Math.min(1, f / 1.05)));
+        tv.extraRot.z = 0.5 * fly;
+        sides.forEach((v, i) => {
+          const g = Math.sin(Math.min(1, Math.max(0, f - 0.12 - i * 0.08) / 0.85) * Math.PI);
+          stand(v, k, 0);
+          v.offset.y += 2.5 * g;
+          v.extraRot.z = (i % 2 ? 0.7 : -0.7) * g;
+        });
+        const q = phase(t, HIT, HIT + 1150);
+        wall.visible = q > 0 && q < 1;
+        wall.position.copy(b);
+        const r = 2 + 24 * ease.outCubic(q);
+        wall.scale.set(r, 3 + 4 * q, r);
+        wall.u.t.value = t / 1000;
+        wall.u.hot.value = 1.6 * Math.exp(-q * 5);
+        wall.u.a.value = 0.8 * (1 - smooth(phase(q, 0.4, 1)));
+        if (t > STAMP) CamRig.trauma = Math.max(CamRig.trauma, t < HIT ? 0.5 : 0.5 * Math.exp(-f * 3));
+        CamRig.amp = t < STAMP ? 1 : 1 + 3 * Math.exp(-(t < HIT ? t - STAMP : t - HIT) / 260);
+        cue(240, () => (Snd.creak(0.7), Snd.tone([[0, 40], [1, 62]], 0.55, 0.6, { a: 0.4 })));
+        cue(STAMP, () => {
+          Snd.stone(2);
+          Snd.drum(0.55);
+          Sfx.explode();
+          impactFrame(50);
+          hitstop(70);
+          CamRig.shake(0.9);
+          realm.ring(a, 1.8, 24, 1);
+          shockwave(up(a, 0.05), C(3, 1.8, 0.7), 10, 560);
+          rubble(a, 40, { r: 2.8, s: 0.13, h: 2.2, hang: 200, ms: 900 });
+          CamRig.lambda = 4.5;
+          CamRig.tPos.addScaledVector(l.d, away ? 1.8 : -0.6);
+        });
+        for (let i = 0; i < 5; i++) cue(STAMP + 70 + i * 72, () => Snd.stone(1 + 0.16 * i));
+        cue(HIT, () => {
+          Sfx.blast();
+          Sfx.quake(1);
+          Snd.stone(2.2);
+          Snd.drum(0.42);
+          impactFrame(80);
+          CamRig.shake(1);
+          CamRig.lambda = 2.4;
+          CamRig.tPos.addScaledVector(l.d, -1.6).y += 0.7;
+          CamRig.tLook.y += 0.8;
+          realm.ring(b, 1.9, 30, 1.2);
+          shockwave(up(b, 0.05), C(3.4, 1.9, 0.7), 16, 760);
+          rubble(b, 70, { r: 4.2, s: 0.2, h: 6, hang: 260, ms: 1200 });
+          sparks(up(b, 0.5), 150, { speed: 19, up: 2.4, life: 1.2, w: 0.07, len: 0.09, colors: [EMBER, GOLD, LIGHT], gravity: 11 });
+          c.impact(c.hits.filter(h => h.uid === tv.uid), { hitstop: 120, shake: 0.5, knock: 0, heavy: true, sparks: false });
+        });
+        near.forEach((h, i) =>
+          cue(HIT + 130 + i * 80, () => {
+            Snd.stone(1.3);
+            const v = units[h.uid];
+            if (v) sparks(up(v.home, 0.4), 40, { speed: 11, up: 2.2, life: 0.8, w: 0.05, len: 0.08, colors: [EMBER, GOLD], gravity: 11 });
+            c.impact([h], { hitstop: 24, shake: 0.2, knock: 0, sparks: false });
+          }));
+        cue(HIT + 420, () => (Sfx.quake(0.7), Snd.stone(1)));
+        cue(END - 520, () => CamRig.reset(3.4));
+      });
+    } finally {
+      s.end();
+    }
+    CamRig.reset(2.6);
+  }
+
+  /* ---------- 아틀라스 · 전투 스킬: 내려앉는 하늘을 홀로 받아 짊어진다 ---------- */
+  async function brace(c) {
+    const { uv } = c,
+      e = c.seg.find(x => x.t === 'shoulder'),
+      mates = Object.values(units).filter(w => w.alive && w !== uv && w.side === uv.side && w.root.visible && !w.tomb),
+      BEAR = 1620,
+      END = 3000,
+      at = uv.home.clone().setY(0),
+      s = stagecraft('celestial', at, END),
+      { U, realm } = s,
+      rays = [uv, ...mates].map(v => {
+        const m = shaft(v === uv ? 5 : 1.8, 22, 8);
+        m.position.set(v.home.x, 11, v.home.z - 0.3);
+        s.g.add(m);
+        return m;
+      }),
+      wall = dustWall();
+    [uv, ...mates].forEach(v => s.moved.add(v));
+    wall.visible = false;
+    s.g.add(wall);
+    U.uMid.value.set(at.x, at.z);
+    U.uGlow.value = 0;
+    s.eye(V3(at.x + 2.6, 0.9, at.z + 9.4), V3(at.x, 4.6, at.z - 3), 64, 3);
+    Snd.room(0.9);
+    try {
+      await play(s.g, END, (_, t, cue) => {
+        const back = 1 - smooth(phase(t, END - 480, END - 90)),
+          f = Math.max(0, t - BEAR) / 1000,
+          low = ease.inCubic(phase(t, 200, BEAR)),
+          thud = t < BEAR ? 0 : Math.exp(-f * 5);
+        realm.reveal(fadeIn(t, END, 360, 480));
+        U.uR0.value = 24;
+        U.uG.value.set(at.x, mix(50, 26.2, low) - 0.8 * thud + 0.7 * smooth(phase(t, BEAR + 300, BEAR + 900)), at.z - 11);
+        U.uCrack.value = 0.10 + 0.2 * thud;
+        U.uHot.value = 0.35 * thud;
+        U.uGlow.value = t < BEAR ? 0 : 0.7 + 1.6 * thud;
+        U.uRift.value = ease.outCubic(phase(t, BEAR, BEAR + 500));
+        rays.forEach((m, i) => {
+          m.u.t.value = t / 1000 + i;
+          m.u.k.value = (i ? smooth(phase(t, 420 + i * 60, 800 + i * 60)) * (1 - smooth(phase(t, BEAR - 200, BEAR + 60))) * 0.8 : smooth(phase(t, BEAR - 420, BEAR)) * (0.55 + 0.7 * thud)) * back;
+        });
+        mates.forEach((v, i) => {
+          const k = smooth(phase(t, 420 + i * 60, 800 + i * 60)) * back;
+          v.offset.y = 0.55 * k * (1 - 0.6 * phase(t, BEAR, BEAR + 300)) + 0.03 * Math.sin(t * 0.005 + i) * k;
+        });
+        const k = smooth(phase(t, 200, 700)) * back;
+        uv.offset.y = (1.2 + 0.5 * phase(t, 700, BEAR - 120)) * k * (1 - 0.55 * ease.inCubic(phase(t, BEAR - 90, BEAR)));
+        uv.extraRot.x = lean(uv, 1.0 * k);
+        uv.offset.x = t > BEAR - 500 && t < BEAR + 500 ? 0.03 * Math.sin(t * 0.09) : 0;
+        const q = phase(t, BEAR, BEAR + 1200),
+          r = 2 + 30 * ease.outCubic(q);
+        wall.visible = q > 0 && q < 1;
+        wall.position.copy(at);
+        wall.scale.set(r, 3 + 4 * q, r);
+        wall.u.t.value = t / 1000;
+        wall.u.hot.value = 1.8 * Math.exp(-q * 5);
+        wall.u.a.value = 0.85 * (1 - smooth(phase(q, 0.4, 1)));
+        CamRig.trauma = Math.max(CamRig.trauma, t < BEAR ? 0.4 * low : 0.5 * thud);
+        CamRig.amp = 1 + 4 * thud;
+        s.veil(0.5 * thud * thud, 0, 0, t);
+        s.vig.value = mix(s.vig0, 0.75, low * (t < BEAR ? 1 : 1 - phase(t, BEAR, BEAR + 300)));
+        cue(20, () => (Snd.hiss(50, 420, 1.7, 0.9, { type: 'lowpass', a: 1.4 }), Snd.tone([[0, 70], [1, 34]], 1.6, 0.8, { a: 0.8 })));
+        cue(620, () => (Snd.creak(0.9), Snd.strum([131, 196, 262, 330], 0.09, 0.1)));
+        cue(1000, () => {
+          s.eye(V3(at.x + 0.8, 0.8, at.z + 10.6), V3(at.x, 5.8, at.z - 4), 70, 2);
+          mates.forEach((w, i) => wait(i * 60).then(() => thread(w.chest, up(uv.home, 1.7), { col: GOLD, h: 2.4, ms: 620, w: 0.06 })));
+        });
+        cue(1250, () => Snd.creak(1));
+        cue(BEAR, () => {
+          Sfx.blast();
+          Sfx.quake(1);
+          Snd.stone(2.2);
+          Snd.drum(0.42);
+          Snd.bronze(55, 0.4);
+          impactFrame(70);
+          hitstop(90);
+          CamRig.shake(1);
+          realm.ring(at, 2, 34, 1.4);
+          for (let i = 0; i < 2; i++) shockwave(up(at, 0.05), C(3, 2, 0.8), 14 + i * 12, 760 + i * 200);
+          rubble(at, 100, { r: 6, s: 0.19, h: 3.4, hang: 620, ms: 1350 });
+          sparks(up(at, 0.4), 120, { speed: 17, up: 1.6, life: 1.1, w: 0.06, len: 0.09, colors: [GOLD, LIGHT, EMBER], gravity: 9 });
+          if (e) (c.mark(e), shoulderOn(uv, e));
+          mates.forEach(w => ringBurst(up(w.home, 0.07), _Y, GOLD.clone(), 1.9, 520));
+        });
+        cue(END - 520, () => CamRig.reset(3.4));
+      });
+    } finally {
+      s.end();
+    }
+    CamRig.reset(2.4);
   }
 
   CHOREO.shakyamuni = { basic: fillip, skill: reverie, ult: thousand };
@@ -112515,7 +113252,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 98;
+const APP_VERSION = 99;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
