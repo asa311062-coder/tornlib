@@ -589,7 +589,7 @@
   { id:'darwin', name:'진화론의 박물학자', rar:'legend', row:'front', reach:'melee', cost:5, hp:40, atk:13, def:0.12, spd:104, trait:'evolve',
     full:'찰스 다윈', years:'1809 – 1882',
     traitName:'자연선택', traitText:'공격을 맞을 때마다 그 적의 속성에 적응 +1 · 적응 1마다 그 속성에게 받는 피해 10% 감소 (최소 1)',
-    basic:{ name:'핀치의 부리', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
+    basic:{ name:'생명의 도약', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'진화', tgt:'enemy', ink:1, fx:[], text:'적을 공격하고 그 적의 속성에 적응 +1. 적응이 모두 합쳐 3개가 될 때마다 다음 단계로 진화해 공격이 바뀜' },
     stages:[
       { name:'호모 하빌리스 · 돌', tgt:'enemy', ink:1, fx:[['learn'],['dmg','T',1.3]], text:'적 1명에게 공격력 130% 피해 + 적응 1' },

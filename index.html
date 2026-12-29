@@ -8541,7 +8541,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'darwin', name:'진화론의 박물학자', rar:'legend', row:'front', reach:'melee', cost:5, hp:40, atk:13, def:0.12, spd:104, trait:'evolve',
     full:'찰스 다윈', years:'1809 – 1882',
     traitName:'자연선택', traitText:'공격을 맞을 때마다 그 적의 속성에 적응 +1 · 적응 1마다 그 속성에게 받는 피해 10% 감소 (최소 1)',
-    basic:{ name:'핀치의 부리', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
+    basic:{ name:'생명의 도약', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'진화', tgt:'enemy', ink:1, fx:[], text:'적을 공격하고 그 적의 속성에 적응 +1. 적응이 모두 합쳐 3개가 될 때마다 다음 단계로 진화해 공격이 바뀜' },
     stages:[
       { name:'호모 하빌리스 · 돌', tgt:'enemy', ink:1, fx:[['learn'],['dmg','T',1.3]], text:'적 1명에게 공격력 130% 피해 + 적응 1' },
@@ -101681,6 +101681,496 @@ const Giants = (() => {
     const M2 = new T.Matrix4();
     return R.become(0);
   }
+  /* ---------- 생명: 물고기 · 도마뱀 · 공룡 · 새 · 짐승 · 고래 · 매머드가 모두 같은 뼈로 되어 있다.
+     뼈의 이름과 개수는 그대로 두고 길이와 각도만 이어서 바꾸므로, 달리는 도중에 다른 생명이 된다 ---------- */
+  const LIFE = (() => {
+    const K = 13, // 등뼈의 기준점: 주둥이 … 머리 … 어깨 … 배 … 엉덩이 … 꼬리 끝
+      // 다리: [붙는 자리, 높이, 옆, 마디 셋, 굵기 둘, 벌림, 각도 셋, 흔들림 셋, 살 길이, 살이 돋는 곳, 펼침 둘]
+      S = {
+        fish: {
+          f: [0.5, 0.45, 0.39, 0.32, 0.22, 0.1, -0.02, -0.14, -0.24, -0.33, -0.42, -0.5, -0.62],
+          y: [-0.01, 0, 0.005, 0.01, 0.01, 0.01, 0.005, 0, 0, 0, 0, 0, 0],
+          h: [0.014, 0.05, 0.08, 0.1, 0.125, 0.135, 0.12, 0.095, 0.07, 0.05, 0.045, 0.11, 0.19],
+          w: [0.01, 0.032, 0.048, 0.058, 0.066, 0.066, 0.055, 0.042, 0.03, 0.02, 0.012, 0.006, 0.003],
+          F: [4, -0.06, 0.05, 0.05, 0.05, 0.03, 0.028, 0.014, 62, -30, -10, -10, 16, 8, 8, 0.17, 0.35, -58, 34],
+          H: [8, -0.05, 0.02, 0.03, 0.03, 0.02, 0.018, 0.01, 50, -30, -10, -10, 12, 6, 6, 0.11, 0.35, -50, 30],
+          m: [0.13, 0, 0.12, 0.15, 0, 0, 0, 0.9, 0],
+        },
+        lizard: {
+          f: [0.56, 0.48, 0.38, 0.28, 0.18, 0.06, -0.06, -0.17, -0.26, -0.38, -0.54, -0.72, -0.94],
+          y: [0, 0.01, 0.02, 0.01, 0, 0, 0, 0, 0, -0.01, -0.02, -0.02, 0],
+          h: [0.016, 0.034, 0.05, 0.044, 0.06, 0.072, 0.074, 0.062, 0.052, 0.04, 0.028, 0.016, 0.004],
+          w: [0.026, 0.044, 0.06, 0.048, 0.07, 0.088, 0.09, 0.074, 0.056, 0.04, 0.026, 0.014, 0.003],
+          F: [4, -0.02, 0.05, 0.12, 0.11, 0.04, 0.034, 0.015, 62, 16, -20, 34, 34, -14, 8, 0.075, 0.9, -34, 34],
+          H: [8, -0.01, 0.04, 0.13, 0.12, 0.05, 0.04, 0.016, 60, 4, -34, 60, 34, -14, 8, 0.085, 0.9, -34, 34],
+          m: [0.15, 0, 0.025, 0.035, 0, 0, 0, 0.7, 0],
+        },
+        raptor: {
+          f: [0.68, 0.59, 0.48, 0.38, 0.27, 0.14, 0.02, -0.08, -0.16, -0.32, -0.52, -0.74, -1.0],
+          y: [0.2, 0.225, 0.24, 0.15, 0.04, 0, -0.01, 0, 0.015, 0.03, 0.05, 0.07, 0.1],
+          h: [0.022, 0.05, 0.066, 0.046, 0.066, 0.092, 0.09, 0.08, 0.07, 0.046, 0.03, 0.018, 0.004],
+          w: [0.016, 0.032, 0.044, 0.034, 0.05, 0.064, 0.064, 0.056, 0.05, 0.034, 0.022, 0.013, 0.003],
+          F: [4.4, -0.06, 0.04, 0.09, 0.09, 0.04, 0.026, 0.012, 14, -30, 95, -40, 12, 10, 8, 0.07, 0.92, -30, 24],
+          H: [8, -0.01, 0.04, 0.23, 0.24, 0.15, 0.062, 0.016, 5, 30, -78, 74, 42, -30, 26, 0.11, 0.96, -8, 40],
+          m: [0.025, 0, 0.03, 0.03, 0, 0, 0, 1, 0.45],
+        },
+        bird: {
+          f: [0.47, 0.38, 0.29, 0.21, 0.13, 0.05, -0.04, -0.11, -0.16, -0.21, -0.28, -0.38, -0.52],
+          y: [0.035, 0.052, 0.06, 0.04, 0.02, 0, -0.005, 0, 0.005, 0.01, 0.012, 0.014, 0.018],
+          h: [0.005, 0.02, 0.045, 0.038, 0.06, 0.078, 0.07, 0.05, 0.034, 0.022, 0.012, 0.007, 0.003],
+          w: [0.005, 0.018, 0.038, 0.034, 0.055, 0.07, 0.062, 0.05, 0.04, 0.045, 0.075, 0.12, 0.17],
+          F: [4.3, 0.03, 0.035, 0.2, 0.27, 0.2, 0.03, 0.008, 92, 24, -34, -20, 0, 6, 8, 0.4, 0.06, -92, -4],
+          H: [8, -0.03, 0.02, 0.06, 0.07, 0.05, 0.02, 0.008, 6, 10, -110, 30, 4, 4, 4, 0.05, 0.92, -20, 30],
+          m: [0, 0, 0.015, 0.015, 46, 0, 0, 0.6, 0],
+        },
+        beast: {
+          f: [0.72, 0.63, 0.53, 0.41, 0.25, 0.12, -0.02, -0.15, -0.26, -0.33, -0.38, -0.45, -0.53],
+          y: [0.27, 0.32, 0.36, 0.22, 0.07, 0.02, 0, 0.02, 0.03, 0.03, 0, -0.05, -0.1],
+          h: [0.024, 0.038, 0.054, 0.07, 0.105, 0.12, 0.105, 0.095, 0.09, 0.04, 0.03, 0.03, 0.008],
+          w: [0.02, 0.03, 0.042, 0.044, 0.066, 0.082, 0.08, 0.07, 0.07, 0.026, 0.022, 0.02, 0.006],
+          F: [4.2, -0.05, 0.045, 0.19, 0.2, 0.13, 0.05, 0.015, 3, 6, -24, 10, 46, -34, -22, 0.05, 0.95, 6, 30],
+          H: [8, -0.01, 0.045, 0.2, 0.21, 0.16, 0.07, 0.016, 3, 26, -64, 52, 44, -26, 18, 0.05, 0.95, 6, 30],
+          m: [0, 0.02, 0.05, 0.03, 0, 0.34, 0, 0.95, 1],
+        },
+        cat: {
+          f: [0.58, 0.52, 0.43, 0.33, 0.22, 0.1, -0.04, -0.17, -0.28, -0.38, -0.5, -0.64, -0.8],
+          y: [0.07, 0.095, 0.12, 0.08, 0.03, 0, 0, 0.01, 0.02, 0.02, 0.04, 0.09, 0.17],
+          h: [0.034, 0.056, 0.072, 0.066, 0.09, 0.1, 0.088, 0.08, 0.08, 0.03, 0.02, 0.017, 0.01],
+          w: [0.03, 0.044, 0.056, 0.05, 0.062, 0.072, 0.066, 0.06, 0.06, 0.022, 0.016, 0.014, 0.008],
+          F: [4.2, -0.04, 0.045, 0.16, 0.16, 0.06, 0.05, 0.022, 3, 6, -22, 40, 54, -34, -16, 0.06, 0.92, 10, 60],
+          H: [8, -0.01, 0.045, 0.17, 0.18, 0.12, 0.066, 0.02, 3, 28, -66, 60, 50, -30, 20, 0.06, 0.92, 10, 60],
+          m: [0, 0.04, 0.03, 0.02, 0, 0, 0, 0.95, 1],
+        },
+        whale: {
+          f: [0.62, 0.52, 0.4, 0.27, 0.14, 0, -0.14, -0.28, -0.4, -0.5, -0.6, -0.7, -0.82],
+          y: [0, 0.015, 0.02, 0.01, 0, 0, 0, 0, 0.005, 0.01, 0.01, 0.01, 0.01],
+          h: [0.03, 0.08, 0.112, 0.128, 0.134, 0.132, 0.115, 0.09, 0.065, 0.045, 0.03, 0.016, 0.005],
+          w: [0.035, 0.075, 0.105, 0.118, 0.122, 0.12, 0.105, 0.08, 0.055, 0.038, 0.05, 0.17, 0.21],
+          F: [3.6, -0.06, 0.09, 0.09, 0.12, 0.09, 0.04, 0.012, 62, -34, -10, -10, 8, 4, 4, 0.13, 0.2, -70, 10],
+          H: [8, -0.03, 0.01, 0.02, 0.02, 0.01, 0.01, 0.005, 40, -30, -10, -10, 2, 2, 2, 0.01, 0.9, -20, 20],
+          m: [0, 0.09, 0.03, 0.03, 0, 0, 0, 1, 0],
+        },
+        mammoth: {
+          f: [0.66, 0.68, 0.52, 0.38, 0.24, 0.08, -0.08, -0.22, -0.33, -0.4, -0.43, -0.45, -0.47],
+          y: [-0.3, -0.02, 0.2, 0.24, 0.16, 0.08, 0.04, 0.01, -0.02, -0.04, -0.09, -0.14, -0.2],
+          h: [0.014, 0.034, 0.12, 0.13, 0.2, 0.22, 0.2, 0.185, 0.15, 0.05, 0.02, 0.014, 0.004],
+          w: [0.016, 0.036, 0.095, 0.09, 0.12, 0.15, 0.15, 0.135, 0.11, 0.04, 0.02, 0.014, 0.004],
+          F: [4.2, -0.1, 0.08, 0.17, 0.17, 0.05, 0.075, 0.05, 2, 2, -10, 8, 26, -16, -4, 0.03, 0.95, -10, 30],
+          H: [8, -0.06, 0.07, 0.17, 0.17, 0.05, 0.08, 0.05, 2, 8, -18, 12, 26, -14, 4, 0.03, 0.95, -10, 30],
+          m: [0, 0.01, 0.07, 0.03, 0, 0, 0.42, 1, 0],
+        },
+      },
+      // 달리기 결: [옆으로 휨, 위아래로 휨, 등가시, 배가시, 날갯짓, 뿔, 엄니, 갈비, 발 모으기]
+      flat13 = Object.fromEntries(Object.entries(S).map(([k, s]) => [k, Float32Array.from([...s.f, ...s.y, ...s.h, ...s.w, ...s.F, ...s.H, ...s.m])])),
+      LEN = flat13.fish.length,
+      NS = 23,
+      NR = 9,
+      LR = 7,
+      LS = 5,
+      RAY = 10,
+      VERT = NS * NR + 4 * LR * LS + 4 * RAY * 2,
+      BONE = 215;
+    /** 기준점 사이를 매끄럽게 잇는 몫을 미리 셈해 둔다 */
+    const W = Array.from({ length: NS }, (_, i) => {
+      const x = (i / (NS - 1)) * (K - 1),
+        j = Math.min(K - 2, Math.floor(x)),
+        f = x - j;
+      return [j, f, x];
+    });
+    const spl = (P, o, x) => {
+      const j = Math.min(K - 2, Math.floor(x)),
+        f = x - j,
+        a = P[o + Math.max(0, j - 1)],
+        b = P[o + j],
+        c = P[o + j + 1],
+        d = P[o + Math.min(K - 1, j + 2)];
+      return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f);
+    };
+    let index = null;
+    const fleshIndex = n => {
+      const I = [],
+        ringed = (at, rows, cols) => {
+          for (let i = 0; i < rows - 1; i++)
+            for (let k = 0; k < cols; k++) {
+              const a = at + i * cols + k,
+                b = at + i * cols + ((k + 1) % cols);
+              I.push(a, b, a + cols, b, b + cols, a + cols);
+            }
+        };
+      for (let q = 0; q < n; q++) {
+        let at = q * VERT;
+        ringed(at, NS, NR);
+        at += NS * NR;
+        for (let l = 0; l < 4; l++) (ringed(at, LR, LS), (at += LR * LS));
+        for (let l = 0; l < 4; l++) {
+          for (let r = 0; r < RAY - 1; r++) {
+            const a = at + r * 2;
+            I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+          }
+          at += RAY * 2;
+        }
+      }
+      return I;
+    };
+    const PRE = { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
+    const fleshMat = U =>
+      new T.ShaderMaterial({
+        ...PRE,
+        uniforms: U,
+        vertexShader: `attribute vec4 tone; attribute vec2 kin; varying vec3 vN,vW; varying vec4 vT; varying vec2 vK; uniform float burn,t; void main(){ vN=normal; vW=position; if(burn>0.){ float w=sin(position.x*9.+t*17.+kin.x*30.)*sin(position.z*7.-t*13.); vW+=normal*(.05+.05*w)*burn; vW.y+=burn*max(0.,normal.y)*(.10+.12*w); } vT=tone; vK=kin; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`,
+        fragmentShader: `varying vec3 vN,vW; varying vec4 vT; varying vec2 vK; uniform float t,gain,body,lin,burn; ${NOISE}
+          void main(){ vec3 V=normalize(cameraPosition-vW), N=normalize(vN+1e-5); float f=1.-abs(dot(N,V)); float A=vT.a; if(A<.004) discard;
+            float n=fb(vec2(vK.x*9.-t*1.6,vW.y*2.2+vW.x*1.4)), flow=smoothstep(.45,.9,sin(vK.x*17.-t*9.)*.5+.5);
+            float rim=pow(f,2.4)*1.5+pow(f,7.)*2.2; float sheet=vK.y; float g=mix(rim*(.55+.9*n)+.07+.10*flow*n,.10+.26*n+.55*pow(sheet,3.)*step(.01,sheet),step(.01,sheet));
+            vec3 tn=mix(vT.rgb,vT.brg*vec3(.75,.75,1.15)+vec3(.05,.0,.18),.55*smoothstep(.25,1.,vK.x)*(1.-burn)); vec3 c=mix(tn,vec3(1.,.98,.92)*max(vT.r,max(vT.g,vT.b)),pow(f,7.)*.35)*g*gain; float hide=body*mix(.42+.4*f,.10,step(.01,sheet));
+            if(burn>0.){ float fl=fb(vec2(vW.x*3.+vW.z*2.,vW.y*3.4-t*4.6)); vec3 h=mix(vec3(1.0,.07,.005),vec3(2.0,.55,.05),smoothstep(.38,.62,fl)); h=mix(h,vec3(2.7,1.6,.42),smoothstep(.60,.78,fl)); c=mix(c,h*(.45+.75*f)*smoothstep(.22,.40,fl+.25*f),burn*.85); hide*=1.-.4*burn; }
+            c=mix(c,min(c,1.25),lin); gl_FragColor=vec4(c*A,hide*A); }`,
+      });
+    const boneMat = U =>
+      new T.ShaderMaterial({
+        ...PRE,
+        uniforms: U,
+        vertexShader: `attribute vec4 aA,aB,aT; varying vec2 v; varying vec4 vT; varying float vL; void main(){ vec3 a=aA.xyz,b=aB.xyz,d=b-a; float L=length(d)+1e-6; d/=L; float w=mix(aA.w,aB.w,position.y); vec3 p=mix(a,b,position.y); vec3 e=normalize(cameraPosition-p), X=normalize(cross(d,e)+1e-6); p+=X*position.x*w*2.2+d*(position.y*2.-1.)*w*.7; v=position.xy; vT=aT; vL=L/max(1e-4,w); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+        fragmentShader: `varying vec2 v; varying vec4 vT; varying float vL; uniform float gain,lin,stone,t; ${NOISE}
+          void main(){ if(vT.a<.004) discard; float x=abs(v.x)*2.2, y=v.y, k=min(1.,3.2/vL), e=min(y,1.-y)/max(.05,k); float pr=.52+.48*smoothstep(1.,.15,e); float d=x/pr;
+            float core=smoothstep(1.,.62,d), halo=exp(-d*d*.9)*.30; vec3 hot=mix(vT.rgb,vec3(1.,.97,.88)*max(vT.r,max(vT.g,vT.b)),.50); vec3 c=(hot*core*.92+vT.rgb*halo)*gain; c=mix(c,min(c,1.12),lin);
+            float nz=ns(vec2(v.y*vL*1.7,v.x*5.+vL)); vec3 iv=mix(vec3(.30,.22,.14),vec3(.86,.76,.58),smoothstep(-1.,.7,-v.x*1.5+.5*nz))*(.72+.4*nz); iv=mix(vec3(.05,.035,.025),iv,smoothstep(1.02,.80,d)); float sol=smoothstep(1.12,1.04,d);
+            gl_FragColor=mix(vec4(c,core*.8),vec4(iv,1.)*sol,stone)*vT.a; }`,
+      });
+    const P = new Float32Array(LEN),
+      bend = new Float32Array(NS),
+      C0 = Array.from({ length: NS }, () => V3()),
+      TT = Array.from({ length: NS }, () => V3()),
+      XX = Array.from({ length: NS }, () => V3()),
+      NN = Array.from({ length: NS }, () => V3()),
+      [f0, u0, x0, a0, b0, c0, d0, e0, q0, g0] = Array.from({ length: 10 }, () => V3()),
+      J = Array.from({ length: 4 }, () => V3()),
+      UP0 = V3(0, 1, 0);
+    /** n 마리까지 한 번에 그리는 떼. lin: 컷신(화면에 보이는 색 그대로) */
+    function herd(n, o = {}) {
+      const g = new T.Group(),
+        U = { uN: F(noiseTex), t: F(0), gain: F(o.gain || 1), body: F(o.body == null ? 1 : o.body), lin: F(o.lin || 0), stone: F(0), burn: F(0) },
+        geo = new T.BufferGeometry(),
+        pos = new Float32Array(n * VERT * 3),
+        nor = new Float32Array(n * VERT * 3),
+        tone = new Float32Array(n * VERT * 4),
+        kin = new Float32Array(n * VERT * 2),
+        at = (name, arr, k) => (geo.setAttribute(name, new T.BufferAttribute(arr, k).setUsage(T.DynamicDrawUsage)), geo.attributes[name]);
+      if (!index || index.n < n) (index = fleshIndex(n)), (index.n = n);
+      geo.setIndex(index.slice(0, (index.length / index.n) * n));
+      const per = geo.index.count / n,
+        AT = [at('position', pos, 3), at('normal', nor, 3), at('tone', tone, 4), at('kin', kin, 2)],
+        bg = new T.InstancedBufferGeometry(),
+        A = new Float32Array(n * BONE * 4),
+        B = new Float32Array(n * BONE * 4),
+        Q = new Float32Array(n * BONE * 4);
+      bg.setIndex([0, 1, 2, 2, 1, 3]);
+      bg.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3));
+      const IA = [['aA', A], ['aB', B], ['aT', Q]].map(([k, a]) => {
+        const x = new T.InstancedBufferAttribute(a, 4).setUsage(T.DynamicDrawUsage);
+        bg.setAttribute(k, x);
+        return x;
+      });
+      const flesh = new T.Mesh(geo, fleshMat(U)),
+        bones = new T.Mesh(bg, boneMat(U));
+      flesh.frustumCulled = bones.frustumCulled = false;
+      flesh.renderOrder = o.order || 8;
+      bones.renderOrder = (o.order || 8) + 0.1;
+      g.add(flesh, bones);
+      let nb = 0,
+        q = 0,
+        R = 1,
+        G = 1,
+        BL = 1,
+        AL = 1;
+      const bone = (a, b, wa, wb, k = 1) => {
+          if (nb >= n * BONE) return;
+          const i = nb++ * 4;
+          A[i] = a.x; A[i + 1] = a.y; A[i + 2] = a.z; A[i + 3] = wa;
+          B[i] = b.x; B[i + 1] = b.y; B[i + 2] = b.z; B[i + 3] = wb;
+          Q[i] = R; Q[i + 1] = G; Q[i + 2] = BL; Q[i + 3] = AL * k;
+        },
+        vert = (i, p, nx, ny, nz, u, sheet) => {
+          const a = i * 3, b = i * 4, c = i * 2;
+          pos[a] = p.x; pos[a + 1] = p.y; pos[a + 2] = p.z;
+          nor[a] = nx; nor[a + 1] = ny; nor[a + 2] = nz;
+          tone[b] = R; tone[b + 1] = G; tone[b + 2] = BL; tone[b + 3] = AL;
+          kin[c] = u; kin[c + 1] = sheet;
+        };
+      const H = {
+        g,
+        U,
+        flesh,
+        bones,
+        begin(t) {
+          nb = q = 0;
+          U.t.value = t / 1000;
+        },
+        end() {
+          geo.setDrawRange(0, per * q);
+          bg.instanceCount = nb;
+          for (const x of AT) x.needsUpdate = true;
+          for (const x of IA) x.needsUpdate = true;
+          g.visible = q > 0;
+        },
+        /**
+         * 한 마리를 놓는다. a → b 로 k 만큼 변한 모습
+         * path(d, out): 몸 가운데에서 앞으로 d 만큼 간 자리 (몸이 길을 따라 휜다) · size: 크기 · ph: 걸음(라디안)
+         * o.c: 빛깔 · o.a: 짙기 · o.up: 등이 보는 쪽 · o.bank: 기울기 · o.jaw: 입을 벌린 정도 · o.fold: 다리를 접은 정도
+         */
+        put(a, b, k, path, size, ph, o = {}) {
+          if (q >= n || size < 1e-3) return;
+          const A0 = flat13[a],
+            B1 = flat13[b],
+            up1 = o.up || UP0,
+            fold = o.fold || 0,
+            c = o.c;
+          for (let i = 0; i < LEN; i++) P[i] = A0[i] + (B1[i] - A0[i]) * k;
+          (R = c.r), (G = c.g), (BL = c.b), (AL = o.a == null ? 1 : o.a);
+          const M = 4 * K + 38,
+            lat = P[M], ver = P[M + 1], spk = P[M + 2], bel = P[M + 3], flap = P[M + 4], horn = P[M + 5], tusk = P[M + 6], rib = P[M + 7], gal = P[M + 8],
+            v0 = q * VERT;
+          for (let i = 0; i < NS; i++) {
+            const x = W[i][2];
+            path(spl(P, 0, x) * size, C0[i]);
+          }
+          for (let i = 0; i < NS; i++) {
+            TT[i].copy(C0[Math.max(0, i - 1)]).sub(C0[Math.min(NS - 1, i + 1)]).normalize();
+            XX[i].crossVectors(up1, TT[i]);
+            if (XX[i].lengthSq() < 1e-4) XX[i].set(1, 0, 0);
+            XX[i].normalize();
+            NN[i].crossVectors(TT[i], XX[i]).normalize();
+            if (o.bank) {
+              x0.copy(XX[i]);
+              XX[i].applyAxisAngle(TT[i], o.bank);
+              NN[i].applyAxisAngle(TT[i], o.bank);
+            }
+          }
+          for (let i = 0; i < NS; i++) {
+            const u = i / (NS - 1),
+              amp = 0.25 + 1.1 * u * u;
+            bend[i] = Math.sin(ph - u * 5.2) * amp;
+            C0[i].addScaledVector(NN[i], (spl(P, K, W[i][2]) + ver * Math.sin(ph - u * 4.2) * amp) * size).addScaledVector(XX[i], lat * bend[i] * size);
+          }
+          // 실제 몸의 방향으로 다시 세운다 (목처럼 솟은 곳)
+          for (let i = 0; i < NS; i++) {
+            TT[i].copy(C0[Math.max(0, i - 1)]).sub(C0[Math.min(NS - 1, i + 1)]).normalize();
+            NN[i].crossVectors(TT[i], XX[i]).normalize();
+          }
+          for (let i = 0; i < NS; i++) {
+            const h = Math.max(0.001, spl(P, 2 * K, W[i][2])) * size,
+              w = Math.max(0.001, spl(P, 3 * K, W[i][2])) * size;
+            for (let j = 0; j < NR; j++) {
+              const an = (j / NR) * TAU,
+                cs = Math.cos(an), sn = Math.sin(an);
+              a0.copy(C0[i]).addScaledVector(XX[i], cs * w).addScaledVector(NN[i], sn * h);
+              b0.set(0, 0, 0).addScaledVector(XX[i], cs * h).addScaledVector(NN[i], sn * w).normalize();
+              vert(v0 + i * NR + j, a0, b0.x, b0.y, b0.z, i / (NS - 1), 0);
+            }
+          }
+          // ── 뼈: 등뼈와 가시
+          const th = 0.0135 * size;
+          for (let i = 3; i < NS - 1; i++) {
+            const u = i / (NS - 1),
+              w = th * (1.25 - 0.95 * u);
+            bone(C0[i], C0[i + 1], w, w * 0.96);
+            const hh = spl(P, 2 * K, W[i][2]) * size,
+              l = hh * 0.55 + spk * size * (i < 6 ? 0.4 : 1) * (1 - 0.4 * u);
+            a0.copy(C0[i]).addScaledVector(NN[i], l).addScaledVector(TT[i], -l * 0.4);
+            bone(C0[i], a0, w * 0.5, w * 0.16, 0.8);
+            if (i > 13 && bel > 0.002) {
+              a0.copy(C0[i]).addScaledVector(NN[i], -hh * 0.75).addScaledVector(TT[i], -hh * 0.5);
+              bone(C0[i], a0, w * 0.4, w * 0.12, 0.65);
+            }
+          }
+          // ── 갈비
+          for (let i = 6; i < 14; i++) {
+            const h = spl(P, 2 * K, W[i][2]) * size * 0.9,
+              w = spl(P, 3 * K, W[i][2]) * size * 0.9,
+              deep = (0.62 + 0.38 * Math.sin(((i - 5) / 9) * Math.PI)) * rib;
+            for (const s of [-1, 1]) {
+              a0.copy(C0[i]);
+              for (let j = 1; j <= 3; j++) {
+                const an = Math.PI * 0.5 - (j / 3) * Math.PI * 0.86 * deep - 0.25;
+                b0.copy(C0[i]).addScaledVector(XX[i], s * Math.cos(an) * w).addScaledVector(NN[i], Math.sin(an) * h).addScaledVector(TT[i], -0.12 * j * h);
+                bone(a0, b0, th * (0.62 - 0.12 * j), th * (0.5 - 0.12 * j), 0.92);
+                a0.copy(b0);
+              }
+            }
+          }
+          // ── 머리뼈와 턱
+          const jaw = o.jaw || 0,
+            hs = 3;
+          for (const s of [-1, 1]) {
+            const wd = i => spl(P, 3 * K, W[i][2]) * size * 0.85,
+              hg = i => spl(P, 2 * K, W[i][2]) * size;
+            for (let i = 0; i < hs; i++) {
+              a0.copy(C0[i]).addScaledVector(XX[i], s * wd(i) * 0.7).addScaledVector(NN[i], hg(i) * 0.7);
+              b0.copy(C0[i + 1]).addScaledVector(XX[i + 1], s * wd(i + 1) * 0.7).addScaledVector(NN[i + 1], hg(i + 1) * 0.75);
+              bone(a0, b0, th * (0.7 + 0.2 * i), th * (0.9 + 0.2 * i));
+              c0.copy(C0[i]).addScaledVector(XX[i], s * wd(i)).addScaledVector(NN[i], -hg(i) * 0.05);
+              d0.copy(C0[i + 1]).addScaledVector(XX[i + 1], s * wd(i + 1)).addScaledVector(NN[i + 1], -hg(i + 1) * 0.05);
+              bone(c0, d0, th * 0.6, th * 0.85);
+              bone(b0, d0, th * 0.55, th * 0.55, 0.85);
+            }
+            // 아래턱은 경첩에서 벌어진다
+            d0.copy(C0[hs]).addScaledVector(XX[hs], s * wd(hs) * 0.8).addScaledVector(NN[hs], -hg(hs) * 0.35);
+            q0.copy(C0[0]).addScaledVector(XX[0], s * wd(0) * 0.6).addScaledVector(NN[0], -hg(0) * 0.8).sub(d0);
+            q0.applyAxisAngle(XX[hs], jaw * 0.9);
+            c0.copy(d0).addScaledVector(q0, 0.55).addScaledVector(NN[hs], -hg(1) * 0.35);
+            q0.add(d0);
+            bone(d0, c0, th * 0.9, th * 0.75);
+            bone(c0, q0, th * 0.75, th * 0.45);
+            // 이빨
+            if (jaw > 0.05)
+              for (let j = 0; j < 4; j++) {
+                const f = 0.15 + j * 0.24;
+                a0.copy(C0[0]).lerp(C0[2], f).addScaledVector(XX[1], s * wd(1) * 0.9);
+                bone(a0, b0.copy(a0).addScaledVector(NN[1], -hg(1) * 0.36), th * 0.4, th * 0.1);
+              }
+            // 눈
+            a0.copy(C0[2]).lerp(C0[3], 0.35).addScaledVector(XX[2], s * wd(2) * 1.12).addScaledVector(NN[2], hg(2) * 0.28);
+            bone(a0, b0.copy(a0).addScaledVector(TT[2], 0.002 * size), th * 1.25, th * 1.25, 1);
+            // 뿔: 위로 갈라진다
+            if (horn > 0.02) {
+              a0.copy(C0[3]).addScaledVector(XX[3], s * wd(3) * 0.5).addScaledVector(NN[3], hg(3) * 0.9);
+              const L = horn * size;
+              for (let j = 0; j < 4; j++) {
+                const an = 0.5 + j * 0.42;
+                b0.copy(a0).addScaledVector(up1, L * 0.27 * Math.sin(an + 0.5)).addScaledVector(XX[3], s * L * 0.2 * (1.2 - 0.3 * j)).addScaledVector(TT[3], -L * 0.2 * Math.cos(an * 1.6) + (j > 1 ? L * 0.08 * j : 0));
+                bone(a0, b0, th * (0.95 - 0.17 * j), th * (0.8 - 0.17 * j));
+                c0.copy(b0).addScaledVector(up1, L * 0.2).addScaledVector(TT[3], L * 0.17);
+                bone(b0, c0, th * 0.5, th * 0.1);
+                a0.copy(b0);
+              }
+            }
+            // 엄니: 앞으로 뻗어 말려 올라간다
+            if (tusk > 0.02) {
+              a0.copy(C0[3]).addScaledVector(XX[3], s * wd(3) * 0.75).addScaledVector(NN[3], -hg(3) * 0.55);
+              const L = tusk * size;
+              x0.copy(XX[8]);
+              f0.copy(TT[10]);
+              for (let j = 0; j < 5; j++) {
+                const an = -0.95 + j * 0.5;
+                b0.copy(a0).addScaledVector(f0, L * 0.27 * Math.cos(an)).addScaledVector(up1, L * 0.27 * Math.sin(an)).addScaledVector(x0, s * L * [0.1, 0.09, 0.02, -0.05, -0.1][j]);
+                bone(a0, b0, th * (1.9 - 0.34 * j), th * (1.56 - 0.34 * j));
+                a0.copy(b0);
+              }
+            }
+          }
+          // ── 팔다리 넷
+          let vi = v0 + NS * NR,
+            ri = vi + 4 * LR * LS;
+          for (let l = 0; l < 4; l++) {
+            const O = 4 * K + (l < 2 ? 0 : 19),
+              s = l % 2 ? -1 : 1,
+              G0 = j => P[O + j],
+              si = clamp(Math.round((G0(0) / (K - 1)) * (NS - 1)), 0, NS - 1),
+              pf = ph + [Math.PI, 0, 0, Math.PI][l] + gal * [0.9 - Math.PI, 0.35, 2.6, 3.3 - Math.PI][l],
+              sw = Math.sin(pf),
+              lift = Math.max(0, Math.cos(pf)),
+              an = [G0(9) + G0(12) * sw, G0(10) + G0(13) * lift * 1.6, G0(11) + G0(14) * (sw * 0.5 + lift)],
+              spl0 = G0(8);
+            f0.copy(TT[clamp(si, 7, 15)]);
+            x0.copy(XX[si]);
+            u0.crossVectors(f0, x0).normalize();
+            J[0].copy(C0[si]).addScaledVector(NN[si], G0(1) * size).addScaledVector(x0, s * G0(2) * size);
+            let ang = 0;
+            const wing = l < 2 ? flap : 0,
+              dir = (deg, sp, out) => {
+                const r = deg * DEG,
+                  z = sp * DEG;
+                return out.copy(f0).multiplyScalar(Math.sin(r)).addScaledVector(u0, -Math.cos(r) * Math.cos(z)).addScaledVector(x0, s * Math.cos(r) * Math.sin(z));
+              },
+              spAt = j => spl0 + wing * (Math.sin(ph - j * 0.55) * (1 + 0.16 * j) + 0.12) * (1 - fold);
+            for (let j = 0; j < 3; j++) {
+              ang += an[j] * (j ? 1 + fold * 0.5 : 1) - (j === 0 ? fold * 40 : 0);
+              dir(ang, spAt(j), a0);
+              J[j + 1].copy(J[j]).addScaledVector(a0, G0(3 + j) * size);
+              bone(J[j], J[j + 1], th * [1.25, 0.95, 0.75][j] * (0.6 + 9 * G0(6)), th * [1.05, 0.85, 0.6][j] * (0.6 + 9 * G0(6)));
+            }
+            // 살: 마디를 따라 도는 고리
+            for (let r = 0; r < LR; r++) {
+              const x = (r / (LR - 1)) * 3,
+                j = Math.min(2, Math.floor(x)),
+                f = x - j;
+              c0.copy(J[j]).lerp(J[j + 1], f);
+              d0.copy(J[Math.min(3, j + 1)]).sub(J[j]).normalize();
+              e0.crossVectors(d0, x0);
+              if (e0.lengthSq() < 1e-4) e0.copy(f0);
+              e0.normalize();
+              g0.crossVectors(d0, e0);
+              const rad = mix(G0(6), G0(7), smooth(r / (LR - 1.6))) * size * (1 + 0.14 * Math.sin(x * Math.PI));
+              for (let m = 0; m < LS; m++) {
+                const w = (m / LS) * TAU,
+                  cs = Math.cos(w), sn = Math.sin(w);
+                b0.set(0, 0, 0).addScaledVector(e0, cs).addScaledVector(g0, sn);
+                a0.copy(c0).addScaledVector(b0, rad);
+                vert(vi++, a0, b0.x, b0.y, b0.z, 0.4 + 0.1 * x, 0);
+              }
+            }
+            // 지느러미의 살 · 손가락 · 깃: 모두 같은 열 개의 살
+            const sp3 = spAt(2.4);
+            dir(ang + 90, sp3, q0);
+            dir(ang, sp3, e0);
+            q0.crossVectors(q0, e0).normalize();
+            for (let r = 0; r < RAY; r++) {
+              const k2 = r / (RAY - 1),
+                x = mix(G0(16), 1, k2) * 2 + 1,
+                j = Math.min(2, Math.floor(x)),
+                deg = mix(G0(17), G0(18), k2),
+                len = G0(15) * size * (0.7 + 0.42 * Math.sin((0.2 + 0.8 * k2) * Math.PI * 0.85)) * (1 - 0.5 * fold);
+              c0.copy(J[j]).lerp(J[j + 1], x - j);
+              dir((wing || G0(15) > 0.12 ? 0 : ang) + deg, sp3, a0);
+              d0.copy(c0).addScaledVector(a0, len);
+              if (wing) d0.addScaledVector(q0, 0);
+              vert(ri++, c0, q0.x, q0.y, q0.z, k2, 0.02);
+              vert(ri++, d0, q0.x, q0.y, q0.z, k2, 1);
+              bone(c0, d0, th * 0.42, th * 0.12, 0.85);
+            }
+          }
+          q++;
+        },
+        /** 막대 하나 (사슬 따위를 엮을 때) */
+        rod(a, b, wa, wb, c, k = 1) {
+          (R = c.r), (G = c.g), (BL = c.b), (AL = 1);
+          bone(a, b, wa, wb, k);
+        },
+        /** 몸 위의 한 점 (마지막으로 놓은 한 마리) */
+        spot: (u, out = V3()) => out.copy(C0[Math.round(u * (NS - 1))]),
+        free() {
+          geo.dispose();
+          bg.dispose();
+          flesh.material.dispose();
+          bones.material.dispose();
+          if (g.parent) g.parent.remove(g);
+        },
+      };
+      H.end();
+      return H;
+    }
+    return { herd };
+  })();
+  /** 곧게 나는 길 */
+  const straight = (p, d) => (x, o) => o.copy(p).addScaledVector(d, x);
+  /** 점들을 지나는 길. len 은 전체 길이, at(거리, out) */
+  function trail(pts) {
+    const c = new T.CatmullRomCurve3(pts, false, 'centripetal'),
+      len = c.getLength();
+    c.arcLengthDivisions = 120;
+    const a = V3(),
+      b = V3();
+    return {
+      len,
+      at(x, o) {
+        if (x >= 0 && x <= len) return c.getPointAt(x / len, o);
+        const end = x > len;
+        c.getPointAt(end ? 1 : 0, a);
+        c.getTangentAt(end ? 1 : 0, b);
+        return o.copy(a).addScaledVector(b, end ? x - len : x);
+      },
+    };
+  }
 
   /* #####################################################################
      다윈 — 줄기
@@ -102163,7 +102653,7 @@ const Giants = (() => {
   /** 네 인류가 달릴 때 손에 쥔 것을 드는 쪽 */
   const carry = (s, ph) => (s < 0.5 ? V3(0, 1, 0) : s < 1.5 ? V3(-0.42, 1, 0.36 + 0.12 * Math.sin(ph * TAU)) : V3(-0.06, 0.1 + 0.1 * Math.sin(ph * TAU), 1));
 
-  /* ---------- 가지 치는 줄기: 노트의 스케치이자, 판을 가르는 금 ---------- */
+  /* ---------- 가지 치는 줄기: 판을 가르는 금 ---------- */
   /** paths: [[점…], 굵기, 시작 거리] → 띠 하나로 엮는다. 점은 [x, y, z] */
   function ribbons(paths, mat, order) {
     const P = [],
@@ -102198,115 +102688,12 @@ const Giants = (() => {
     return m;
   }
   const RIB = up => `attribute vec4 aD; attribute vec2 aS; varying vec2 v; varying float w0; uniform float fat; void main(){ vec3 n=normalize(cross(aD.xyz,vec3(${up}))+1e-6); v=aS; w0=aD.w; gl_Position=projectionMatrix*modelViewMatrix*vec4(position+n*aS.x*aD.w*fat,1.); }`;
-  /** 펜으로 그은 줄 */
-  const penMat = () =>
-    fxMat({ grow: F(0), fat: F(1), ink: F(V3(0.13, 0.085, 0.07)) }, 'varying float w0; uniform float grow; uniform vec3 ink; void main(){ if(v.y>grow) discard; float e=abs(v.x)+.55*(ns(vec2(v.y*60.,v.x*2.))-.5), wet=exp(-(grow-v.y)*7.); if(e>.80) discard; gl_FragColor=vec4(mix(ink*(.9+.5*ns(vec2(v.y*24.,3.))),vec3(.02,.015,.05),wet),a); }', {
-      add: false,
-      depth: false,
-      vert: RIB('0.,0.,1.'),
-    });
   /** 판을 가르며 자라는 줄기: 속은 검고 가장자리는 빛난다 */
   const riftMat = () =>
     fxMat({ grow: F(0), fat: F(1), hot: F(1) }, 'varying float w0; uniform float grow,hot; void main(){ if(v.y>grow) discard; float e=abs(v.x)+.40*(ns(vec2(v.y*9.,1.))-.5)+.25*(ns(vec2(v.y*30.,v.x))-.5), tip=exp(-(grow-v.y)*1.6); if(e>1.) discard; float core=smoothstep(.62,.50,e), rim=smoothstep(.50,.62,e)*smoothstep(1.,.72,e); vec3 c=mix(vec3(.02,.012,.010),vec3(2.6,1.15,.28)*(1.+2.*tip),rim*hot)+vec3(3.,1.6,.5)*core*(tip*.8+.35*hot*ns(vec2(v.y*5.-t*3.,2.))); gl_FragColor=vec4(c,a*max(core,rim)); }', {
       add: false,
       vert: RIB('0.,1.,0.'),
     });
-  /** 뿌리에서 가지 끝까지 저절로 갈라지는 나무 (화면 자리) */
-  function treeOf(seed, x0, y0, len, depth = 5, a0 = 0, k = 1) {
-    const R = prng(seed),
-      out = [],
-      tips = [];
-    const go = (x, y, a, l, w, d, at) => {
-      const pts = [],
-        b = (R() - 0.5) * 0.5;
-      let X = x,
-        Y = y,
-        A = a;
-      for (let i = 0; i <= 8; i++) {
-        pts.push([X, Y, 0]);
-        A += b / 8 + (R() - 0.5) * 0.1;
-        X += (Math.sin(A) * l) / 8;
-        Y += (Math.cos(A) * l) / 8;
-      }
-      const e = pts[8];
-      out.push([pts, w, w * 0.72, at]);
-      if (!d) return tips.push([e[0], e[1], at + l, A]);
-      const n = d > 3 || R() < 0.72 ? 2 : 3;
-      for (let i = 0; i < n; i++) go(e[0], e[1], A + (n === 2 ? (i ? 1 : -1) * (0.36 + 0.3 * R()) : (i - 1) * 0.62) * k, l * (0.66 + 0.2 * R()), w * 0.7, d - 1, at + l);
-    };
-    go(x0, y0, a0, len, 0.0115, depth, 0);
-    return { paths: out, tips };
-  }
-  /** 종이: 물든 자국과 옅은 결, 멀리 비치는 뒷장의 글씨 */
-  const PAPER = `vec3 page(vec2 p){ float f=fb(p*2.2+3.), g=ns(p*vec2(160.,150.)), l=ns(vec2(p.x*24.,p.y*210.)); vec3 c=mix(vec3(.93,.86,.71),vec3(.84,.73,.54),smoothstep(.30,.85,f)); c*=.95+.05*g+.03*l; float st=length(p-vec2(.72,-.46))+.03*fb(p*6.); c*=1.-.13*smoothstep(.020,.0,abs(st-.30))-.05*smoothstep(.31,.28,st);
-      // 뒷장에서 비치는 글씨 줄
-      float y=p.y*9.+.12*ns(vec2(p.x*2.,floor(p.y*9.))), r=fract(y), ln=floor(y), w=step(.30,ns(vec2(p.x*7.+ln*5.,ln))); float s=abs(r-.5-.20*(ns(vec2(p.x*42.+ln*9.,ln*3.))-.5)*2.); c*=1.-.10*smoothstep(.10,.03,s)*w*step(.2,ns(vec2(ln*3.7,8.))); return c; }`;
-
-  /* ---------- 새 떼: 갈라파고스의 핀치. 몸 · 날개 · 부리를 한 번에 그린다 ---------- */
-  let finchGeo = null;
-  function finches(n, o = {}) {
-    if (!finchGeo) {
-      const P = [],
-        N = [],
-        K = [],
-        add = (g, f, kind) => {
-          g = g.index ? g.toNonIndexed() : g;
-          f && f(g);
-          g.computeVertexNormals();
-          P.push(...g.attributes.position.array);
-          N.push(...g.attributes.normal.array);
-          for (let i = 0; i < g.attributes.position.count; i++) K.push(kind);
-        };
-      add(new T.SphereGeometry(0.3, 12, 8), g => g.scale(0.72, 0.74, 1.25), 0);
-      add(new T.SphereGeometry(0.21, 10, 8), g => g.translate(0, 0.16, 0.36), 0);
-      add(new T.ConeGeometry(0.115, 0.26, 8), g => g.rotateX(Math.PI / 2).translate(0, 0.13, 0.62), 3);
-      add(new T.BoxGeometry(0.2, 0.03, 0.42), g => g.translate(0, 0.02, -0.55), 4);
-      for (const s of [-1, 1]) {
-        const w = new T.PlaneGeometry(0.95, 0.5, 5, 1).rotateX(-Math.PI / 2).translate(s * 0.55, 0.06, -0.02),
-          q = w.attributes.position;
-        for (let i = 0; i < q.count; i++) {
-          const x = Math.abs(q.getX(i)) / 1.02;
-          q.setZ(i, q.getZ(i) * (1.1 - 0.75 * x * x) - 0.22 * x * x);
-        }
-        add(w, null, s < 0 ? 1 : 2);
-      }
-      finchGeo = [P, N, K];
-    }
-    const g = new T.InstancedBufferGeometry(),
-      A = new Float32Array(n * 4),
-      B = new Float32Array(n * 4),
-      R = prng(1835);
-    g.setAttribute('position', new T.Float32BufferAttribute(finchGeo[0], 3));
-    g.setAttribute('normal', new T.Float32BufferAttribute(finchGeo[1], 3));
-    g.setAttribute('kind', new T.Float32BufferAttribute(finchGeo[2], 1));
-    const a = new T.InstancedBufferAttribute(A, 4),
-      b = new T.InstancedBufferAttribute(B, 4);
-    g.setAttribute('aP', a);
-    g.setAttribute('aD', b);
-    g.setAttribute('aK', new T.InstancedBufferAttribute(new Float32Array(Array.from({ length: n }, (_, i) => [[0.55, 1.5], [1.35, 1], [0.8, 0.75], [1.05, 1.35]][i % 4].concat(R(), R())).flat()), 4));
-    g.instanceCount = n;
-    const m = mesh(
-      g,
-      new T.ShaderMaterial({
-        side: T.DoubleSide,
-        transparent: true,
-        uniforms: { uN: F(noiseTex), lin: F(o.lin || 0), inkish: F(o.ink || 0), a: F(1) },
-        vertexShader: `attribute vec4 aP,aD,aK; attribute float kind; varying vec3 vN; varying float k,h,x0; void main(){ vec3 p=position,n=normal; if(kind==3.){ p.xy=(p.xy-vec2(0.,.13))*aK.x+vec2(0.,.13); p.z=.5+(p.z-.5)*aK.y; }
-          float s=kind==1.?-1.:1.; x0=abs(p.x); if(kind==1.||kind==2.){ float f=sin(aD.w), an=f*1.05-.12, x=abs(p.x), c=cos(an*(.55+.45*x)), q=sin(an*(.55+.45*x)); p=vec3(s*x*c,p.y+x*q,p.z); n=normalize(vec3(-s*q,c,0.)); }
-          vec3 Z=normalize(aD.xyz+1e-5), X=normalize(cross(vec3(0.,1.,0.),Z)+1e-5), Y=cross(Z,X); mat3 M=mat3(X,Y,Z); vN=M*n; k=kind; h=aK.z; gl_Position=projectionMatrix*modelViewMatrix*vec4(aP.xyz+M*p*aP.w,1.); }`,
-        fragmentShader: `varying vec3 vN; varying float k,h,x0; uniform float lin,inkish; void main(){ vec3 b=k==0.?mix(vec3(.62,.47,.32),vec3(.27,.23,.26),step(.6,h)):k==3.?vec3(1.,.66,.22):mix(mix(vec3(.50,.36,.25),vec3(.24,.21,.25),step(.6,h)),vec3(.95,.80,.58),step(.60,x0)*step(k,2.5)); vec3 n=normalize(vN)*(gl_FrontFacing?1.:-1.); float d=dot(n,normalize(vec3(.35,.8,.45))); vec3 c=b*(d>.25?vec3(1.25,1.15,1.):d>-.25?vec3(.8,.7,.7):vec3(.45,.38,.45)); c=mix(c,mix(vec3(.10,.07,.06),vec3(.34,.24,.18),step(.25,d)),inkish); gl_FragColor=vec4(mix(c,pow(c,vec3(2.2))*.95,lin),1.); }`,
-      }),
-      o.order || 12,
-    );
-    /** i 번째 새를 놓는다 */
-    m.put = (i, p, d, s, flap) => {
-      A.set([p.x, p.y, p.z, s], i * 4);
-      B.set([d.x, d.y, d.z, flap], i * 4);
-      a.needsUpdate = b.needsUpdate = true;
-    };
-    return m;
-  }
-
   /* ---------- 네 시대가 이어진 한 줄기 땅 ---------- */
   let epochs = null;
   function epoch() {
@@ -102320,10 +102707,11 @@ const Giants = (() => {
       grass = bladesOf(few(4200), U),
       road = sceneryOf(U),
       drift = driftOf(few(300), U),
+      life = LIFE.herd(few(9) + 6, { lin: 1, gain: 0.95 }),
       dustQ = puffsOf(96, U);
     sky.frustumCulled = false;
     sky.renderOrder = -10;
-    sc.add(sky, land, grass, road, dustQ, drift);
+    sc.add(sky, land, grass, road, dustQ, drift, life.g);
     kin.forEach((k, i) => ((k.g.visible = !i), sc.add(k.g), (k.U.uN = k.U.uN)));
     // 시대마다 다른 빛 [밝은 쪽, 그늘, 짙은 그늘, 테두리, 해의 자리]
     const LIGHT = [
@@ -102341,6 +102729,7 @@ const Giants = (() => {
       hero: kin[0],
       grass,
       dust: dustQ,
+      life,
       road,
       drift,
       /** 사람이 서 있는 자리의 빛. e: 0..3 사이 (소수면 섞인다) */
@@ -102380,27 +102769,25 @@ const Giants = (() => {
     return epochs;
   }
 
-  /** 컷신을 비추는 막: 종이 → 잉크가 번지며 그 안의 세계가 열린다 → 흑백 임팩트 프레임 */
+  /** 컷신을 비추는 막: 어둠에서 발소리마다 밝아지고, 끝은 흑백 임팩트 프레임 */
   const reelMat = w =>
     flat(
-      { m: Screen.now, w, paper: F(0), open: F(-1), O: F(V2(0, 0)), glow: F(1), zoom: F(0), Z: F(V2(0, 0)), hit: F(0), neg: F(0), flash: F(0), rush: F(0), tint: F(0), seed: F(0) },
-      `uniform sampler2D m,w; uniform float asp,paper,open,glow,zoom,hit,neg,flash,rush,tint,seed; uniform vec2 O,Z,px; ${LUM}${PAPER}
+      { m: Screen.now, w, on: F(0), dark: F(0), glow: F(1), zoom: F(0), Z: F(V2(0, 0)), hit: F(0), neg: F(0), flash: F(0), rush: F(0), tint: F(0), seed: F(0) },
+      `uniform sampler2D m,w; uniform float asp,on,dark,glow,zoom,hit,neg,flash,rush,tint,seed; uniform vec2 Z,px; ${LUM}
       void main(){ vec2 p=v*vec2(asp,1.); vec2 u=v*.5+.5; vec3 o=texture2D(m,u).rgb;
-        if(paper>0.){ float f=fb(p*3.)+.35*ns(p*22.); float k=smoothstep(0.,.03,paper*1.5-f-.15*length(p)); vec3 pg=page(p*(1.-.0)); pg*=1.-.34*pow(length(v*vec2(.72,.8)),3.); o=mix(o,pg,k); }
-        float r=length(p-O), e=open+.16*(fb(p*3.6+seed)-.5)*min(1.,open*3.+.2)+.05*(ns(p*26.)-.5)*step(0.,open);
-        if(open>-.5 && r<e+.05){
+        if(on>.5){
           vec3 c; vec2 z=(Z/vec2(asp,1.))*.5+.5; if(zoom>0.){ c=vec3(0.); float j=ns(gl_FragCoord.xy*1.31+t*50.); for(int i=0;i<8;i++) c+=texture2D(w,mix(u,z,zoom*(float(i)+j)/8.)).rgb; c/=8.; } else c=texture2D(w,u).rgb;
-          vec3 g=vec3(0.); for(int i=0;i<10;i++){ float a=float(i)*2.4, q=.010+.0055*float(i); vec3 s=texture2D(w,u+vec2(cos(a)/asp,sin(a))*q).rgb; g+=s*smoothstep(.80,1.05,lum(s)); } c+=g*.026*glow*(1.-.6*lum(c)); 
+          vec3 g=vec3(0.); for(int i=0;i<10;i++){ float a=float(i)*2.4, q=.010+.0055*float(i); vec3 s=texture2D(w,u+vec2(cos(a)/asp,sin(a))*q).rgb; g+=s*smoothstep(.80,1.05,lum(s)); } c+=g*.030*glow*(1.-.6*lum(c)); 
           c*=1.-.32*pow(length(v*vec2(.70,.80)),3.);
-          // 화면 가운데로 쏠리는 선
           float an=atan(p.y-Z.y,p.x-Z.x), q=ns(vec2(an*38.,floor(t*24.)))*.7+ns(vec2(an*90.,floor(t*24.)+7.))*.3, l=smoothstep(.72,.80,q)*smoothstep(.45,1.15,length(p-Z)); c=mix(c,vec3(1.),l*rush);
-          if(hit>0.){ float b=smoothstep(.50,.54,lum(c)); float k=smoothstep(.60,.63,ns(vec2(an*26.,seed))*.75+ns(vec2(an*71.,seed+3.))*.35)*smoothstep(.30,.95,length(p-Z)+.25*ns(vec2(an*30.,seed))); float x=clamp(b-k,0.,1.); x=mix(x,1.-x,neg); c=mix(c,mix(vec3(.035,.02,.03),mix(vec3(1.,.985,.95),vec3(.86,.16,.07),tint),x),hit); }
-          float edge=smoothstep(e,e-.02,r); o=mix(vec3(.06,.035,.03),c,edge); }
-        else if(open>-.5) o=mix(o,vec3(.10,.06,.045),smoothstep(e+.075,e+.05,r));
+          // 어둠: 밝은 것(해와 테두리)만 남는다
+          c=mix(c,c*smoothstep(.62,1.05,lum(c))*.55,dark);
+          if(hit>0.){ float b=smoothstep(.50,.54,lum(c)); float k=smoothstep(.60,.63,ns(vec2(an*26.,seed))*.75+ns(vec2(an*71.,seed+3.))*.35)*smoothstep(.30,.95,length(p-Z)+.25*ns(vec2(an*30.,seed))); float x=clamp(b-k,0.,1.); x=mix(x,1.-x,neg); c=mix(c,mix(vec3(.035,.02,.03),mix(vec3(1.,.985,.95),vec3(.10,.82,.60),tint),x),hit); }
+          o=c; }
+        else o*=1.-dark;
         gl_FragColor=vec4(mix(o,vec3(1.,.985,.95),flash),1.); }`,
       { vert: COVER },
     );
-
   const UPV = V3(0, 1, 0);
   const RUN = 640; // 걸음 한 고리(두 걸음)의 시간
   /** 던지기 · 뛰어오르기의 자세 (도) */
@@ -102425,19 +102812,39 @@ const Giants = (() => {
       to = new T.WebGLRenderTarget(4, 4),
       A = armory(makeRunner());
     A.U.lin.value = 1;
+    W.life.g.visible = true;
     await Promise.all([
       brew(W.sc, W.eye, to),
-      brew(rack([reelMat(F(null)), penMat(), finches(1), pageMat()]), W.eye, null),
-      brew(rack([A.g, riftMat(), finches(1, { lin: 1 })]), camera, SETTINGS.low ? null : composer.renderTarget1, scene),
+      brew(rack([reelMat(F(null))]), W.eye, null),
+      brew(rack([A.g, riftMat(), LIFE.herd(1).g, spires(V3(), 1), slabMat(), soilMat()]), camera, SETTINGS.low ? null : composer.renderTarget1, scene),
     ]);
+    W.life.g.visible = false;
     to.dispose();
   };
 
-  /* ---------- 궁극기 「종의 기원」: 하빌리스가 달리기 시작한다. 달리는 동안 시대가 밀려오고 몸이 변한다 ---------- */
+  /* ---------- 궁극기 「종의 기원」: 어둠 속의 발소리. 하빌리스가 달리고, 시대가 밀려올 때마다 몸이 변한다.
+     사피엔스가 되는 순간 등 뒤에서 40억 년의 모든 생명이 함께 달려오고, 그 전부가 창끝 하나에 실린다 ---------- */
+  // [모습, 옆, 높이(0 = 땅), 뒤, 크기, 빛깔]
+  const HERD = [
+    ['mammoth', -3.7, 0, 4.6, 4.6, [0.42, 0.72, 1.0]],
+    ['mammoth', 5.0, 0, 6.0, 5.0, [0.36, 0.8, 0.95]],
+    ['beast', 2.75, 0, 1.7, 2.3, [0.55, 1.0, 0.62]],
+    ['cat', -2.5, 0, 1.1, 1.9, [1.0, 0.82, 0.36]],
+    ['raptor', -2.5, 0, 8.2, 4.4, [0.86, 1.0, 0.4]],
+    ['raptor', 2.2, 0, 6.8, 3.9, [0.4, 1.0, 0.72]],
+    ['bird', -1.6, 2.5, 1.6, 1.7, [1.0, 0.92, 0.7]],
+    ['bird', 1.35, 2.95, 3.0, 2.0, [1.0, 0.8, 0.5]],
+    ['beast', -5.4, 0, 8.5, 3.2, [0.95, 0.9, 0.42]],
+    ['bird', 3.6, 3.3, 4.6, 2.3, [0.6, 0.95, 1.0]],
+    ['bird', -3.9, 3.8, 6.0, 2.6, [0.8, 1.0, 0.85]],
+    ['whale', 0.4, 6.6, 21, 15, [0.34, 0.74, 1.0]],
+    ['lizard', 0.9, 0, 1.3, 1.6, [0.4, 1.0, 0.55]],
+    ['cat', 6.3, 0, 3.4, 2.4, [0.95, 0.7, 0.35]],
+  ];
   async function originOfSpecies(c) {
     const { uv } = c,
       W = epoch(),
-      { sc, eye, U, hero, kin, dust: puffs } = W,
+      { sc, eye, U, hero, kin, dust: puffs, life } = W,
       foes = foesOf(c),
       note = c.seg.find(e => e.t === 'origin') || { n: 0 },
       mid = middle(foes.length ? foes : [uv]),
@@ -102448,21 +102855,20 @@ const Giants = (() => {
       bars = film(),
       A = camera.aspect,
       tall = A < 1 ? 1.5 : A < 1.5 ? 1.12 : 1,
-      // 노트의 나무
-      tree = treeOf(1837, 0, -0.62, A < 1 ? 0.36 : 0.44, 4),
-      pen = ribbons(tree.paths, penMat(), 2),
-      tip = tree.tips.reduce((a, b) => (Math.abs(b[0]) + Math.abs(b[1] - 0.45) < Math.abs(a[0]) + Math.abs(a[1] - 0.45) ? b : a)),
-      GO = 620, // 잉크가 번지며 초원이 열린다
-      X = [2300, 3900, 5400], // 달리던 사람이 새 시대로 넘어가는 순간
-      ALL = 5650, // 조상들이 나란히 달린다
-      ONE = 6750, // 하나로 겹친다
-      STAMP = 7060, // 마지막 한 발
-      FLY = STAMP + 210,
-      STAB = FLY + 1180,
-      HIT = STAB + 210,
-      END = HIT + 1750,
-      swift = 7.4; // 달리는 빠르기 (m/s)
-    L.g.add(q, pen);
+      GO = 300, // 어둠
+      SEE = 1280, // 해를 등진 그림자가 드러난다
+      X = [2450, 4000, 5500], // 달리던 사람이 새 시대로 넘어가는 순간
+      ALL = 6350, // 등 뒤의 모든 생명
+      CLOSE = 7750, // 얼굴
+      STAMP = 8320, // 마지막 한 발
+      FLY = STAMP + 230,
+      STAB = FLY + 1350,
+      HIT = STAB + 260,
+      END = HIT + 1900,
+      swift = 7.4, // 달리는 빠르기 (m/s)
+      herd = HERD.slice(0, weak() ? 12 : 14),
+      out = LIFE.herd(weak() ? 6 : 9);
+    L.g.add(q);
     V.on = false;
     U.blank.value = 0;
     U.crackR.value = 0;
@@ -102478,20 +102884,19 @@ const Giants = (() => {
       k.line(0.0034);
       k.castOn(true);
     });
-    // [때, 도는 각, 거리, 눈높이, 보는 높이, 보는 앞뒤, 화각, 기울기]
-    const PATH = [
-        [GO - 200, -96, 5.2, 0.5, 0.72, 0.2, 30, 0, 0],
-        [GO + 700, -84, 4.0, 0.62, 0.72, 0.18, 30, 0.01, 0],
-        [X[0] - 150, -62, 3.2, 0.52, 0.86, 0.1, 31, 0.03, 0],
-        [X[0] + 520, -34, 3.0, 0.6, 1.02, 0.05, 32, 0.05, 0],
-        [X[0] + 1080, -14, 2.7, 0.95, 1.16, 0.0, 31, 0.02, 0],
-        [X[1] - 80, 30, 3.1, 0.7, 1.05, 0.0, 33, -0.05, 0],
-        [X[1] + 620, 74, 3.9, 0.8, 0.95, 0.15, 32, -0.02, 0],
-        [X[2] - 160, 128, 4.2, 1.35, 1.0, 0.7, 34, 0.0, 0],
-        [ALL + 330, 168, 5.6, 1.32, 1.08, 1.0, 36, 0.0, 0.95],
-        [ONE - 330, 226, 5.6, 1.05, 1.0, 0.4, 34, 0.02, 0.8],
-        [ONE + 90, 262, 4.5, 0.62, 0.95, 0.15, 31, 0.0, 0],
-        [STAMP, 268, 4.3, 0.58, 0.92, 0.12, 31, 0.0, 0],
+    // 장면마다 [때, 도는 각, 거리, 눈높이, 보는 높이, 보는 앞뒤, 화각, 기울기, 보는 옆]
+    const SHOTS = [
+        // 땅에 붙은 눈: 발이 디딜 때마다 세상이 번쩍인다
+        [[GO - 200, -66, 1.7, 0.16, 0.2, 0.05, 36, 0.06, 0], [SEE, -80, 1.5, 0.14, 0.24, 0.05, 36, 0.04, 0]],
+        // 지는 해를 가로지르는 그림자 → 첫 진화
+        [[SEE, -93, 6.4, 0.42, 0.95, 0.9, 27, 0, 0], [X[0] - 420, -86, 4.6, 0.46, 0.85, 0.35, 28, 0, 0], [X[0] + 120, -58, 2.7, 0.5, 0.95, 0.05, 32, 0.06, 0], [X[0] + 700, -22, 2.4, 0.72, 1.08, 0, 33, 0.05, 0], [X[1] - 330, 14, 2.5, 1.0, 1.1, 0, 32, -0.02, 0]],
+        // 불길을 뚫고 눈보라로
+        [[X[1] - 330, 62, 4.6, 0.3, 1.0, 0.3, 34, -0.07, 0], [X[1] + 200, 84, 3.1, 0.55, 1.0, 0.1, 33, -0.04, 0], [X[1] + 760, 104, 3.5, 0.75, 1.0, 0.25, 32, 0, 0], [X[2] - 260, 138, 3.4, 1.2, 1.05, 0.6, 34, 0.03, 0]],
+        // 새벽이 열린다: 뒤에서 솟아오르며 앞을 본다
+        [[X[2] - 260, 196, 2.5, 0.6, 1.0, 1.6, 40, -0.05, 0], [X[2] + 220, 186, 3.0, 1.1, 1.25, 2.4, 40, 0, 0], [ALL, 178, 3.6, 1.5, 1.32, 3.4, 42, 0.02, 0]],
+        // 등 뒤의 모든 생명
+        [[ALL, 4, 12.5, 0.75, 1.75, 0, 27, 0, 0.1], [ALL + 700, 0, 10.6, 0.7, 1.65, 0, 27, 0.01, 0], [CLOSE, -7, 7.4, 0.6, 1.45, 0, 27, 0.03, 0]],
+        [[CLOSE, 26, 1.15, 1.44, 1.5, 0.14, 28, 0.06, 0], [STAMP, 15, 0.8, 1.44, 1.52, 0.16, 28, 0.02, 0]],
       ],
       stageAt = t => X.reduce((s, x) => s + smooth(phase(t, x - 330, x + 420)), 0),
       eraAt = t => X.reduce((s, x) => s + smooth(phase(t, x - 90, x + 90)), 0);
@@ -102503,22 +102908,27 @@ const Giants = (() => {
       if (n === lastStep) return;
       lastStep = n;
       const s = stageAt(t),
-        x = n % 2 ? -0.09 : 0.09;
+        x = n % 2 ? -0.09 : 0.09,
+        first = t < SEE;
       puffs.kick(x, 0, dist - 0.05, t / 1000, 0.8 + 0.12 * s, 6);
-      Snd.tone([[0, 110 - 8 * s], [1, 46]], 0.13, 0.42);
+      Snd.tone([[0, 110 - 8 * s], [1, 46]], first ? 0.3 : 0.13, first ? 0.9 : 0.42);
       Snd.hiss(900 - 120 * s, 260, 0.09, 0.26, { q: 0.7 });
+      if (first) Snd.drum(1.1);
       // 북이 발에 맞춰 쌓인다
-      if (t > X[0] - 300) Snd.drum(0.62 + 0.16 * s);
+      if (t > SEE) Snd.drum(0.6 + 0.16 * s);
       if (t > X[1] - 300 && n % 2) Snd.tone([[0, 150], [1, 70]], 0.16, 0.4, { at: RUN / 4000 });
       if (t > X[2] - 200) Snd.tone([[0, 240], [1, 120]], 0.08, 0.2, { at: RUN / 8000 });
+      if (t > ALL) (Snd.drum(1.3), Snd.hiss(140, 420, 0.3, 0.6, { type: 'lowpass', a: 0.05 }));
     };
     const chord = (list, d, g, a = 0.5) => list.forEach(f => (Snd.tone(f, d, g, { type: 'sawtooth', lp: 900, a }), Snd.tone(f * 1.004, d, g * 0.8, { type: 'triangle', a })));
     cam(mid, 0, 5.8, 7, { y: 0.2 }, 44, 3);
-    Snd.brush(1);
     Snd.room(0.7);
     const pose0 = V3(),
       look0 = V3(),
-      B0 = V3();
+      B0 = V3(),
+      p0 = V3(),
+      F0 = V3(),
+      hc = { r: 1, g: 1, b: 1 };
     await play(
       L.g,
       END,
@@ -102526,25 +102936,22 @@ const Giants = (() => {
         const { u } = q,
           s = stageAt(t),
           T1 = t / 1000,
-          dt = Math.min(60, t - lastT);
+          dt = Math.min(60, t - lastT),
+          ph = t / RUN;
         lastT = t;
         u.t.value = T1;
-        // ── 노트
-        u.paper.value = t < HIT ? phase(t, 0, 260) : 0;
-        pen.visible = t < GO + 420;
-        pen.u.grow.value = pen.far * ease.inOutCubic(phase(t, 60, GO)) * 1.02;
-        pen.position.set(-tip[0] * 0.25 * ease.inCubic(phase(t, 200, GO + 380)), -tip[1] * 0.25 * ease.inCubic(phase(t, 200, GO + 380)), 0);
-        u.O.value.set(tip[0] + pen.position.x, tip[1] + pen.position.y);
-        u.open.value = t < GO - 60 ? -1 : 3.4 * ease.inCubic(phase(t, GO - 60, GO + 560)) + 0.02;
-        cue(60, () => (Snd.hiss(3400, 5200, 0.5, 0.12, { a: 0.05, q: 2 }), Snd.tone(73.4, 7, 0.16, { a: 0.6 })));
-        cue(GO - 40, () => (Snd.hiss(200, 1500, 0.7, 0.4, { a: 0.4, q: 0.6 }), chord([110, 146.8, 220], 2.1, 0.045, 0.5)));
+        const cut = t >= GO && t < HIT;
+        u.on.value = cut ? 1 : 0;
+        // ── 어둠 속의 발소리
+        const beat = (((ph * 2) % 1) + 1) % 1;
+        u.dark.value = t < GO ? phase(t, 0, GO - 40) : t < SEE ? 1 - Math.exp(-beat * 3.0) * (0.72 + 0.28 * phase(t, GO, SEE)) : t < HIT ? 0.9 * Math.exp(-(t - SEE) / 160) : 0;
         cue(GO - 60, () => (V.on = true));
-        cue(GO + 640, () => V.blind(true));
+        cue(GO + 60, () => (V.blind(true), Snd.tone(55, 2.4, 0.3, { a: 0.5 })));
+        cue(SEE, () => (Snd.hiss(200, 1500, 0.8, 0.4, { a: 0.3, q: 0.6 }), chord([110, 146.8, 220], 1.7, 0.05, 0.3), Snd.bronze(147, 0.12)));
         // ── 달리기
-        const slow = t > ONE ? 1 - 0.35 * phase(t, ONE, STAMP) : 1;
-        if (t < STAMP) dist += (dt / 1000) * swift * (0.72 + 0.1 * s) * slow;
+        if (t < STAMP) dist += (dt / 1000) * swift * (0.72 + 0.1 * s);
         else if (t > FLY && t < STAB) dist += (dt / 1000) * 1.2;
-        const ph = t / RUN;
+        W.road.visible = t < FLY || t > HIT;
         W.tick(t < FLY ? T1 : FLY / 1000 + (t - FLY) / 1000 / (t < STAB - 330 ? 4.5 : 1.2), dist);
         U.fr.value.set(...X.map(x => ((x - t) / 1000) * (x === X[2] ? 34 : 24)));
         const e = eraAt(t),
@@ -102553,9 +102960,9 @@ const Giants = (() => {
         hero.become(s);
         hero.hold2(s, 1 + 0.5 * X.reduce((a, x) => a + pulse(t, x + 90, 110), 0));
         hero.g.visible = true;
-        hero.U.ghostC.value.set(1.25, 0.95, 0.5);
+        hero.U.ghostC.value.set(0.5, 1.25, 0.95);
         hero.U.ghost.value = 0;
-        hero.U.aura.value = 1.5 * surge + 1.6 * pulse(t, ONE + 30, 130);
+        hero.U.aura.value = 1.7 * surge;
         hero.U.eye.value = 0.74;
         X.forEach((x, i) =>
           cue(x - 330, () => {
@@ -102564,46 +102971,60 @@ const Giants = (() => {
               Snd.drum(1.5 + 0.2 * i);
               Snd.bronze([220, 196, 294][i], 0.1);
               Snd.room([0.5, 1, 0.8][i]);
-              chord([[98, 146.8, 233], [87.3, 130.8, 207.7], [146.8, 220, 370]][i], [1.7, 1.6, 2.2][i], 0.05, 0.12);
+              chord([[98, 146.8, 233], [87.3, 130.8, 207.7], [146.8, 220, 370]][i], [1.7, 1.6, 1.3][i], 0.05, 0.12);
               if (!i) Snd.hiss(420, 900, 1.6, 0.26, { a: 0.3, q: 0.4 });
               if (i === 1) Snd.hiss(1500, 620, 1.7, 0.34, { a: 0.3, q: 0.8 });
             });
           }),
         );
+        const wall = t >= ALL && t < STAMP; // 해를 등 뒤에 두고 마주 본다
         if (t < STAMP) {
           if (t > GO - 60) steps(t, ph);
           hero.grip(carry(s, ph));
+          hero.U.shout.value = smooth(phase(t, CLOSE + 170, CLOSE + 300));
           hero.run(ph);
-          const [th, d, y, ly, lz, fov, roll, lx] = track(PATH, t),
+          let S = SHOTS[0];
+          for (const x of SHOTS) if (t >= x[0][0]) S = x;
+          const [th, d, y, ly, lz, fov, roll, lx] = track(S, t),
             a = th * DEG,
-            D = d * mix(1, tall, 0.4 + 0.6 * Math.abs(Math.sin(a))),
-            jig = 0.012 * Math.sin(ph * 2 * TAU + 0.8);
+            near = S === SHOTS[0] || S === SHOTS[5],
+            D = d * (S === SHOTS[5] ? tall : near ? 1 : mix(1, tall, 0.4 + 0.6 * Math.abs(Math.sin(a)))),
+            jig = (wall ? 0.03 : 0.012) * Math.sin(ph * 2 * TAU + 0.8);
           look0.set(lx, ly + jig * 0.6, lz);
           pose0.set(lx + Math.sin(a) * D, y + jig, Math.cos(a) * D + lz * 0.4);
           pose0.x += 0.01 * Math.sin(t * 0.05);
-          W.look(pose0, look0, fov, roll);
+          W.look(pose0, look0, fov * (S === SHOTS[4] && A < 1 ? 1.35 : 1), roll);
         }
-        // ── 조상 셋이 옆에서 나란히 달리다가 하나로 겹친다
-        const join = ease.inOutCubic(phase(t, ONE - 430, ONE));
+        // ── 조상 셋이 옆에서 나란히 달린다
         for (let i = 1; i < 4; i++) {
           const k = kin[i],
-            on = t > ALL - 260 && t < ONE + 10;
+            on = t > X[2] + 200 && t < CLOSE;
           k.g.visible = on;
           if (!on) continue;
           const st = i - 1,
-            come = ease.outCubic(phase(t, ALL - 260 + i * 110, ALL + 330 + i * 110));
+            come = ease.outCubic(phase(t, X[2] + 200 + i * 130, ALL + 260 + i * 110));
           k.become(st);
           k.hold2(st);
           k.grip(carry(st, ph + i * 0.17));
-          k.U.ghostC.value.set(1.25, 0.98, 0.6);
           k.U.ghost.value = 0;
-          k.U.aura.value = Math.max(1.6 * (1 - come), 2 * smooth(phase(t, ONE - 260, ONE)));
-          k.g.position.set([0, 2.35, 1.6, 0.82][i] * (1 - join), 0, mix(-6, [0, -0.5, -0.34, -0.16][i], come) * (1 - join));
-          k.run(ph + i * 0.17 * (1 - join));
+          k.U.aura.value = 1.6 * (1 - come);
+          k.g.position.set([0, 1.75, -0.95, 0.95][i], 0, mix(-7, [0, -0.75, -0.55, -0.35][i], come));
+          k.run(ph + i * 0.17);
         }
-        cue(ALL, () => chord([146.8, 185, 293.7], 1.4, 0.05, 0.2));
-        cue(ONE - 330, () => Snd.hiss(300, 5200, 0.36, 0.5, { a: 0.3, q: 0.6 }));
-        cue(ONE, () => (Snd.bronze(392, 0.16), Snd.drum(2), Snd.strum([293, 440, 587, 740], 0.09, 0.02)));
+        // ── 40억 년: 모든 생명이 뒤에서 달려온다
+        life.begin(t);
+        if (t > ALL - 500 && t < CLOSE + 40)
+          herd.forEach(([kind, x, y, z, size, col], i) => {
+            const come = ease.outCubic(phase(t, ALL - 420 + z * 26, ALL + 900 + z * 34)),
+              gain = phase(t, ALL, CLOSE);
+            hc.r = col[0]; hc.g = col[1]; hc.b = col[2];
+            p0.set(x * (A < 1 ? 0.62 : 1), y ? y + 0.35 * Math.sin(T1 * 2.2 + i) : STAND[kind] * size, mix(-34, -z - 0.6 + 1.1 * gain, come));
+            if (kind === 'whale') p0.y = y + 2.2 * Math.sin(T1 * 1.1 - 0.4);
+            life.put(kind, kind, 0, straight(p0, kind === 'whale' ? B0.set(0.25, 0.42 * Math.cos(T1 * 1.1 - 0.4), 1).normalize() : B0.set(0, 0, 1)), size, t * (kind === 'mammoth' ? 0.0145 : kind === 'whale' ? 0.004 : kind === 'bird' ? 0.013 : 0.0196) + i * 1.7, { c: hc, a: come * (kind === 'whale' ? 0.8 : 1), jaw: kind === 'cat' ? 0.45 : kind === 'raptor' ? 0.3 + 0.5 * pulse(t, ALL + 800, 200) : 0 });
+          });
+        cue(ALL - 120, () => (Snd.hiss(90, 700, 1.7, 0.9, { type: 'lowpass', a: 0.6 }), chord([146.8, 220, 293.7, 370, 440], 2, 0.055, 0.12), Snd.bronze(294, 0.14)));
+        cue(ALL + 500, () => (Snd.tone([[0, 130], [0.3, 230], [1, 90]], 0.8, 0.2, { type: 'sawtooth', lp: 1300, a: 0.06 }), Snd.tone([[0, 1500], [0.4, 2500], [1, 1800]], 0.5, 0.05, { type: 'sawtooth', lp: 3600, a: 0.05, at: 0.2 })));
+        cue(CLOSE + 170, () => (Snd.tone([[0, 220], [0.3, 440], [1, 370]], 0.5, 0.24, { type: 'sawtooth', lp: 1500, a: 0.03 }), Snd.tone([[0, 330], [0.3, 660], [1, 554]], 0.5, 0.15, { type: 'sawtooth', lp: 1700, a: 0.03 })));
         // ── 마지막 한 발
         if (t >= STAMP && t < FLY) {
           hero.hold(blend(POSE.stamp, POSE.stamp, 0));
@@ -102611,28 +103032,27 @@ const Giants = (() => {
           const k = phase(t, STAMP, FLY);
           pose0.set(-0.95 * tall, 0.13, 1.7 * tall);
           W.look(pose0, look0.set(0.02, 0.36 + 0.06 * k, 0.1), 38, 0.1);
-          pose0.y += 0;
           U.crackP.value.set(0.09, 0.2);
           U.crackR.value = 2.6 * ease.outCubic(k);
         }
         cue(STAMP, () => {
           puffs.kick(0.09, 0, dist - 0.1, W.U.t.value, 1.5, 16);
           Snd.stone(1.4);
-          Snd.drum(1.9);
+          Snd.drum(2);
           Snd.tone([[0, 60], [1, 26]], 0.7, 0.9);
         });
-        // ── 도약: 해를 등지고, 시간이 늘어진다
+        // ── 도약: 해를 등지고, 모든 생명이 창끝으로 감겨든다
         if (t >= FLY && t < HIT) {
           const k = phase(t, FLY, STAB),
             f = phase(t, STAB - 330, STAB),
             up1 = ease.outCubic(phase(k, 0, 0.62)),
             y = 1.0 + 2.1 * up1 + 0.12 * Math.sin(k * 3),
-            a = blend(blend(POSE.rise, POSE.draw, smooth(phase(k, 0.12, 0.56))), POSE.strike, ease.inOutCubic(phase(t, STAB - 270, STAB - 70)));
+            a = blend(blend(POSE.rise, POSE.draw, smooth(phase(k, 0.12, 0.5))), POSE.strike, ease.inOutCubic(phase(t, STAB - 270, STAB - 70)));
           hero.k.lean = 0;
           B0.set(0, 0, mix(-2.6, -1.9, k));
           hero.hold(a, y - 0.35 * f, B0);
-          const F0 = hero.fist(V3()),
-            pose = V3(-0.95, 0.5, 0.6 * tall).lerp(V3(-0.8, 1.75, 0.55 * tall), ease.outCubic(k));
+          hero.fist(F0);
+          const pose = V3(-0.95, 0.5, 0.6 * tall).lerp(V3(-0.8, 1.75, 0.75 * tall), ease.outCubic(k));
           // 찌를 때는 창끝이 화면으로 곧장 날아온다
           const cd = pose.clone().sub(F0).normalize(),
             side = V3().crossVectors(UPV, cd).normalize(),
@@ -102643,9 +103063,27 @@ const Giants = (() => {
             near = F0.clone().addScaledVector(cd, 1.78);
           pose.lerp(near, dive);
           look0.set(0, y + 0.12, B0.z).lerp(F0, 0.75 * dive);
-          W.look(pose, look0, mix(mix(50, 42, k), 64, dive), mix(-0.16, 0.12, k));
+          W.look(pose, look0, mix(mix(54, 44, k), 64, dive), mix(-0.16, 0.12, k));
           // 해는 언제나 그의 등 뒤에
           U.sunD.value.copy(look0).sub(eye.position).normalize();
+          if (t < STAB) {
+            const cx = V3(0, y + 0.1, B0.z - 0.35),
+              n = 9;
+            for (let i = 0; i < n; i++) {
+              const [kind, , , , , col] = herd[[6, 5, 11, 3, 7, 2, 9, 0, 4][i]],
+                kk = ease.inOutCubic(phase(t, FLY + i * 55, STAB - 230 + i * 12)),
+                r = mix(3.3, 0.16, kk),
+                a0 = (i / n) * TAU + k * 5.2 + kk * 3.5,
+                size = mix(kind === 'whale' ? 3.4 : 1.9, 0.25, kk);
+              hc.r = col[0]; hc.g = col[1]; hc.b = col[2];
+              p0.copy(cx).lerp(F0, kk);
+              life.put(kind, 'bird', kk * 0.3, (x, o) => {
+                const w = a0 + x / Math.max(0.5, r);
+                return o.copy(p0).add(V3(Math.cos(w) * r, Math.sin(w) * r * 0.82, -0.5 * (1 - kk) + 0.35 * Math.sin(w * 2)));
+              }, size, t * 0.006 + i, { c: hc, a: Math.min(1, phase(t, FLY + i * 30, FLY + 220 + i * 30)) * (1 - phase(t, STAB - 180, STAB - 60)), up: V3(0, 0, 1) });
+            }
+          }
+          hero.U.aura.value = 1.7 * smooth(phase(t, STAB - 560, STAB - 240));
           hero.U.shout.value = smooth(phase(t, STAB - 520, STAB - 380));
           u.rush.value = 0.85 * smooth(phase(t, STAB - 300, STAB - 200));
           u.zoom.value = 0.16 * f * f;
@@ -102659,16 +103097,25 @@ const Giants = (() => {
           U.big.value = 1;
           U.slowT.value = 0.3;
         } else {
-          U.sunD.value.set(-0.02, 0.105, 1).normalize();
-          U.big.value = 0;
-          u.rush.value = u.zoom.value = 0;
+          U.sunD.value.set(wall ? 0.05 : -0.02, wall ? 0.2 : 0.105, wall ? -1 : 1).normalize();
+          U.big.value = wall ? 0.75 : 0;
+          if (wall)
+            for (const k of kin) {
+              k.U.sun.value.set(-0.55, 0.5, -0.1).normalize();
+              k.U.rim.value = 1.7;
+              k.U.rimC.value.set(1.15, 0.85, 0.45);
+            }
+          u.rush.value = t >= CLOSE && t < STAMP ? 0.5 : 0;
+          u.zoom.value = 0;
         }
+        life.end();
         cue(FLY, () => {
           Snd.room(1);
-          Snd.tone([[0, 220], [1, 880]], 0.9, 0.05, { a: 0.3 });
-          Snd.tone(1174, 1.3, 0.035, { a: 0.1 });
+          Snd.tone([[0, 220], [1, 880]], 1.1, 0.06, { a: 0.3 });
+          Snd.tone(1174, 1.4, 0.035, { a: 0.1 });
+          Snd.strum([293, 370, 440, 587, 740, 880, 1174], 0.05, 0.13);
         });
-        cue(FLY + 420, () => (Snd.tone([[0, 58], [1, 36]], 0.2, 0.7), Snd.tone([[0, 50], [1, 32]], 0.22, 0.5, { at: 0.17 })));
+        cue(FLY + 520, () => (Snd.tone([[0, 58], [1, 36]], 0.2, 0.7), Snd.tone([[0, 50], [1, 32]], 0.22, 0.5, { at: 0.17 })));
         cue(STAB - 330, () => (Snd.hiss(500, 6400, 0.3, 0.8, { a: 0.26, q: 0.5 }), Snd.tone([[0, 90], [1, 420]], 0.3, 0.3, { type: 'sawtooth', lp: 1400, a: 0.2 })));
         // ── 흑백 임팩트 프레임
         const im = t >= STAB && t < HIT;
@@ -102681,12 +103128,11 @@ const Giants = (() => {
         cue(STAB, () => (Snd.slap(), Snd.tone([[0, 1400], [1, 90]], 0.2, 0.5, { type: 'square', lp: 2400 })));
         // ── 판으로
         cue(STAB + 60, () => {
-          cam(mid, 0, 6.2, 5.6, { y: 0.1, z: 0.2 }, 44, 9);
+          cam(mid, 0, 5.2, 6.0, { y: 0.45, z: 0.2 }, 47, 9);
           snapCam();
         });
         if (t >= HIT) {
           const k = (t - HIT) / 1000;
-          u.open.value = -1;
           u.flash.value = 0.95 * Math.exp(-k * 30);
           u.zoom.value = 0;
         }
@@ -102695,16 +103141,40 @@ const Giants = (() => {
           V.on = false;
           show();
           rend(mid, foes, note.n);
+          fxGroup.add(out.g);
           Sfx.quake(2);
           Sfx.explode();
           Snd.drum(2.5);
           Snd.stone(2);
           Snd.tone([[0, 60], [1, 20]], 1.7, 1, { a: 0.003 });
           Snd.hiss(1400, 70, 1.5, 0.9, { type: 'lowpass', a: 0.004 });
-          CamRig.shake(1.5);
+          CamRig.shake(1.6);
           if (note.n) popLabel(up(mid, 1.5), `적응 ×${note.n}`, 'critl');
         });
-        cue(HIT + 40, () => c.impact(null, { hitstop: 190, shake: 1.2, knock: 0.5, heavy: true, crit: true, sparkColor: [C(4, 2.2, 0.7), C(3, 1.2, 0.4)], nsparks: 26 }));
+        // ── 맞은 자리에서 모든 생명이 터져 나와 판 밖으로 달려 나간다
+        if (t >= HIT) {
+          const n = weak() ? 6 : 9,
+            z = (t - HIT) / 1000;
+          out.begin(t);
+          if (z < 1.35)
+            for (let i = 0; i < n; i++) {
+              const kind = ['raptor', 'bird', 'beast', 'mammoth', 'cat', 'bird', 'raptor', 'beast', 'whale'][i],
+                w = (i / n) * TAU + 0.35,
+                k = z - 0.03 * i;
+              if (k <= 0) continue;
+              const D = 0.2 + 7.6 * (1 - Math.exp(-k * 1.9)),
+                size = { mammoth: 3.2, whale: 3.6, bird: 2.1 }[kind] || 2.3,
+                fly = kind === 'bird' || kind === 'whale',
+                dir = V3(Math.cos(w), 0, Math.sin(w)),
+                col = herd[(i * 5) % herd.length][5];
+              hc.r = col[0] * 1.25; hc.g = col[1] * 1.25; hc.b = col[2] * 1.25;
+              p0.copy(mid).addScaledVector(dir, D).setY(fly ? 0.7 + 2.4 * ease.outCubic(phase(k, 0, 0.9)) : STAND[kind] * size);
+              out.put(kind === 'whale' ? 'fish' : 'lizard', kind, smooth(phase(k, 0, 0.18)), straight(p0, fly ? V3(dir.x, 0.35, dir.z).normalize() : dir), size * ease.outBack(phase(k, 0, 0.22)), t * 0.02 + i, { c: hc, a: 1 - phase(k, 0.7, 1.25), jaw: 0.5 });
+              shed(out, hc, 1);
+            }
+          out.end();
+        }
+        cue(HIT + 40, () => c.impact(null, { hitstop: 200, shake: 1.3, knock: 0.6, heavy: true, crit: true, sparkColor: [C(1.2, 3.6, 2.6), C(4, 3, 1.4)], nsparks: 26 }));
         c.extras.forEach((h, i) =>
           cue(HIT + 330 + i * 95, () => {
             const v = units[h.uid];
@@ -102712,10 +103182,13 @@ const Giants = (() => {
             c.impact([h], { hitstop: 30, shake: 0.3, knock: 0.2 });
           }),
         );
-        cue(HIT + 700, bars);
+        cue(HIT + 800, bars);
       },
       () => {
         Snd.room(0);
+        life.begin(0);
+        life.end();
+        out.free();
         L.free();
         show();
         bars();
@@ -102845,47 +103318,227 @@ const Giants = (() => {
   };
   const oursFirst = (c, v) => c.seg.filter(e => e.t === 'hit' && !e.extra && e.uid === v.uid && e.src === c.uv.uid);
 
-  /* ---------- 진화 0단계 「돌」: 하빌리스가 뛰쳐나가 돌로 내리찍는다 ---------- */
+  /* ---------- 네 시대의 하늘과 땅: 진화 단계마다 판이 그 시대가 된다 ---------- */
+  const AGE = {
+    sky: `
+      float bd(float x,float e){ return smoothstep(e-.006,e+.006,x); }
+      vec3 sky(vec3 d){ d.xz*=uS; float az=atan(d.x,-d.z), el=d.y; vec3 c;
+        if(uEra<.5){
+          c=mix(vec3(1.25,.30,.045),vec3(.46,.05,.03),smoothstep(0.,.20,el)); c=mix(c,vec3(.085,.012,.045),smoothstep(.14,.72,el));
+          float s=acos(clamp(dot(d,normalize(vec3(0.,.215,-1.))),-1.,1.)); c+=vec3(.55,.12,.015)*exp(-s*3.6);
+          float cl=fb(vec2(az*2.2+t*.02,el*17.)); c=mix(c,vec3(.20,.018,.045),smoothstep(.50,.66,cl)*smoothstep(.02,.12,el)*.85);
+          float hz=ns(vec2(az*2.+t*.05,el*46.)); vec3 sun=mix(vec3(1.55,.20,.018),vec3(2.5,.78,.10),smoothstep(-.02,.48,el))*(.86+.2*hz); c=mix(c,sun,smoothstep(.300,.294,s)*(1.-.75*smoothstep(.62,.74,hz)*smoothstep(.36,.04,el)));
+          float h=.014+.040*fb(vec2(az*3.6,2.)); for(int i=0;i<5;i++){ float k=float(i), x=az-(-1.02+k*.53+.13*sin(k*7.)), H=.085+.035*fract(k*.37+.2); h=max(h,step(abs(x+.02*sin(el*30.+k)),.0045)*H); float e2=sq(x/.10)+sq((el-H)/(.017+.010*ns(vec2(x*60.,k)))); c=mix(c,vec3(.020,.004,.008),smoothstep(1.05,.9,e2)); }
+          return mix(c,vec3(.020,.004,.008),bd(h,el)); }
+        if(uEra<1.5){
+          c=mix(vec3(.050,.022,.040),vec3(.004,.007,.024),smoothstep(0.,.5,el)); vec2 g=vec2(az*34.,el*40.); vec4 r=rnd(floor(g)); vec2 e=fract(g)-.5-(r.yz-.5)*.7; c+=vec3(1.,.93,.82)*step(.80,r.x)*exp(-dot(e,e)*260.)*(1.5+2.*r.w*sin(t*3.+r.y*40.)*r.w);
+          c+=vec3(.12,.10,.20)*smoothstep(.42,.86,fb(vec2(az*1.6+el*2.,el*3.-az*.8)))*smoothstep(.05,.3,el);
+          float f=fb(vec2(az*9.,el*9.-t*1.7)); float fl=(.030+.12*uHeat*ns(vec2(az*3.6,t*.6)))*(.4+1.4*f)-el; c=mix(c,vec3(.75,.07,.006),bd(fl,0.)*(.35+.65*uHeat)); c=mix(c,vec3(1.35,.42,.05),bd(fl,.030)*(.3+.7*uHeat)); c+=vec3(.55,.10,.012)*exp(-el*9.)*(.18+uHeat*.8);
+          return mix(c,vec3(.006,.003,.005),bd(.010+.030*fb(vec2(az*5.,3.)),el)); }
+        if(uEra<2.5){
+          c=mix(vec3(.30,.42,.60),vec3(.05,.10,.22),smoothstep(0.,.62,el)); vec3 m=vec3(.13,.19,.31); float r=1.-abs(2.*ns(vec2(az*2.8,4.))-1.); c=mix(c,m,bd(.05+.17*r*r+.03*fb(vec2(az*11.,1.)),el)*.8);
+          float w=fb(vec2(az*2.6+t*2.8,el*7.+t*.9+az)), w2=fb(vec2(az*7.+t*6.,el*17.+t*1.5)); c=mix(c,vec3(.62,.72,.86),smoothstep(.34,.72,w*.65+w2*.42)*.86);
+          vec3 q=mix(vec3(.62,.50,.42),vec3(.018,.085,.30),smoothstep(0.,.30,el)); q=mix(q,vec3(.70,.60,.58),smoothstep(.50,.72,fb(vec2(az*1.8,el*9.)))*.45*smoothstep(.02,.1,el)); q+=vec3(1.5,.95,.45)*exp(-9.*length(vec2(az,el-.10))); float o=length(vec2(az*.8,el-.10))+.22*(fb(vec2(az*4.,el*4.))-.5);
+          float k=smoothstep(uOpen*2.6,uOpen*2.6-.22,o)*step(.001,uOpen); c=mix(c,q,k); c+=vec3(1.6,1.8,2.2)*smoothstep(.16,.0,abs(o-uOpen*2.6+.06))*step(.001,uOpen)*(1.-uOpen); return c; }
+        c=mix(vec3(.85,.32,.09),vec3(.46,.14,.17),smoothstep(0.,.20,el)); c=mix(c,vec3(.24,.17,.42),smoothstep(.14,.46,el)); c=mix(c,vec3(.040,.085,.26),smoothstep(.40,.95,el));
+        vec3 S=normalize(vec3(0.,-.10+.30*uHeat,-1.)); float s=acos(clamp(dot(d,S),-1.,1.)), an=atan(d.y-S.y,d.x-S.x); float ray=smoothstep(.36,.72,ns(vec2(an*5.+t*.12,1.))*.62+ns(vec2(an*13.-t*.16,5.))*.4); c+=vec3(1.1,.58,.20)*ray*exp(-s*1.7)*uHeat; c+=vec3(.42,.20,.06)*exp(-s*5.);
+        float n=fb(vec2(az*2.+t*.03+3.,el*8.)); c=mix(c,mix(vec3(.62,.20,.30),vec3(1.5,.75,.32),smoothstep(.02,.24,n-fb(vec2(az*2.+t*.03+3.,el*8.+.45))+.10)),smoothstep(.50,.66,n)*smoothstep(.03,.13,el)*.8);
+        c=mix(c,vec3(2.0,1.05,.32),smoothstep(.150,.144,s)); return mix(c,vec3(.055,.030,.055),bd(.012+.055*fb(vec2(az*3.2,8.)),el)); }`,
+    floor: `float vor(vec2 p){ vec2 c=floor(p); float a=9.,b=9.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=c+vec2(float(i),float(j)); vec2 d=g+.12+.76*rnd(g).xy-p; float l=dot(d,d); if(l<a){ b=a; a=l; } else if(l<b) b=l; } return sqrt(b)-sqrt(a); }
+      vec3 deck(vec3 w,float r,vec3 c){ vec2 p=w.xz; float n=fb(p*1.3), m=ns(p*9.);
+        if(uEra<.5){ float k=min(vor(p*.95+.18*n),vor(p*2.3+7.)*1.5+.05); vec3 g=vec3(.105,.026,.011)*(.45+.9*n+.25*m); g*=.18+.82*smoothstep(.02,.10,k); return g+c*.30; }
+        if(uEra<1.5){ float k=vor(p*1.05+.35*n); return vec3(.012,.007,.007)*(.6+m)+vec3(1.5,.24,.02)*smoothstep(.09,.0,k)*uHeat*(.35+.65*ns(p*2.+t*.9))+c*.35; }
+        if(uEra<2.5){ float s=fb(vec2(p.x*1.1-t*3.4,p.y*2.6)); return mix(vec3(.05,.085,.16),vec3(.15,.22,.36),.5*n+.5*m)*.75+vec3(.17,.22,.29)*smoothstep(.52,.78,s)*(1.-uOpen)+c*.10; }
+        float b=ns(vec2(p.x*34.,p.y*9.)), wv=smoothstep(.35,.8,ns(p*.8+vec2(t*.9,t*.3))); return mix(vec3(.022,.034,.012),vec3(.15,.14,.035),b*.6+.4*wv)*(.6+.7*n)*(.35+.65*uHeat)+c*.05; }`,
+    rim: C(1.4, 0.8, 0.35),
+    base: C(0.01, 0.006, 0.006),
+    refl: 0.5,
+    ripple: 0.02,
+    dim: 0.12,
+    uni: { uEra: 0, uS: 1, uHeat: 0, uOpen: 0 },
+  };
+  const RIM = [C(2.2, 0.6, 0.12), C(2.4, 0.7, 0.1), C(0.9, 1.4, 2.2), C(2.2, 1.4, 0.6)];
+  /** 판을 그 시대로 바꾼다. in(k) 로 펼치고 접는다 */
+  function age(i) {
+    const show = clearTable(),
+      bars = film(),
+      realm = GrandStage.kit.openRealm({ ...AGE, rim: RIM[i], center: V3(0, 0, 0), reach: 13 * clamp(1.4 / camera.aspect, 1, 1.5) });
+    realm.u.uEra.value = i;
+    realm.u.uS.value = viewSide() ? -1 : 1;
+    return { u: realm.u, ring: realm.ring, reveal: realm.reveal, close: once(() => (realm.dispose(), show(), bars())) };
+  }
+  /** 화면에서 본 오른쪽 · 앞쪽 */
+  const eastward = () => V3(viewSide() ? -1 : 1, 0, 0);
+  const JADE = C(0.3, 1.25, 0.92),
+    HUES = [C(0.25, 0.95, 1.5), C(0.3, 1.35, 0.75), C(0.95, 1.25, 0.35), C(1.1, 1.05, 0.95), C(0.35, 1.25, 0.95)],
+    hue = V3();
+  const tint = (a, b, k) => ({ r: mix(a.r, b.r, k), g: mix(a.g, b.g, k), b: mix(a.b, b.b, k) });
+  /** 몸에서 흩어지는 빛 */
+  const shed = (H, c, n = 1, y = 0) => {
+    for (let i = 0; i < n; i++) PA.emit({ pos: H.spot(0.15 + 0.8 * Math.random()).add(rndDir().multiplyScalar(0.1)), vel: V3((Math.random() - 0.5) * 0.5, y + (Math.random() - 0.3) * 0.5, (Math.random() - 0.5) * 0.5), age: 0, life: 0.5 + 0.4 * Math.random(), c1: C(c.r * 2, c.g * 2, c.b * 2), size: 0.035 });
+  };
+  /** 땅에서 솟구치는 바위: 맞은 자리를 둘러싸고 안쪽부터 차례로 */
+  function spires(p, n, hot = C(3, 0.7, 0.08)) {
+    const R = prng(71),
+      cone = new T.ConeGeometry(1, 1, 5, 3).translate(0, 0.5, 0).toNonIndexed(),
+      geo = new T.InstancedBufferGeometry(),
+      A = [],
+      B = [];
+    geo.setAttribute('position', cone.attributes.position);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.399 + R() * 0.5,
+        r = 0.75 + 2.7 * Math.sqrt((i + 0.4) / n),
+        h = (1.75 - 0.36 * r) * (0.7 + 0.75 * R());
+      A.push(Math.cos(a) * r, Math.sin(a) * r, h, (r - 0.7) * 0.055);
+      B.push(Math.cos(a) * (0.35 + 0.25 * R()), Math.sin(a) * (0.35 + 0.25 * R()), 0.17 + 0.15 * R(), R() * 6);
+    }
+    geo.setAttribute('aP', new T.InstancedBufferAttribute(new Float32Array(A), 4));
+    geo.setAttribute('aT', new T.InstancedBufferAttribute(new Float32Array(B), 4));
+    geo.instanceCount = n;
+    const m = mesh(
+      geo,
+      fxMat({ s: F(0), sink: F(0), hot: F(hot) }, `varying vec3 q; varying vec2 k; uniform vec3 hot; uniform float s; void main(){ vec3 n=normalize(cross(dFdx(q),dFdy(q))); if(dot(n,cameraPosition-q)<0.) n=-n; float l=max(0.,dot(n,normalize(vec3(-.4,.7,.5)))), e=ns(q.xz*7.+q.y*5.); vec3 c=vec3(.026,.014,.010)*(.22+1.05*l)*(.5+.9*e); vec3 V=normalize(cameraPosition-q); c+=hot*.018*pow(1.-max(0.,dot(n,V)),3.); float g=exp(-k.x*3.6)*exp(-s*1.7); c+=hot*.45*g*(.25+1.5*smoothstep(.55,.8,e)); gl_FragColor=vec4(c,1.); }`, {
+        add: false,
+        write: true,
+        vert: `attribute vec4 aP,aT; uniform float s,sink; varying vec2 v; varying vec2 k; varying vec3 q; void main(){ v=uv; float u=clamp((s-aP.w)/.13,0.,1.); float r=1.+2.2*pow(u-1.,3.)+1.2*pow(u-1.,2.); r*=step(.0001,u); vec3 p=position; float y=p.y; float a=aT.w; float jag=.75+.5*fract(sin(dot(floor(p.xz*9.)+aT.w,vec2(12.9,78.2)))*4375.); p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz*aT.z*jag*(1.+.4*(1.-y)); p.y=y*aP.z*max(.001,r)-sink*aP.z*1.15; p.xz+=aT.xy*y*aP.z*r*.75+aP.xy; k=vec2(y,u); vec4 w=modelMatrix*vec4(p,1.); q=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+      }),
+      5,
+    );
+    m.position.copy(up(p, 0));
+    return m;
+  }
+
+  /* ---------- 기본기 「생명의 도약」: 카드에서 물고기가 튀어올라, 땅을 딛고 달리는 동안 도마뱀 · 공룡이 되고, 날아올라 새가 되어 꽂힌다 ---------- */
+  async function leapOfLife(c) {
+    const { uv, tv } = c;
+    if (!tv) return;
+    const E1 = eastward(),
+      d = toward(uv.home, tv.home),
+      w = camera.aspect < 1 ? 0.5 : 1,
+      s = uv.home.x + tv.home.x > 0.5 ? 1 : -1,
+      side = E1.clone().multiplyScalar(s * w * (viewSide() ? -1 : 1)),
+      at = (k, x, y) => uv.home.clone().lerp(tv.home, k).addScaledVector(side, x).setY(y),
+      P = trail([at(-0.02, 0, -1.5), at(0.06, -0.7, 0.9), at(0.2, -2.1, 1.35), at(0.3, -2.7, 0.5), at(0.42, -1.5, 0.62), at(0.54, 0.4, 0.86), at(0.6, 2.0, 1.25), at(0.72, 2.6, 1.6), at(0.86, 1.8, 2.15), at(0.96, 0.5, 1.6), at(1, 0, 0.4)]),
+      H = LIFE.herd(1),
+      FORM = [['fish', 0.21], ['lizard', 0.36], ['raptor', 0.56], ['bird', 0.72]],
+      HIT = 1340,
+      END = HIT + 420,
+      pool = fxQuad(fxMat({ k: F(0) }, 'uniform float k; void main(){ vec2 p=v*2.-1.; float r=length(p), n=fb(p*4.+t*.6); float w=sin(r*24.-t*16.+n*3.)*.5+.5; float e=smoothstep(k,k-.25,r+.12*(n-.5)); vec3 c=vec3(.05,.55,.62)*pow(w,3.)*1.5+vec3(.5,1.8,1.6)*smoothstep(.07,.0,abs(r-k*.9+.05*n)); gl_FragColor=vec4(c*e*a,1.); }'), 5, 3, 3);
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.copy(up(uv.home, 0.04));
+    cam(uv.home.clone().lerp(tv.home, 0.52), 0, 3.7, 6.3, { y: 0.95 }, 46, 8);
+    Snd.splash(0.7, 0.08);
+    Snd.tone([[0, 180], [0.5, 520], [1, 1300]], 1.2, 0.05, { a: 0.2 });
+    let foot = 0;
+    await play(
+      stageGroup().add(H.g, pool),
+      END,
+      (_, t, cue) => {
+        const k = 0.07 + 0.93 * mix(phase(t, 60, HIT), ease.inCubic(phase(t, 60, HIT)), 0.32);
+        let i = 0;
+        while (i < 2 && k > FORM[i + 1][1]) i++;
+        const f = smooth(phase(k, FORM[i][1] - 0.02, FORM[i + 1][1])),
+          col = tint(HUES[i], HUES[i + 1], f),
+          D = k * P.len;
+        uv.extraRot.x = -0.2 * Math.sin(Math.PI * phase(t, 0, 380));
+        pool.u.t.value = t / 1000;
+        pool.u.k.value = 0.95 * ease.outCubic(phase(t, 0, 420));
+        pool.u.a.value = 1 - phase(t, 320, 760);
+        H.begin(t);
+        if (t < HIT) {
+          H.put(FORM[i][0], FORM[i + 1][0], f, (x, o) => P.at(D + x, o), mix(2.3, 3.0, k) * ease.outCubic(phase(t, 0, 200)), k > 0.68 ? t * 0.017 : t * 0.021, { c: col, bank: k > 0.6 ? 0.55 * s * Math.sin(Math.PI * phase(k, 0.6, 0.97)) : 0, jaw: 0.5 * pulse(k, 0.5, 0.08), fold: k > 0.93 ? phase(k, 0.93, 0.99) : 0 });
+          shed(H, col, weak() ? 1 : 3);
+        }
+        H.end();
+        // 발이 닿을 때마다 땅에 물결
+        const n = Math.floor(t / 150);
+        if (n !== foot && k > 0.28 && k < 0.6) {
+          foot = n;
+          P.at(D, hue);
+          ringBurst(up(hue, 0.05), V3(0, 1, 0), C(col.r * 1.6, col.g * 1.6, col.b * 1.6), 1.1, 380);
+          Snd.tone([[0, 150], [1, 60]], 0.09, 0.3);
+        }
+        cue(130, () => burst(up(uv.home, 0.15), { count: few(34), speed: 3.6, up: 2.4, color: [C(0.6, 2, 2.4), C(1.6, 2.4, 2.4)], size: 0.04, life: 0.7, gravity: 8, stretch: 0.05 }));
+        cue(820, () => (Snd.hiss(700, 2400, 0.3, 0.4, { a: 0.1, q: 0.6 }), Snd.tone([[0, 1500], [0.4, 2600], [1, 1900]], 0.3, 0.07, { type: 'sawtooth', lp: 3600, a: 0.03 })));
+        cue(HIT - 190, () => Snd.hiss(900, 5200, 0.2, 0.5, { a: 0.15, q: 0.6 }));
+        cue(HIT, () => {
+          Snd.slap();
+          Snd.stone(0.6);
+          starFlash(tv.chest, { size: 2, color: C(0.9, 2.8, 2.1), core: C(5, 5, 4.6), dur: 220, rays: 8 });
+          burst(up(tv.home, 0.5), { count: few(70), speed: 5, up: 1.2, color: [C(0.6, 2.6, 1.9), C(2.4, 2.6, 2.2), C(0.4, 1.2, 2.4)], size: 0.045, life: 0.9, gravity: 2.5, stretch: 0.06 });
+          ringBurst(up(tv.home, 0.06), V3(0, 1, 0), C(0.8, 2.4, 1.8), 3, 460);
+          c.impact(null, { hitstop: 90, shake: 0.4, knock: 0.3, sparkColor: [C(1, 3, 2.2)], nsparks: 14 });
+        });
+      },
+      () => H.free(),
+    );
+    await returnHome(uv, 160);
+  }
+
+  /* ---------- 진화 0단계 「돌」: 핏빛으로 지는 해. 하빌리스가 해를 등지고 뛰어올라 돌로 내리친다. 땅이 일어선다 ---------- */
   async function stoneAge(c) {
     const { uv, tv } = c;
     if (!tv) return;
-    const R = actor(0, 1.32),
+    const W = age(0),
+      R = actor(0, 1.75),
       d = toward(uv.home, tv.home),
-      A = uv.home.clone().addScaledVector(d, 0.5),
-      B = tv.home.clone().addScaledVector(d, -0.95),
-      GO = 130,
-      UP = GO + 560,
-      HIT = UP + 300,
-      END = HIT + 560;
+      A = uv.home.clone().addScaledVector(d, 0.3),
+      J = uv.home.clone().lerp(tv.home, 0.52),
+      B = tv.home.clone().addScaledVector(d, -0.7),
+      rocks = spires(tv.home, few(40)),
+      JUMP = 640,
+      DIVE = 1230,
+      HIT = 1400,
+      END = HIT + 1150;
+    R.U.rimC.value.set(1.35, 0.55, 0.12);
     R.stand(A, d);
+    rocks.visible = false;
     leapOut(uv);
-    cam(middle([uv, tv]).lerp(tv.home, 0.45), 0, 3.7, 4.3, { y: 0.75 }, 42, 9);
+    cam(uv.home.clone().lerp(tv.home, 0.4), 0, 1.9, 6.8, { y: 1.35 }, 46, 9);
+    Snd.tone([[0, 55], [1, 41]], 1.8, 0.4, { a: 0.4 });
     await play(
-      stageGroup().add(R.g),
+      stageGroup().add(R.g, rocks),
       END,
       (_, t, cue) => {
+        W.reveal(0.92 * ease.outCubic(phase(t, 0, 460)) * (1 - ease.inCubic(phase(t, END - 360, END))));
         R.tick(t);
-        R.veil(Math.min(phase(t, 0, 240), 1 - phase(t, HIT + 260, END)));
-        uv.extraRot.x = -0.2 * Math.sin(Math.PI * phase(t, 0, 420));
-        if (t < UP) R.dash(A, B, ease.inOutCubic(phase(t, GO, UP)));
+        R.veil(Math.min(phase(t, 60, 240), 1 - phase(t, HIT + 90, HIT + 330)));
+        // 해를 등지면 몸은 그림자가 되고 테두리만 탄다
+        const back = smooth(phase(t, JUMP, JUMP + 180)) * (1 - phase(t, HIT, HIT + 200));
+        R.U.lit.value.setScalar(mix(1.2, 0.16, back));
+        R.U.mid.value.setScalar(mix(0.85, 0.09, back));
+        R.U.rim.value = 0.9 + 1.4 * back;
+        if (t < JUMP) R.dash(A, J, ease.inQuad ? ease.inQuad(phase(t, 130, JUMP)) : phase(t, 130, JUMP));
         else {
-          const k = phase(t, UP, HIT),
-            f = ease.inCubic(phase(t, HIT - 110, HIT));
+          // 꼭대기에서 시간이 늘어진다
+          const k = phase(t, JUMP, DIVE),
+            f = ease.inCubic(phase(t, DIVE, HIT)),
+            y = 1.1 * ease.outCubic(phase(k, 0, 0.7)) + 0.12 * Math.sin(k * 3);
           R.grip(V3(0, 1, 0));
-          R.hold(blend(blend(R.pose(0.1), POSE.lift, ease.outCubic(phase(t, UP, UP + 150))), POSE.smash, f));
-          R.g.position.set(B.x, 0.03 + 0.62 * Math.sin(Math.PI * Math.min(1, k)), B.z).addScaledVector(d, 0.32 * k);
+          R.hold(blend(blend(R.pose(0.1), POSE.lift, ease.outCubic(phase(t, JUMP, JUMP + 200))), POSE.smash, ease.inCubic(phase(t, DIVE - 40, HIT - 10))));
+          R.g.position.copy(J).lerp(B, 0.45 * k + 0.55 * f).setY(0.03 + y * (1 - f));
+          R.g.rotation.y = Math.atan2(d.x, d.z) + 0.5 * (1 - f) * (viewSide() ? -1 : 1);
         }
-        cue(UP, () => Snd.hiss(500, 1700, 0.26, 0.3, { a: 0.15, q: 0.8 }));
+        cue(JUMP, () => (Snd.hiss(300, 1500, 0.5, 0.4, { a: 0.3, q: 0.6 }), dust(J, few(18), 0.6), cam(J.clone().lerp(tv.home, 0.5), 0, 1.2, 6.6, { y: 2.0 }, 46, 9)));
+        cue(DIVE - 30, () => (Snd.hiss(700, 4600, 0.2, 0.7, { a: 0.14, q: 0.5 }), cam(tv.home, 0, 3.4, 5.2, { y: 0.6 }, 46, 14)));
         cue(HIT, () => {
-          Snd.stone(1.3);
+          rocks.visible = true;
+          Snd.stone(2);
+          Snd.drum(2.2);
           Snd.slap();
-          crack(tv.home, 2.3);
-          dust(tv.home, few(26), 0.7);
-          burst(up(tv.home, 0.5), { count: few(36), speed: 5, up: 1.4, color: [C(0.7, 0.62, 0.55), C(0.35, 0.3, 0.27)], size: 0.07, life: 0.9, gravity: 11, jitter: 0.3 });
-          c.impact(null, { hitstop: 110, shake: 0.5, knock: 0.3, heavy: true, sparkColor: [C(3, 2.4, 1.6)], nsparks: 14 });
+          Sfx.quake(1);
+          crack(tv.home, 4);
+          dust(tv.home, few(44), 1.2);
+          burst(up(tv.home, 0.3), { count: few(80), speed: 7, up: 1.7, color: [C(0.5, 0.28, 0.2), C(0.16, 0.1, 0.08), C(3.6, 1, 0.15)], size: 0.075, life: 1.1, gravity: 12, jitter: 0.4 });
+          ringBurst(up(tv.home, 0.06), V3(0, 1, 0), C(3.4, 1.1, 0.2), 6, 620);
+          c.impact(null, { hitstop: 170, shake: 0.95, knock: 0.45, heavy: true, sparkColor: [C(4, 1.8, 0.5)], nsparks: 22 });
         });
+        if (t > HIT) {
+          rocks.u.s.value = (t - HIT) / 1000;
+          rocks.u.sink.value = ease.inCubic(phase(t, HIT + 640, HIT + 1040));
+        }
       },
-      () => R.free(),
+      () => (R.free(), W.close()),
     );
     await returnHome(uv, 180);
   }
@@ -102893,7 +103546,7 @@ const Giants = (() => {
   /** 땅에서 치솟는 불길 (만화의 불) */
   const pyre = (p, w, h, seed) => {
     const m = fxQuad(
-      fxMat({ k: F(0), z: F(seed) }, 'uniform float k,z; void main(){ vec2 p=vec2(v.x*2.-1.,v.y); p.x+=(ns(vec2(p.y*3.4-t*4.6,z))-.5)*.9*p.y; float w=(.78*k)*pow(max(0.,1.-p.y/max(.05,k)),.75), d=w-abs(p.x)+.42*(fb(vec2(p.x*2.4+z,p.y*3.-t*3.6))-.45)*step(.02,k); if(d<0.||p.y>k*1.15) discard; vec3 c=d>.42?vec3(1.05,.82,.34):d>.20?vec3(1.0,.34,.03):vec3(.72,.075,.01); gl_FragColor=vec4(c,a); }', { add: false }),
+      fxMat({ k: F(0), z: F(seed) }, 'uniform float k,z; void main(){ vec2 p=vec2(v.x*2.-1.,v.y); p.x+=(ns(vec2(p.y*3.-t*3.4,z))-.5)*.7*p.y; float n=fb(vec2(p.x*2.6+z,p.y*2.6-t*3.2))*.65+fb(vec2(p.x*6.+z,p.y*5.-t*5.6))*.35; float f=k*1.12-p.y-abs(p.x)*(.75+1.1*p.y)+(n-.5)*1.25*smoothstep(0.,.3,p.y); f=smoothstep(.0,.62,f)*smoothstep(1.,.62,abs(v.x*2.-1.))*smoothstep(1.,.8,v.y)*smoothstep(-.02,.16,v.y); if(f<.004) discard; vec3 c=mix(vec3(.42,.022,.002),vec3(.95,.20,.012),smoothstep(.05,.5,f)); c=mix(c,vec3(1.5,.72,.14),smoothstep(.55,1.,f)); gl_FragColor=vec4(c*f*a,1.); }'),
       9,
       w,
       h,
@@ -102907,201 +103560,309 @@ const Giants = (() => {
     };
     return m;
   };
-  /* ---------- 진화 1단계 「불」: 에렉투스가 횃불을 들고 적진을 가로지른다. 지나간 자리마다 불기둥이 선다 ---------- */
+  /* ---------- 진화 1단계 「불」: 캄캄한 밤, 빛은 횃불 하나. 휘두르는 순간 불이 짐승 떼가 되어 적을 덮친다 ---------- */
   async function fireAge(c) {
     const { uv } = c,
-      foes = foesOf(c).sort((a, b) => a.home.x - b.home.x);
+      foes = foesOf(c);
     if (!foes.length) return;
-    if (Math.abs(foes[0].home.x - uv.home.x) > Math.abs(foes[foes.length - 1].home.x - uv.home.x)) foes.reverse();
-    const R = actor(1),
+    const W = age(1),
+      R = actor(1, 1.5),
       m = middle(foes),
       d = toward(uv.home, m),
-      front = v => v.home.clone().addScaledVector(d, -0.95 - 0.3 * Math.abs(v.home.z - m.z)).setY(0),
-      first = front(foes[0]),
-      last = front(foes[foes.length - 1]),
-      side = foes.length > 1 ? toward(first, last) : V3(1, 0, 0),
-      pts = [uv.home.clone().addScaledVector(d, 0.5), first.clone().addScaledVector(side, -0.7), ...foes.map(front), last.clone().addScaledVector(side, 0.95)],
-      way = pts.map((p, i) => (i ? p.distanceTo(pts[i - 1]) : 0)).reduce((a, x) => (a.push((a[a.length - 1] || 0) + x), a), []),
-      SPEED = 7.6,
-      GO = 120,
-      T0 = way.map(x => GO + (x / SPEED) * 1000),
-      OUT = T0[T0.length - 1],
-      END = OUT + 620,
-      fires = foes.map((v, i) => pyre(v.home.clone().addScaledVector(d, -0.12), v.wide ? 2.9 : 2.1, 2.5, i * 7 + 3)),
-      g = stageGroup().add(R.g, ...fires);
-    R.stand(pts[0], d);
+      E1 = eastward(),
+      at = uv.home.clone().addScaledVector(d, 0.6).addScaledVector(E1, -1.75 * (camera.aspect < 1 ? 0.55 : 1)),
+      H = LIFE.herd(foes.length + 2, { gain: 0.8 }),
+      SWING = 620,
+      HITS = foes.map((_, i) => SWING + 560 + i * 170),
+      LAST = HITS[HITS.length - 1],
+      END = LAST + 900,
+      KIND = ['cat', 'raptor', 'beast', 'cat', 'raptor'],
+      hand = at.clone().addScaledVector(d, 0.8).setY(1.35),
+      ways = [...foes, null, null].map((v, i) => {
+        const x = (i % 2 ? 1 : -1) * (1.7 + 0.5 * i) * (camera.aspect < 1 ? 0.5 : 1),
+          to = v ? v.home.clone() : m.clone().addScaledVector(E1, i % 2 ? 3.6 : -3.6);
+        return trail([hand.clone(), at.clone().addScaledVector(d, 0.9).addScaledVector(E1, x).setY(1.3), at.clone().lerp(to, 0.62).addScaledVector(E1, x * 0.75).setY(0.95), to.clone().setY(0.8), to.clone().addScaledVector(d, 3.4).setY(1)]);
+      }),
+      fires = foes.map((v, i) => pyre(v.home.clone().addScaledVector(d, -0.12), v.wide ? 3.4 : 2.6, 3.1, i * 7 + 3)),
+      FIRE = C(1.5, 0.42, 0.06);
+    H.U.burn.value = 1;
+    R.stand(at, d);
     leapOut(uv);
-    cam(m.clone().lerp(uv.home, 0.28), 0, 4.3, 5.2, { y: 0.6 }, 44, 9);
-    Snd.hiss(700, 1200, (OUT + 500) / 1000, 0.24, { a: 0.2, q: 0.4 });
+    cam(m.clone().lerp(uv.home, 0.42), 0.3, 2.0, 6.6, { y: 1.2 }, 47, 8);
+    Snd.hiss(500, 800, 0.9, 0.2, { a: 0.3, q: 0.5 });
+    Snd.tone([[0, 65], [1, 49]], 1.6, 0.35, { a: 0.5 });
     await play(
-      g,
+      stageGroup().add(R.g, H.g, ...fires),
       END,
       (_, t, cue) => {
+        W.reveal(0.92 * ease.outCubic(phase(t, 0, 480)) * (1 - ease.inCubic(phase(t, END - 380, END))));
+        W.u.uHeat.value = smooth(phase(t, SWING, SWING + 500)) * (1 - phase(t, LAST + 350, END));
         R.tick(t);
-        R.veil(Math.min(phase(t, 0, 220), 1 - phase(t, OUT - 60, OUT + 260)));
-        let i = 0;
-        while (i < pts.length - 2 && t > T0[i + 1]) i++;
-        R.dash(pts[i], pts[i + 1], phase(t, T0[i], T0[i + 1]));
+        R.veil(Math.min(phase(t, 60, 260), 1 - phase(t, SWING + 380, SWING + 660)));
+        R.grip(V3(0.15, 1, 0.1).lerp(V3(-0.9, 0.25, 0.7), smooth(phase(t, SWING - 40, SWING + 160))));
+        R.hold(blend(blend(R.pose(0.05), POSE.call, ease.outCubic(phase(t, 160, 420))), POSE.whip, ease.inCubic(phase(t, SWING - 60, SWING + 110))));
+        R.g.rotation.y = Math.atan2(d.x, d.z) + 0.55 * (viewSide() ? -1 : 1) * (1 - phase(t, SWING - 60, SWING + 120));
         const e = R.fire.getWorldPosition(V3());
-        if (t < OUT + 100) for (let q = 0; q < 2; q++) PA.emit({ pos: e.clone().add(rndDir().multiplyScalar(0.08)), vel: V3(0, 1 + Math.random(), 0), age: 0, life: 0.45, c1: C(3.4, 1.3, 0.2), size: 0.05 });
+        if (t < SWING + 260) for (let q = 0; q < 3; q++) PA.emit({ pos: e.clone().add(rndDir().multiplyScalar(0.12)), vel: V3((Math.random() - 0.5) * 0.6, 1.2 + Math.random(), 0), age: 0, life: 0.6, c1: C(3.6, 1.3, 0.2), size: 0.05 });
+        H.begin(t);
+        ways.forEach((w, i) => {
+          const h = HITS[Math.min(i, HITS.length - 1)] + (i >= foes.length ? 60 * i : 0),
+            t0 = SWING + i * 45,
+            k = phase(t, t0, h);
+          if (!k || t > h + 330) return;
+          const reach = w.len * 0.72,
+            D = t < h ? reach * mix(k, ease.inQuad ? k * k : k, 0.35) : reach + ((t - h) / 330) * w.len * 0.3;
+          H.put('lizard', KIND[i % 5], smooth(phase(k, 0.05, 0.45)), (x, o) => w.at(D + x, o), mix(0.5, 2.5, ease.outCubic(phase(k, 0, 0.5))), t * 0.022 + i * 2, { c: FIRE, jaw: 0.75 * smooth(phase(k, 0.55, 0.9)), a: 1 - phase(t, h + 60, h + 330) });
+          shed(H, FIRE, weak() ? 1 : 3, 1);
+        });
+        H.end();
+        cue(SWING, () => (Snd.hiss(260, 2600, 0.7, 0.8, { a: 0.06, q: 0.5 }), Sfx.explode(), Snd.tone([[0, 90], [0.3, 170], [1, 60]], 0.7, 0.4, { type: 'sawtooth', lp: 700, a: 0.05 }), CamRig.shake(0.3), flashLight(hand, 0xff7a2a, 22, 500), cam(m, 0.4, 2.5, 6.3, { y: 1.05 }, 47, 4)));
         foes.forEach((v, j) => {
-          const h = T0[j + 2] - 40;
-          fires[j].tick2(t, 1.02 * ease.outBack(phase(t, h, h + 200)) * (1 - ease.inCubic(phase(t, h + 330, h + 700))));
+          const h = HITS[j];
+          fires[j].tick2(t, 1.05 * ease.outBack(phase(t, h, h + 190)) * (1 - ease.inCubic(phase(t, h + 380, h + 780))));
           cue(h, () => {
             Sfx.explode();
+            Snd.drum(1.2 + 0.2 * j);
             Snd.hiss(300, 1900, 0.5, 0.6, { a: 0.02, q: 0.5 });
-            flashLight(up(v.home, 1), 0xff7a2a, 14, 460);
-            burst(up(v.home, 0.4), { count: few(30), speed: 3.4, up: 2, color: [C(4, 1.6, 0.2), C(4, 3, 1)], size: 0.05, life: 0.8, gravity: -1.5, stretch: 0.04 });
-            c.impact(oursFirst(c, v), { hitstop: 46, shake: 0.32, knock: 0.2, sparkColor: [C(4, 1.8, 0.3)], nsparks: 12 });
+            flashLight(up(v.home, 1), 0xff7a2a, 16, 460);
+            burst(up(v.home, 0.4), { count: few(46), speed: 4.6, up: 2, color: [C(4, 1.6, 0.2), C(4, 3, 1), C(1.6, 0.3, 0.05)], size: 0.055, life: 0.9, gravity: -1.5, stretch: 0.05 });
+            c.impact(oursFirst(c, v), { hitstop: 60, shake: 0.42, knock: 0.26, sparkColor: [C(4, 1.8, 0.3)], nsparks: 14 });
           });
         });
       },
-      () => R.free(),
+      () => (R.free(), H.free(), W.close()),
     );
     await returnHome(uv, 160);
   }
 
-  /* ---------- 진화 2단계 「창」: 하이델베르크인이 온몸을 활처럼 젖혀 창을 던진다. 뒷줄까지 꿰뚫는다 ---------- */
+  /* ---------- 진화 2단계 「창」: 앞이 안 보이는 눈보라. 던진 창에 매머드의 무게가 실리고, 꽂히는 순간 폭풍이 뚫려 하늘이 열린다 ---------- */
   async function spearAge(c) {
     const { uv, tv } = c;
     if (!tv) return;
-    const R = actor(2, 1.04),
+    const W = age(2),
+      R = actor(2, 1.6),
       d = toward(uv.home, tv.home),
-      A = uv.home.clone().addScaledVector(d, 0.45),
-      B = uv.home.clone().addScaledVector(d, 1.35),
-      far = B.distanceTo(tv.home),
-      GO = 120,
-      SET = GO + 330,
-      LET = SET + 360,
-      HIT = LET + 60 + far * 26,
-      END = HIT + 900,
+      off = eastward().multiplyScalar(-1.15 * (camera.aspect < 1 ? 0.5 : 1)),
+      A = uv.home.clone().addScaledVector(d, 0.2).add(off),
+      B = uv.home.clone().addScaledVector(d, 0.85).add(off),
+      SET = 420,
+      LET = 900,
+      HIT = LET + 430,
+      END = HIT + 1250,
       shot = R.spear.clone(),
-      wake = fxQuad(fxMat({ k: F(0) }, 'uniform float k; void main(){ float x=abs(v.x*2.-1.); gl_FragColor=vec4(vec3(2.4,2.1,1.6)*exp(-x*x*26.)*v.y*v.y*k*a,1.); }'), 8, 0.5, 2.8),
-      g = stageGroup().add(R.g, shot, wake),
+      H = LIFE.herd(1, { gain: 1 }),
+      ICE = C(0.22, 0.62, 1.35),
+      wake = fxQuad(fxMat({ k: F(0) }, 'uniform float k; void main(){ float x=abs(v.x*2.-1.), n=ns(vec2(v.x*7.,v.y*9.-t*20.)); gl_FragColor=vec4((vec3(1.6,2.4,3.4)*exp(-x*x*34.)+vec3(.5,.9,1.6)*exp(-x*x*5.)*n)*v.y*k*a,1.); }'), 9, 0.9, 4.4),
+      snowN = few(240),
+      flakes = (() => {
+        const Q = prng(12),
+          P = Array.from({ length: snowN }, () => [Q(), Q(), Q(), Q()]).flat(),
+          ge = new T.InstancedBufferGeometry();
+        ge.setIndex([0, 1, 2, 2, 1, 3]);
+        ge.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3));
+        ge.setAttribute('aP', new T.InstancedBufferAttribute(new Float32Array(P), 4));
+        ge.instanceCount = snowN;
+        return mesh(
+          ge,
+          fxMat({ go: F(0), calm: F(0) }, 'void main(){ float x=v.x*2.-1.; gl_FragColor=vec4(vec3(.95,1.05,1.2),a*exp(-x*x*3.)*smoothstep(0.,.3,v.y)*smoothstep(1.,.7,v.y)*.85); }', {
+            add: false,
+            vert: 'attribute vec4 aP; uniform float go,calm; varying vec2 v; void main(){ v=vec2(position.x*.5+.5,position.y); vec3 p=vec3(fract(aP.x+go*(.9+.5*aP.w))*15.-7.5, fract(aP.y-go*.35)*5.5, aP.z*13.-6.); vec3 dir=normalize(mix(vec3(1.,-.16,.12),vec3(.1,-1.,0.),calm)); float L=mix(.55+.6*aP.w,.05,calm); vec3 e=normalize(cameraPosition-p), X=normalize(cross(dir,e)); p+=dir*position.y*L+X*position.x*mix(.012,.022,calm)*(1.+aP.w); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }',
+          }),
+          14,
+        );
+      })(),
       from = V3(),
-      to = up(tv.home, 0.72);
+      to = up(tv.home, 0.75);
+    let wind = 0,
+      old = 0;
+    R.U.rimC.value.set(0.7, 0.95, 1.25);
     R.stand(A, d);
     shot.visible = wake.visible = false;
-    shot.scale.setScalar(0.95);
+    shot.scale.setScalar(1.5);
     leapOut(uv);
-    cam(uv.home.clone().lerp(tv.home, 0.35), 0, 3.7, 4.6, { y: 0.8 }, 42, 9);
+    cam(uv.home.clone().lerp(tv.home, 0.32), 1.9, 1.75, 6.0, { y: 1.2 }, 46, 9);
+    Snd.hiss(500, 900, 1.4, 0.5, { a: 0.3, q: 0.7 });
     await play(
-      g,
+      stageGroup().add(R.g, shot, wake, H.g, flakes),
       END,
       (_, t, cue) => {
+        W.reveal(0.92 * ease.outCubic(phase(t, 0, 440)) * (1 - ease.inCubic(phase(t, END - 380, END))));
+        W.u.uOpen.value = t < HIT ? 0 : ease.outCubic(phase(t, HIT, HIT + 620));
+        const calm = smooth(phase(t, HIT, HIT + 160));
+        wind += ((t - old) / 1000) * mix(1.5, 0.03, calm);
+        old = t;
+        flakes.u.go.value = wind;
+        flakes.u.calm.value = calm;
+        flakes.u.a.value = Math.min(phase(t, 60, 360), 1 - phase(t, END - 420, END - 120));
         R.tick(t);
-        R.veil(Math.min(phase(t, 0, 220), 1 - phase(t, HIT + 260, HIT + 600)));
-        if (t < SET) R.dash(A, B, phase(t, GO, SET));
+        R.veil(Math.min(phase(t, 60, 260), 1 - phase(t, LET + 180, LET + 420)));
+        if (t < SET) R.dash(A, B, phase(t, 130, SET));
         else {
-          const k = smooth(phase(t, SET, SET + 210));
+          const k = ease.outCubic(phase(t, SET, SET + 330));
           R.grip(V3(0, 0.08, 1));
           R.hold(blend(blend(R.pose(0.02), POSE.hurl, k), POSE.thrown, ease.outCubic(phase(t, LET - 45, LET + 60))));
-          R.g.position.set(B.x, 0.03, B.z).addScaledVector(d, 0.18 * phase(t, LET - 60, LET + 80) - 0.06 * k);
+          R.g.position.set(B.x, 0.03, B.z).addScaledVector(d, 0.3 * phase(t, LET - 60, LET + 80) - 0.12 * k);
+          R.U.aura.value += 1.1 * smooth(phase(t, SET + 160, LET)) * (1 - phase(t, LET, LET + 160));
         }
-        cue(SET, () => Snd.creak(0.3));
+        cue(SET, () => (Snd.creak(0.42), Snd.tone([[0, 60], [1, 130]], 0.5, 0.4, { type: 'sawtooth', lp: 500, a: 0.3 })));
         cue(LET, () => {
           R.g.updateMatrixWorld(true);
           R.hand.getWorldPosition(from);
           R.spear.visible = false;
           R.hold2 = () => 2;
           shot.visible = wake.visible = true;
-          Snd.hiss(900, 5200, 0.2, 0.7, { a: 0.01, q: 0.6 });
+          Snd.hiss(900, 5200, 0.3, 0.8, { a: 0.01, q: 0.6 });
           Sfx.whoosh();
-          cam(tv.home, 0, 4.2, 4.8, { y: 0.35 }, 42, 8);
+          Snd.tone([[0, 82], [0.35, 196], [1, 110]], 0.6, 0.4, { type: 'sawtooth', lp: 900, a: 0.05 });
+          cam(tv.home, 3.7, 1.7, 5.1, { y: 1.05, x: -0.3 }, 48, 7);
         });
+        H.begin(t);
         if (t >= LET) {
           const k = phase(t, LET, HIT),
+            e = mix(k, k * k, 0.5),
             aim = to.clone().sub(from).normalize(),
-            p = from.clone().lerp(to, k);
-          p.y += 0.22 * Math.sin(k * Math.PI);
-          shot.position.copy(p).addScaledVector(aim, -1.05 + 0.45 * phase(t, HIT, HIT + 40));
+            p = from.clone().lerp(to, e);
+          p.y += 0.25 * Math.sin(k * Math.PI);
+          shot.position.copy(p).addScaledVector(aim, -1.5 + 0.55 * phase(t, HIT, HIT + 40));
           shot.quaternion.setFromUnitVectors(UPV, aim);
           if (t > HIT) shot.rotateX(0.06 * Math.exp(-(t - HIT) / 120) * Math.sin(t * 0.09));
-          wake.position.copy(shot.position).addScaledVector(aim, -0.9);
+          wake.position.copy(shot.position).addScaledVector(aim, -1.1);
           wake.quaternion.copy(shot.quaternion);
+          wake.u.t.value = t / 1000;
           wake.u.k.value = t < HIT ? 1 : 1 - phase(t, HIT, HIT + 160);
-          if (t > HIT + 420) shot.visible = false;
+          shot.visible = t < HIT + 520;
+          // 창을 따라 매머드가 일어난다
+          if (t < HIT + 260) {
+            const q = up(p, 1.45).addScaledVector(d, -1.35 + 1.7 * phase(t, HIT, HIT + 260));
+            H.put('beast', 'mammoth', smooth(phase(k, 0, 0.3)), straight(q, d), 3.7 * ease.outCubic(phase(k, 0, 0.55)), t * 0.021, { c: ICE, a: phase(k, 0, 0.2) * (1 - phase(t, HIT + 40, HIT + 260)) });
+            shed(H, ICE, weak() ? 1 : 3);
+          }
         }
+        H.end();
         cue(HIT, () => {
           Snd.slap();
-          Snd.stone(0.8);
+          Snd.stone(1.7);
+          Snd.drum(2.1);
           Snd.tone([[0, 1200], [1, 160]], 0.18, 0.3, { type: 'square', lp: 2600 });
-          impactFrame(40);
-          ringBurst(to, d.clone().negate(), C(3, 2.6, 2), 2.8, 420);
-          burst(to, { count: few(40), dir: d, speed: 7, color: [C(3, 2.4, 1.6), C(0.9, 0.7, 0.5)], size: 0.05, life: 0.5, stretch: 0.07 });
-          crack(tv.home, 1.6);
-          c.impact(null, { hitstop: 150, shake: 0.7, knock: 0.55, heavy: true, big: true, sparkColor: [C(3.4, 2.8, 2)], nsparks: 20 });
+          impactFrame(50);
+          Sfx.quake(1);
+          for (let i = 0; i < 3; i++) wait(i * 70).then(() => ringBurst(to, d.clone().negate(), C(1.6 - 0.3 * i, 2.4 - 0.4 * i, 3.6), 3 + i * 1.8, 480));
+          burst(to, { count: few(90), dir: d, speed: 9, color: [C(1.6, 2.2, 3.2), C(2.6, 2.8, 3)], size: 0.05, life: 0.7, stretch: 0.08 });
+          burst(up(tv.home, 0.3), { count: few(60), speed: 5, up: 2, color: [C(0.9, 1, 1.15), C(0.5, 0.7, 1)], size: 0.07, life: 1.3, gravity: 5, jitter: 0.4 });
+          crack(tv.home, 2.8);
+          c.impact(null, { hitstop: 190, shake: 1, knock: 0.7, heavy: true, big: true, sparkColor: [C(2, 2.8, 3.8)], nsparks: 24 });
         });
-        cue(HIT + 420, () => burst(shot.position, { count: 16, speed: 1.2, color: [C(0.5, 0.34, 0.2), C(1.6, 1, 0.5)], size: 0.04, life: 0.5, gravity: 3 }));
+        cue(HIT + 260, () => (Snd.room(0.5), Snd.strum([440, 587, 880], 0.05, 0.05)));
       },
-      () => R.free(),
+      () => (R.free(), H.free(), W.close(), Snd.room(0)),
     );
     await returnHome(uv, 160);
   }
 
-  /* ---------- 진화 3단계 「협동」: 사피엔스가 부르면 조상들이 함께 뛰고, 곁의 아군도 뛰어든다 ---------- */
+  /** 살아온 모든 것들: [모습, 옆, 높이(0 = 땅), 뒤, 크기, 빛깔] */
+  const STAND = { fish: 0.5, lizard: 0.2, raptor: 0.6, cat: 0.42, beast: 0.51, mammoth: 0.4, bird: 0, whale: 0 };
+  /* ---------- 진화 3단계 「협동」: 해가 뜨고 사피엔스가 부르면, 등 뒤에서 조상들과 모든 생명이 쏟아져 나온다 ---------- */
   async function together(c) {
     const { uv } = c,
       call = c.seg.find(e => e.t === 'assaultHit'),
       ally = call && units[call.uid],
       foes = foesOf(c).filter(v => oursFirst(c, v).length);
     if (!foes.length) return;
-    const m = middle(foes),
+    const W = age(3),
+      m = middle(foes),
       d = toward(uv.home, m),
-      chief = actor(3, 1.04),
-      team = [0, 1, 2].slice(0, Math.max(foes.length, weak() ? 2 : 3)).map(i => actor(i, i ? 1 : 1.2)),
+      E1 = eastward(),
+      wd = camera.aspect < 1 ? 0.5 : 1,
+      chief = actor(3, 1.35),
+      team = [0, 1, 2].map(i => actor(i, i ? 1.25 : 1.4)),
+      at = uv.home.clone().lerp(m, 0.42),
+      back = m.clone().addScaledVector(d, -9.5),
       goal = team.map((_, i) => foes[i % foes.length]),
-      at = uv.home.clone().addScaledVector(d, 0.6),
-      start = team.map((_, i) => uv.home.clone().addScaledVector(d, 0.35).add(V3((i - 1) * 0.8, 0, 0))),
-      stop = team.map((_, i) => goal[i].home.clone().addScaledVector(toward(start[i], goal[i].home), -0.85).add(V3(i >= foes.length ? 0.5 : 0, 0, 0))),
-      CALL = 180,
-      GO = CALL + 420,
-      HITS = team.map((_, i) => GO + 560 + i * 130),
-      LAST = HITS[HITS.length - 1],
-      END = LAST + 520;
+      start = team.map((_, i) => back.clone().addScaledVector(E1, [-2.3, 1.0, 2.5][i] * wd)),
+      stop = team.map((_, i) => goal[i].home.clone().addScaledVector(d, -1).addScaledVector(E1, i >= foes.length ? 0.8 : 0)),
+      CALL = 420,
+      GO = CALL + 240,
+      HITS = team.map((_, i) => GO + 880 + i * 150),
+      LAST = HITS[2],
+      END = LAST + 780,
+      LIVE = [
+        ['cat', -1.1, 0, 0.2, 1.8, C(1.0, 0.72, 0.2)],
+        ['beast', 1.9, 0, 0.8, 1.9, C(0.3, 1.0, 0.5)],
+        ['raptor', -2.9, 0, 1.4, 2.3, C(0.25, 0.95, 0.7)],
+        ['mammoth', 4.1, 0, 2.0, 3.0, C(0.35, 0.6, 1.1)],
+        ['bird', -1.9, 2.1, 0.2, 1.7, C(1.0, 0.75, 0.35)],
+        ['bird', 1.6, 2.5, 1.2, 1.8, C(0.95, 0.75, 0.55)],
+        ['mammoth', -4.7, 0, 3.0, 3.2, C(0.28, 0.75, 0.9)],
+        ['bird', 3.3, 2.2, 2.4, 1.6, C(0.35, 0.9, 1.0)],
+        ['raptor', 3.0, 0, 4.4, 2.5, C(0.75, 0.9, 0.25)],
+        ['beast', -2.1, 0, 4.0, 2.0, C(0.9, 0.8, 0.25)],
+      ].slice(0, weak() ? 7 : 10),
+      H = LIFE.herd(LIVE.length);
     chief.stand(at, d);
-    team.forEach((R, i) => R.stand(start[i], d));
+    chief.U.rimC.value.set(1.5, 0.95, 0.4);
+    team.forEach((R, i) => (R.stand(start[i], d), R.U.rimC.value.set(1.4, 0.9, 0.4)));
     leapOut(uv);
-    cam(m.clone().lerp(uv.home, 0.42), 0, 4.5, 5.5, { y: 0.55 }, 44, 9);
+    cam(m.clone().lerp(uv.home, 0.5), 0, 2.5, 7.4, { y: 1.2 }, 48, 8);
+    Snd.room(0.7);
+    Snd.tone([[0, 73], [1, 110]], 2.2, 0.3, { a: 0.8 });
+    let hoof = 0;
     await play(
-      stageGroup().add(chief.g, ...team.map(R => R.g)),
+      stageGroup().add(chief.g, H.g, ...team.map(R => R.g)),
       END,
       (_, t, cue) => {
+        W.reveal(0.92 * ease.outCubic(phase(t, 0, 440)) * (1 - ease.inCubic(phase(t, END - 360, END))));
+        W.u.uHeat.value = ease.outCubic(phase(t, 120, GO + 500));
         chief.tick(t);
-        chief.veil(Math.min(phase(t, 0, 220), 1 - phase(t, END - 320, END)));
-        chief.grip(V3(0, 1, 0.12).lerp(V3(0, 0.1, 1), smooth(phase(t, GO - 60, GO + 120))));
-        chief.U.shout.value = smooth(phase(t, CALL, CALL + 80)) * (1 - phase(t, GO + 200, GO + 320));
-        chief.hold(blend(blend(chief.pose(0.05), POSE.call, ease.outBack(phase(t, CALL - 120, CALL + 120))), POSE.whip, smooth(phase(t, GO - 60, GO + 120))));
+        chief.veil(Math.min(phase(t, 60, 260), 1 - phase(t, LAST + 200, LAST + 520)));
+        chief.grip(V3(0, 1, 0.12).lerp(V3(0, 0.1, 1), smooth(phase(t, GO + 40, GO + 220))));
+        chief.U.shout.value = smooth(phase(t, CALL, CALL + 80));
+        chief.hold(blend(blend(chief.pose(0.05), POSE.call, ease.outBack(phase(t, CALL - 180, CALL + 80))), POSE.whip, smooth(phase(t, GO + 40, GO + 220))));
         cue(CALL, () => {
-          Snd.tone([[0, 196], [0.3, 392], [1, 330]], 0.6, 0.2, { type: 'sawtooth', lp: 1300, a: 0.04 });
-          Snd.tone([[0, 294], [0.3, 588], [1, 494]], 0.6, 0.12, { type: 'sawtooth', lp: 1500, a: 0.04 });
-          for (let i = 0; i < 3; i++) wait(i * 90).then(() => ringBurst(up(at, 0.9), V3(0, 1, 0), C(2.4, 1.6, 0.7), 2 + i * 1.3, 460));
+          Snd.tone([[0, 196], [0.3, 392], [1, 330]], 0.8, 0.2, { type: 'sawtooth', lp: 1300, a: 0.04 });
+          Snd.tone([[0, 294], [0.3, 588], [1, 494]], 0.8, 0.12, { type: 'sawtooth', lp: 1500, a: 0.04 });
+          for (let i = 0; i < 3; i++) wait(i * 90).then(() => ringBurst(up(at, 1.4), V3(0, 1, 0), C(2.4, 1.6, 0.7), 3 + i * 2.3, 520));
           if (ally) (ringBurst(up(ally.home, 0.06), V3(0, 1, 0), C(3, 2, 0.8), 2, 520), popLabel(ally.worldTop, '함께!', 'buff'));
         });
+        cue(GO, () => (Snd.hiss(120, 700, 1.5, 0.8, { type: 'lowpass', a: 0.4 }), cam(m.clone().lerp(uv.home, 0.36), 0, 3.3, 7.3, { y: 1.0 }, 50, 3)));
+        // 발굽 소리와 흔들림
+        const n = Math.floor(t / 95);
+        if (n !== hoof && t > GO + 120 && t < LAST + 200) (hoof = n), Snd.drum(0.35 + 0.35 * Math.random()), CamRig.shake(0.06);
+        H.begin(t);
+        LIVE.forEach(([kind, x, y, z, s, col], i) => {
+          const k = (t - GO - 40 * z) / 1000;
+          if (k < 0) return;
+          const D = -9.5 - z + 11.5 * k + 1.5 * k * k,
+            p = m.clone().addScaledVector(d, D).addScaledVector(E1, x * wd).setY((y || STAND[kind] * s) + (y ? 0.3 * Math.sin(k * 5 + i) : 0.05));
+          if (D > 7) return;
+          H.put(kind, kind, 0, straight(p, d), s, t * (kind === 'mammoth' ? 0.016 : 0.021) + i * 1.7, { c: col, jaw: kind === 'cat' ? 0.4 : 0, a: 1 - phase(D, 2.5, 6.5) });
+          if (i < 6) shed(H, col, 1);
+        });
+        H.end();
         team.forEach((R, i) => {
           const h = HITS[i];
           R.tick(t);
-          R.veil(Math.min(phase(t, CALL + 60 + i * 60, GO + i * 60), 1 - phase(t, h + 150, h + 420)));
-          if (t < h - 150) R.dash(start[i], stop[i], ease.inOutCubic(phase(t, GO - 40, h - 150)));
+          R.veil(Math.min(phase(t, GO, GO + 60), 1 - phase(t, h + 160, h + 430)));
+          if (t < h - 170) R.dash(start[i], stop[i], phase(t, GO, h - 170));
           else {
-            const hit1 = ease.inCubic(phase(t, h - 60, h));
             R.grip([V3(0, 1, 0), V3(-0.2, 0.7, 0.7), V3(0, 0, 1)][i]);
-            R.hold(blend(blend(R.pose(0.1), [POSE.lift, POSE.lift, POSE.hurl][i], smooth(phase(t, h - 150, h - 70))), [POSE.smash, POSE.whip, POSE.strike][i], hit1));
-            R.g.position.y = 0.03 + 0.4 * Math.sin(Math.PI * phase(t, h - 150, h + 40));
+            R.hold(blend(blend(R.pose(0.1), [POSE.lift, POSE.lift, POSE.hurl][i], smooth(phase(t, h - 170, h - 70))), [POSE.smash, POSE.whip, POSE.strike][i], ease.inCubic(phase(t, h - 60, h))));
+            R.g.position.y = 0.03 + 0.6 * Math.sin(Math.PI * phase(t, h - 170, h + 40));
           }
           cue(h, () => {
             const v = goal[i];
-            Snd.drum(1.1 + 0.2 * i);
+            Snd.drum(1.5 + 0.25 * i);
             Snd.slap();
-            dust(v.home, few(14), 0.5);
-            crack(v.home, 1.2);
-            starFlash(v.chest, { size: 1.3, color: C(3.4, 2, 0.7), core: C(5, 5, 4.4), dur: 180, rays: 6 });
-            if (i < foes.length) c.impact(oursFirst(c, v), { hitstop: 56, shake: 0.36, knock: 0.24, sparkColor: [C(4, 2.4, 0.8)], nsparks: 12 });
-            else CamRig.shake(0.2);
+            Snd.stone(0.7);
+            dust(v.home, few(20), 0.7);
+            crack(v.home, 1.6);
+            starFlash(v.chest, { size: 2, color: C(3.4, 2, 0.7), core: C(5, 5, 4.4), dur: 200, rays: 8 });
+            burst(up(v.home, 0.4), { count: few(34), speed: 5, up: 1.4, color: [C(3.4, 2, 0.6), C(0.6, 2.2, 1.6)], size: 0.05, life: 0.8, gravity: 5, stretch: 0.05 });
+            if (i < foes.length) c.impact(oursFirst(c, v), { hitstop: 70, shake: 0.5, knock: 0.3, sparkColor: [C(4, 2.4, 0.8)], nsparks: 14 });
+            else CamRig.shake(0.3);
           });
         });
       },
-      () => [chief, ...team].forEach(R => R.free()),
+      () => ([chief, ...team].forEach(R => R.free()), H.free(), W.close(), Snd.room(0)),
     );
     // 곁의 아군도 함께 친다
     if (ally) {
@@ -103116,212 +103877,209 @@ const Giants = (() => {
   }
   const evolveSkill = c => [stoneAge, fireAge, spearAge, together][c.a.stage || 0](c);
 
-  /* ---------- 진화하는 순간: 카드 위에서 달리던 조상이 다음 인류가 된다 ---------- */
+  /* ---------- 진화하는 순간: 카드에서 생명의 사슬이 감아 올라가고, 한 점으로 조여든 빛 속에서 다음 인류가 걸어 나온다 ---------- */
   marks.evolve = (v, to) => {
-    const R = actor(to - 1, 0.62),
-      MS = 1500,
-      base = v.worldTop.clone().add(V3(0, 0.12, 0)),
-      ring = fxQuad(fxMat({ k: F(0) }, 'uniform float k; void main(){ vec2 p=v*2.-1.; float r=length(p), an=atan(p.y,p.x); float ink=smoothstep(.05,.0,abs(r-.62-.03*sin(an*5.+t*2.)))+.6*smoothstep(.02,.0,abs(r-.78+.04*ns(vec2(an*3.,t)))); float on=step((an+3.1416)/6.2832,k); gl_FragColor=vec4(vec3(2.6,1.5,.5)*ink*on*a,1.); }'), 5, 1.5, 1.5);
+    const R = actor(to, 1.35),
+      H = LIFE.herd(1),
+      MS = 1950,
+      MEET = 880,
+      base = V3(),
+      a = V3(),
+      b = V3(),
+      a1 = V3(),
+      b1 = V3(),
+      s = viewSide() ? -1 : 1,
+      POSES = [POSE.lift, POSE.call, POSE.hurl, POSE.call];
     R.castOn(false);
-    R.line(0.0024);
-    ring.rotation.x = -Math.PI / 2;
-    Snd.strum([[196, 247, 294, 392], [220, 277, 330, 440], [262, 330, 392, 523]][to - 1], 0.1, 0.07);
-    popLabel(v.worldTop.clone().add(V3(0, 1.05, 0)), `진화 — ${E.CHAR.darwin.stages[to].name.split(' · ')[0]}`, 'buff');
+    R.line(0.0028);
+    H.U.body.value = 0;
+    Snd.strum([[196, 247, 294, 392], [220, 277, 330, 440], [262, 330, 392, 523]][to - 1], 0.1, 0.09);
+    Snd.hiss(600, 3400, 0.85, 0.16, { a: 0.7, q: 1 });
+    popLabel(v.worldTop.clone().add(V3(0, 1.5, 0)), `진화 — ${E.CHAR.darwin.stages[to].name.split(' · ')[0]}`, 'buff');
     return play(
-      stageGroup().add(R.g, ring),
+      stageGroup().add(R.g, H.g),
       MS,
       (_, t, cue) => {
-        const s = to - 1 + smooth(phase(t, 420, 900));
         base.copy(v.worldTop);
+        H.begin(t);
+        const rise = ease.outCubic(phase(t, 0, 620)),
+          close = ease.inCubic(phase(t, MEET - 260, MEET)),
+          far = ease.outCubic(phase(t, MEET, MEET + 420)),
+          al = t < MEET ? 1 : 1 - far,
+          N = 34;
+        if (al > 0.01)
+          for (let i = 0; i < N * rise; i++) {
+            const at = (j, side, o) => {
+              const y = j / N,
+                w = y * 8.5 + t * 0.0052 + side * Math.PI,
+                r = 0.62 * (1 - 0.94 * close) + 1.5 * far;
+              return o.copy(base).add(V3(Math.cos(w) * r, 0.05 + y * 2.3 * (1 - 0.35 * close), Math.sin(w) * r));
+            };
+            at(i, 0, a), at(i, 1, b), at(i + 1, 0, a1), at(i + 1, 1, b1);
+            const c1 = tint(HUES[0], HUES[2], i / N),
+              c2 = tint(HUES[2], HUES[1], i / N);
+            H.rod(a, a1, 0.03, 0.03, c1, al);
+            H.rod(b, b1, 0.03, 0.03, c2, al);
+            if (i % 2) (a1.copy(a).lerp(b, 0.5), H.rod(a, a1, 0.02, 0.016, c1, al), H.rod(b, a1, 0.02, 0.016, c2, al));
+          }
+        H.end();
+        H.g.visible = al > 0.01;
         R.tick(t);
-        R.become(s);
-        R.hold2(s, 1 + 0.5 * pulse(t, 700, 90));
-        R.g.position.copy(base).y += 0.06;
-        R.g.rotation.y = Math.PI * 0.42 * (viewSide() ? -1 : 1);
-        R.grip(carry(s, t / 620));
-        R.run(t / 620);
-        R.veil(Math.min(phase(t, 0, 200), 1 - phase(t, MS - 280, MS)));
-        R.U.aura.value += 1.6 * pulse(t, 660, 170);
-        ring.position.copy(base).y += 0.05;
-        ring.u.t.value = t / 1000;
-        ring.u.k.value = phase(t, 60, 520);
-        ring.u.a.value = 1 - phase(t, MS - 400, MS);
-        cue(660, () => {
-          Snd.bronze(392 + to * 60, 0.1);
-          burst(base.clone().add(V3(0, 0.5, 0)), { count: few(26), speed: 2, color: [C(4, 2.4, 0.8), C(2, 1.2, 0.5)], size: 0.035, life: 0.7, gravity: 1 });
+        R.hold2(to);
+        R.g.visible = t > MEET - 60;
+        R.g.position.copy(base).y += 0.05;
+        R.g.rotation.y = (s > 0 ? 0 : Math.PI) + 0.45 * s;
+        R.grip([V3(0, 1, 0), V3(0.1, 1, 0.1), V3(0, 0.1, 1), V3(0, 1, 0.1)][to]);
+        R.hold(blend(R.pose(0.05), POSES[to], ease.outBack(phase(t, MEET, MEET + 260))));
+        R.veil(Math.min(phase(t, MEET - 60, MEET + 180), 1 - phase(t, MS - 300, MS)));
+        R.U.aura.value += 2 * (1 - phase(t, MEET, MEET + 420));
+        cue(MEET, () => {
+          Snd.bronze(392 + to * 60, 0.13);
+          Snd.drum(1.3);
+          CamRig.shake(0.22);
+          starFlash(base.clone().add(V3(0, 0.9, 0)), { size: 3, color: C(1, 2.8, 2), core: C(5, 5, 4.6), dur: 300, rays: 10 });
+          ringBurst(base.clone().add(V3(0, 0.1, 0)), V3(0, 1, 0), C(1, 2.6, 1.9), 3.4, 620);
+          burst(base.clone().add(V3(0, 0.8, 0)), { count: few(60), speed: 3.4, color: [C(0.6, 2.6, 1.9), C(3, 2.4, 1), C(0.5, 1.4, 2.8)], size: 0.04, life: 1, gravity: 1 });
         });
       },
-      () => R.free(),
+      () => (R.free(), H.free()),
     );
   };
 
-  /* ---------- 기본기 「핀치의 부리」: 부리가 저마다 다른 핀치들이 날아와 쫀다 ---------- */
-  async function finchBeaks(c) {
-    const { uv, tv } = c;
-    if (!tv) return;
-    const n = few(11),
-      R = prng(uv.uid * 13 + 5),
-      B = finches(n, { lin: 1 }),
-      from = uv.chest.clone(),
-      to = tv.chest.clone().add(V3(0, 0.1, 0.1)),
-      birds = Array.from({ length: n }, (_, i) => {
-        const a = (i / n) * TAU + R(),
-          hub = to.clone().add(V3(Math.cos(a) * (0.9 + 0.5 * R()), 1.15 + 0.8 * R(), Math.sin(a) * 0.8 + 0.3)),
-          peck = i < n - 4 ? 620 + i * 62 : 620 + (n - 4) * 62 + 130;
-        return { t0: i * 26, hub, peck, s: 0.44 + 0.14 * R(), side: V3((R() - 0.5) * 2.4, 0.9 + R(), (R() - 0.5) * 1.2), out: V3((R() - 0.5) * 5, 3.6 + R(), (R() - 0.5) * 3), f: R() * 6, hit: to.clone().add(V3((R() - 0.5) * 0.6, (R() - 0.5) * 0.7, 0)) };
-      }),
-      HIT = 620 + (n - 4) * 62 + 130,
-      p = V3(),
-      q = V3(),
-      dir = V3(),
-      where = (b, t, o) => {
-        if (t < b.peck - 170) {
-          const k = ease.outCubic(phase(t, b.t0, b.peck - 170)),
-            m = 1 - k;
-          o.copy(from).multiplyScalar(m * m).addScaledVector(from.clone().lerp(b.hub, 0.5).add(b.side), 2 * m * k).addScaledVector(b.hub, k * k);
-        } else if (t < b.peck) o.copy(b.hub).lerp(b.hit, ease.inCubic(phase(t, b.peck - 170, b.peck)));
-        else o.copy(b.hit).addScaledVector(b.out, ease.inOutCubic(phase(t, b.peck + 40, b.peck + 620)));
-        return o;
-      };
-    cam(tv.home.clone().lerp(uv.home, 0.18), 0, 4.1, 4.4, { y: 0.8 }, 42, 8);
-    Snd.brush(0.5);
-    for (let i = 0; i < 6; i++) Snd.tone([[0, 2600 + 700 * R()], [1, 3300 + 600 * R()]], 0.06, 0.03, { at: 0.05 + i * 0.09 });
-    await play(
-      stageGroup().add(B),
-      HIT + 620,
-      (_, t, cue) => {
-        uv.extraRot.x = -0.16 * Math.sin(Math.PI * phase(t, 0, 380));
-        birds.forEach((b, i) => {
-          where(b, t, p);
-          where(b, t + 18, q);
-          dir.copy(q).sub(p);
-          if (dir.lengthSq() < 1e-6) dir.copy(b.hit).sub(b.hub);
-          const s = b.s * ease.outBack(phase(t, b.t0, b.t0 + 160)) * (1 - phase(t, b.peck + 420, b.peck + 620));
-          B.put(i, p, dir, Math.max(0.0001, s), t > b.peck - 150 && t < b.peck ? 1.2 : t * 0.032 + b.f);
-          if (i < n - 4)
-            cue(b.peck, () => {
-              Snd.tone([[0, 2400], [1, 900]], 0.05, 0.1, { type: 'square', lp: 3200 });
-              Snd.hiss(3000, 1500, 0.04, 0.22, { q: 1.5 });
-              burst(b.hit, { count: 5, speed: 2, color: [C(3.4, 2.4, 1), C(1, 0.8, 0.6)], size: 0.03, life: 0.25, stretch: 0.05 });
-              tv.offset.x = 0.03 * (i % 2 ? 1 : -1);
-            });
-        });
-        cue(HIT, () => {
-          tv.offset.x = 0;
-          Snd.slap();
-          Snd.stone(0.4);
-          burst(to, { count: few(18), speed: 1.6, up: 0.6, color: [C(0.5, 0.42, 0.34), C(0.16, 0.13, 0.12)], size: 0.05, life: 1, gravity: 1.2, stretch: 0.05 });
-          c.impact(null, { hitstop: 80, shake: 0.3, knock: 0.24, sparkColor: [C(3.4, 2.2, 0.8)], nsparks: 12 });
-        });
-      },
-      () => scrapOf(B),
-    );
-    await returnHome(uv, 160);
-  }
-  const scrapOf = m => {
-    m.geometry.dispose();
-    m.material.dispose();
-    if (m.parent) m.parent.remove(m);
-  };
-
-  /* ---------- 등장: 항해 노트가 판을 덮는다. 줄기가 자라고, 가지 끝마다 핀치가 날아올라 한 장의 카드로 모인다 ---------- */
-  const pageMat = () =>
-    flat(
-      { m: Screen.now, k: F(0), at: F(V2(0, 0)), dim: F(0), burn: F(0) },
-      `uniform sampler2D m; uniform float asp,k,dim,burn; uniform vec2 at; ${LUM}${PAPER}
-      void main(){ vec2 p=v*vec2(asp,1.); vec3 o=texture2D(m,v*.5+.5).rgb; o*=1.-dim*.6; float r=length((p-at)*vec2(1.,1.1)), n=fb(p*3.4+2.)*.42+ns(p*19.)*.06, e=k*3.1-n; 
-        if(r<e+.10){ vec3 c=page(p); c*=1.-.36*pow(length(v*vec2(.72,.8)),3.); c=mix(c,vec3(.30,.17,.09),smoothstep(e-.13,e,r)*.9); c=mix(c,vec3(.10,.05,.03),smoothstep(e-.035,e,r)); float in1=smoothstep(e+.006,e-.006,r); o=mix(o*(1.-.6*smoothstep(e+.10,e,r)),c,in1); o+=vec3(1.,.55,.16)*burn*smoothstep(.030,.0,abs(r-e)); }
-        gl_FragColor=vec4(o,1.); }`,
-      { vert: COVER },
-    );
-  async function voyage(nv, dest) {
-    const L = Screen.open(),
+  /* ---------- 등장 「화석이 깨어난다」: 판이 오래된 바위가 되고, 붓이 흙을 쓸면 거대한 뼈가 드러난다. 뼈에 빛이 돌고, 일어나 울부짖고, 카드로 뛰어든다 ---------- */
+  const SLAB = `float vor(vec2 p){ vec2 c=floor(p); float a=9.,b=9.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=c+vec2(float(i),float(j)); vec2 d=g+.12+.76*rnd(g).xy-p; float l=dot(d,d); if(l<a){ b=a; a=l; } else if(l<b) b=l; } return sqrt(b)-sqrt(a); } float grain(vec2 p){ return fb(p*2.1)*.6+ns(p*13.)*.25+ns(p*41.)*.15; }
+      vec3 rock(vec2 p,float top){ float st=sin((p.y*1.5+.55*fb(p*.8)+.22*p.x)*7.)*.5+.5, g=grain(p); vec3 c=mix(vec3(.125,.088,.058),vec3(.225,.165,.105),st*.5+g*.5); c=mix(c,vec3(.31,.235,.15),top*.55); return c*(.42+.95*g); }`;
+  const slabMat = () => fxMat({ k: F(0), glow: F(0), big: F(V2(1, 1)) }, `uniform float k,glow; uniform vec2 big; ${SLAB} void main(){ vec2 p=(v*2.-1.)*big; float e=max(abs(p.x)/big.x,abs(p.y)/big.y)+.13*(fb(p*1.1)-.5); if(e>k) discard; vec3 c=rock(p,0.)*.62; float cr=min(vor(p*.62+.3*fb(p*1.3)),vor(p*1.5+7.)*1.4+.06); c*=.30+.70*smoothstep(.01,.10,cr); c+=vec3(.16,1.3,.88)*smoothstep(.10,.0,cr)*glow*(.4+.8*ns(p*2.+t*2.)); c+=vec3(1.6,.9,.35)*smoothstep(.035,.0,abs(e-k+.02))*step(k,.97); gl_FragColor=vec4(c,1.); }`, { add: false });
+  /** 뼈 위에 덮인 흙. 붓이 지나간 띠만큼 걷힌다 */
+  const soilMat = () => fxMat({ w: F(V3()), k: F(0), big: F(V2(1, 1)) }, `uniform vec3 w; uniform float k; uniform vec2 big; ${SLAB} void main(){ vec2 p=(v*2.-1.)*big; float e=max(abs(p.x)/big.x,abs(p.y)/big.y)+.13*(fb(p*1.1)-.5); if(e>k) discard; float br=ns(vec2(p.x*.5,p.y*26.))*.5+ns(vec2(p.x*.9,p.y*70.))*.25; float x=p.x+p.y*.35, m=1.;
+      for(int i=0;i<3;i++){ float q=float(i), yc=(1.-q)*big.y*.56, inb=smoothstep(big.y*.40,big.y*.30,abs(p.y-yc+.12*sin(p.x*1.3+q))+.10*br), fr=mix(-big.x*1.25,big.x*1.25,i==0?w.x:i==1?w.y:w.z); float s=i==1?-x:x; m*=1.-inb*smoothstep(fr+.35,fr-.25,s+br*1.1); }
+      if(m<.02) discard; vec3 c=rock(p+.02,1.); c*=.86+.5*smoothstep(.2,.7,m)*ns(p*28.); gl_FragColor=vec4(c,smoothstep(.04,.45,m)); }`, { add: false });
+  async function fossil(nv, dest) {
+    const show = clearTable(),
       bars = film(),
-      show = clearTable(),
-      A = camera.aspect,
-      q = fxQuad(pageMat(), 1),
-      tree = treeOf(1859, 0, -0.9, A < 1 ? 0.4 : 0.45, 5, 0, A < 1 ? 0.62 : 1.05),
-      pen = ribbons(tree.paths, penMat(), 2),
-      n = Math.min(few(64), tree.tips.length),
-      birds = finches(n, { ink: 1, order: 4 }),
-      R = prng(1835),
-      GROW = 260,
-      FULL = 1500,
-      FLY = 1560,
-      LAND = 3180,
-      END = 3820,
-      goal = V2(0, 0),
-      p = V3(),
-      o = V3(),
+      E1 = eastward(),
+      N1 = V3(0, 0, viewSide() ? 1 : -1), // 화면 위쪽
+      tall = camera.aspect < 1,
+      ctr = V3(0, 0, 0).lerp(dest, 0.35).setY(0),
+      S = tall ? 3.3 : 4.9,
+      H = LIFE.herd(1),
+      big = V2(tall ? 3.1 : 5.6, tall ? 2.9 : 3.3),
+      slab = fxQuad(slabMat(), 4, big.x * 2, big.y * 2),
+      soil = fxQuad(soilMat(), 9, big.x * 2, big.y * 2),
+      SWEEP = [360, 640, 920],
+      BEAT = 1500,
+      RISE = 1950,
+      ROAR = 2700,
+      LEAP = 3300,
+      LAND = 3820,
+      END = LAND + 620,
+      lie = N1.clone(),
+      face0 = E1.clone(),
+      face1 = E1.clone().multiplyScalar(0.72).addScaledVector(N1, -0.7).normalize(),
       dir = V3(),
-      list = Array.from({ length: n }, (_, i) => {
-        const t = tree.tips[Math.floor((i / n) * tree.tips.length)];
-        return { x: t[0], y: t[1], t0: FLY + 420 * R(), a: R() * TAU, r: 0.35 + 0.55 * R(), z: 0.15 + 0.95 * R(), s: 0.052 + 0.035 * R(), w: (R() < 0.8 ? 1 : -1) * (3.2 + 1.6 * R()), f: R() * 6 };
-      }),
-      where = (b, t, out) => {
-        const k = smooth(phase(t, b.t0, b.t0 + 620)),
-          j = ease.inCubic(phase(t, b.t0 + 520, LAND - 20)),
-          a = b.a + (b.w * (t - b.t0)) / 1000,
-          rr = b.r * (1 - j * 0.96);
-        const cx = goal.x * j,
-          cy = 0.05 * (1 - j) + goal.y * j;
-        return out.set(mix(b.x, cx + Math.cos(a) * rr * Math.max(1, A * 0.8), k), mix(b.y, cy + Math.sin(a) * rr * 0.72, k), b.z * k * (1 - j) + 0.04);
-      };
-    L.g.add(q, pen, birds);
+      upv = V3(),
+      p = V3();
+    slab.rotation.set(-Math.PI / 2, 0, viewSide() ? Math.PI : 0);
+    soil.rotation.copy(slab.rotation);
+    slab.position.copy(up(ctr, 0.26));
+    soil.position.copy(up(ctr, 0.3));
+    slab.u.big.value.copy(big);
+    soil.u.big.value.copy(big);
+    soil.material.depthTest = false;
+    H.U.stone.value = 1;
+    H.U.body.value = 0;
+    H.flesh.visible = false;
+    H.bones.material.depthTest = false;
     nv.root.position.copy(nv.home);
     nv.root.visible = false;
-    cam(dest, 0, 5.4, 5.6, { y: 0.4 }, 42, 5);
-    Snd.hiss(500, 1800, 0.5, 0.3, { a: 0.2, q: 0.5 });
-    Snd.room(0.6);
+    cam(ctr, 0, 6.4, 3.4, { y: 0, z: -0.1 }, 46, 4);
+    Snd.room(0.8);
+    Snd.tone([[0, 41], [1, 55]], 3, 0.3, { a: 0.8 });
     await play(
-      L.g,
+      stageGroup().add(slab, soil, H.g),
       END,
       (_, t, cue) => {
-        const { u } = q;
-        goal.copy(Screen.at(dest.clone().setY(0.3)));
-        u.t.value = t / 1000;
-        u.at.value.copy(goal);
-        u.k.value = t < 2400 ? 1.05 * ease.outCubic(phase(t, 0, 620)) : 1.05 * (1 - ease.inCubic(phase(t, LAND - 620, LAND - 30)));
-        u.dim.value = phase(t, 0, 400) * (1 - phase(t, LAND - 60, LAND + 200));
-        u.burn.value = phase(t, LAND - 640, LAND - 500);
-        pen.u.grow.value = pen.far * ease.inOutCubic(phase(t, GROW, FULL)) * 1.02;
-        pen.u.a.value = 1 - phase(t, LAND - 640, LAND - 380);
-        pen.visible = t < LAND - 370;
-        birds.visible = t < LAND;
-        list.forEach((b, i) => {
-          where(b, t, p);
-          where(b, t + 20, o);
-          dir.copy(o).sub(p);
-          if (dir.lengthSq() < 1e-9) dir.set(b.x, 1, 0.4);
-          const s = b.s * ease.outBack(phase(t, b.t0 - 140, b.t0 + 60)) * (1 - 0.5 * ease.inCubic(phase(t, LAND - 300, LAND)));
-          birds.put(i, p, dir, Math.max(1e-5, s), t < b.t0 ? 0.4 : t * 0.036 + b.f);
+        const live = smooth(phase(t, BEAT, RISE + 260)),
+          r = ease.inOutCubic(phase(t, RISE, RISE + 620)),
+          roar = smooth(phase(t, ROAR - 90, ROAR + 60)) * (1 - phase(t, ROAR + 420, LEAP)),
+          gone = phase(t, RISE + 120, RISE + 620);
+        slab.u.t.value = soil.u.t.value = t / 1000;
+        slab.u.k.value = soil.u.k.value = 1.12 * ease.outCubic(phase(t, 0, 420)) * (1 - ease.inCubic(phase(t, LEAP - 60, LEAP + 340)));
+        slab.u.glow.value = 0.5 * pulse(t, BEAT, 130) + 0.8 * pulse(t, BEAT + 260, 120) + 1.5 * phase(t, RISE - 60, RISE + 200) * (1 - 0.6 * gone);
+        soil.u.w.value.set(...SWEEP.map(x => ease.inOutCubic(phase(t, x, x + 420))));
+        soil.visible = t < RISE + 60;
+        soil.u.a.value = 1;
+        H.U.stone.value = 1 - live;
+        H.U.body.value = r;
+        H.U.gain.value = 1 + 0.8 * (pulse(t, BEAT + 40, 110) + pulse(t, BEAT + 300, 110)) + 0.7 * roar;
+        H.flesh.visible = t > RISE - 100;
+        if (t > RISE) H.bones.material.depthTest = true;
+        H.begin(t);
+        if (t < LAND) {
+          const k = ease.inOutCubic(phase(t, LEAP, LAND));
+          dir.copy(face0).lerp(face1, r);
+          upv.copy(lie).lerp(UPV, r).normalize();
+          p.copy(ctr).addScaledVector(face0, -0.03 * S * (1 - r)).addScaledVector(N1, -0.05 * S * (1 - r)).setY(mix(0.3, 0.6 * S, r) + 0.12 * roar);
+          const c1 = tint(HUES[2], HUES[1], 0.4 + 0.4 * Math.sin(t * 0.003)),
+            ph = t < RISE ? 0.9 : t < LEAP ? 0.9 + 0.0022 * (t - RISE) * 2 : t * 0.019;
+          if (t < LEAP) {
+            dir.y = 0.25 * roar;
+            H.put('raptor', 'raptor', 0, straight(p, dir.normalize()), S, ph, { c: c1, up: upv, jaw: 0.35 + 1.0 * roar });
+          } else {
+            const q = V3();
+            H.put('raptor', 'bird', smooth(phase(k, 0.1, 0.6)), (x, o) => {
+              const z = k + x / 9;
+              return o.copy(p).lerp(q.copy(dest).setY(0.2), z).setY(mix(p.y, 0.2, z) + 3.4 * z * (1 - z)).addScaledVector(face1, x * (1 - k) * 0.6 + 2.4 * z * (1 - z));
+            }, S * mix(1, 0.32, k), ph, { c: tint(HUES[2], HUES[3], k) });
+          }
+          if (t > RISE) shed(H, c1, 2);
+        }
+        H.end();
+        SWEEP.forEach((x, i) =>
+          cue(x, () => {
+            Snd.hiss(2600 - 300 * i, 5200, 0.42, 0.34, { a: 0.12, q: 0.8 });
+            for (let j = 0; j < 5; j++) wait(j * 80).then(() => dust(ctr.clone().addScaledVector(E1, (i === 1 ? -1 : 1) * (-1 + j * 0.5) * big.x * 0.9).addScaledVector(N1, (1 - i) * big.y * 0.56), few(6), 0.5));
+          }),
+        );
+        [BEAT, BEAT + 260].forEach((x, i) => cue(x, () => (Snd.tone([[0, 62], [1, 38]], 0.26, 0.9 - 0.2 * i), CamRig.shake(0.1))));
+        cue(RISE, () => {
+          Snd.stone(1.7);
+          Snd.hiss(200, 1600, 0.8, 0.5, { a: 0.3, q: 0.5 });
+          Snd.strum([147, 220, 294, 440], 0.09, 0.07);
+          crack(ctr, 4.6);
+          dust(ctr, few(40), 1.8);
+          burst(up(ctr, 0.2), { count: few(90), speed: 5, up: 1.8, color: [C(0.42, 0.3, 0.2), C(0.2, 0.14, 0.1), C(0.6, 2.4, 1.6)], size: 0.08, life: 1.3, gravity: 10, jitter: 1.8 });
+          CamRig.shake(0.5);
+          cam(ctr, 0, 2.2, tall ? 7.6 : 8.4, { y: tall ? 1.8 : 2.25 }, 52, 6);
         });
-        for (let i = 0; i < 9; i++) cue(GROW + i * 130, () => Snd.hiss(3600 + 500 * (i % 3), 5200, 0.09, 0.13, { q: 2.4, a: 0.02 }));
-        [294, 330, 392, 440, 587].forEach((f, i) => cue(GROW + 160 + i * 230, () => Snd.pluck(f, 0.08)));
-        cue(FLY, () => {
-          Snd.hiss(1200, 2600, 1.4, 0.34, { a: 0.3, q: 0.5 });
-          for (let i = 0; i < 16; i++) Snd.tone([[0, 2300 + 1200 * R()], [1, 3000 + 1100 * R()]], 0.07, 0.03, { at: R() * 1.2 });
+        cue(ROAR, () => {
+          Snd.tone([[0, 120], [0.2, 210], [1, 62]], 0.95, 0.6, { type: 'sawtooth', lp: 1500, a: 0.03 });
+          Snd.tone([[0, 93], [0.2, 164], [1, 48]], 1, 0.5, { type: 'square', lp: 800, a: 0.03 });
+          Snd.hiss(700, 260, 0.9, 0.7, { a: 0.03, q: 0.6 });
+          CamRig.shake(1);
+          for (let i = 0; i < 4; i++) wait(i * 80).then(() => ringBurst(ctr.clone().addScaledVector(face1, 0.6 * S).setY(0.85 * S), face1, C(1.2, 2.6, 1.8), 2.4 + i * 1.8, 560));
         });
-        cue(LAND - 620, () => Snd.hiss(500, 4600, 0.6, 0.4, { a: 0.5, q: 0.7 }));
+        cue(LEAP, () => (Snd.hiss(400, 3800, 0.5, 0.6, { a: 0.4, q: 0.6 }), cam(dest, 0, 4.2, 5.6, { y: 0.5 }, 44, 5)));
         cue(LAND, () => {
           show();
           nv.root.visible = true;
-          Snd.drum(1.5);
-          Snd.stone(0.7);
+          Snd.drum(2);
+          Snd.stone(1);
           Snd.strum([147, 220, 294, 370, 440], 0.12, 0.03);
-          hitstop(60);
-          CamRig.shake(0.5);
-          crack(dest, 2.1);
+          hitstop(70);
+          CamRig.shake(0.6);
+          crack(dest, 2.2);
           dust(dest, 24, 0.6);
-          ringBurst(up(dest, 0.06), V3(0, 1, 0), C(2.6, 1.5, 0.6), 3.4, 600);
-          burst(up(dest, 0.6), { count: few(40), speed: 2.6, up: 1.2, color: [C(0.5, 0.42, 0.34), C(0.12, 0.1, 0.09), C(1.6, 1, 0.5)], size: 0.05, life: 1.4, gravity: 1.4, stretch: 0.05 });
+          starFlash(up(dest, 0.5), { size: 3, color: C(1, 2.8, 2), core: C(5, 5, 4.6), dur: 300, rays: 10 });
+          for (let i = 0; i < 2; i++) wait(i * 90).then(() => ringBurst(up(dest, 0.06), V3(0, 1, 0), C(0.9, 2.6, 1.8), 3.6 + 2 * i, 640));
+          burst(up(dest, 0.5), { count: few(80), speed: 4, up: 1.4, color: [C(0.6, 2.6, 1.9), C(2.6, 2.4, 1.4), C(0.4, 1.4, 2.6)], size: 0.045, life: 1.3, gravity: 1.6, stretch: 0.05 });
           landed(nv);
         });
-        if (t >= LAND) nv.scale = 1 + 0.18 * (1 - ease.outBack(phase(t, LAND, LAND + 380)));
+        if (t >= LAND) nv.scale = 1 + 0.2 * (1 - ease.outBack(phase(t, LAND, LAND + 380)));
       },
       () => {
         Snd.room(0);
-        L.free();
+        H.free();
         show();
         settle(nv);
       },
@@ -103331,8 +104089,8 @@ const Giants = (() => {
     CamRig.reset(2.4);
   }
 
-  RareStage.arrivals.darwin = voyage;
-  CHOREO.darwin = { basic: finchBeaks, skill: evolveSkill, ult: originOfSpecies };
+  RareStage.arrivals.darwin = fossil;
+  CHOREO.darwin = { basic: leapOfLife, skill: evolveSkill, ult: originOfSpecies };
 
   /* ---------- 표식: 네 인류의 걸음. 적응이 셋 모일 때마다 다음 사람이 밝아진다 ---------- */
   const WALKERS = [
