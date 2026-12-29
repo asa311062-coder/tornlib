@@ -7937,6 +7937,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       <button class="nv" id="btn-tut">튜토리얼</button>
       <button class="nv" id="btn-aivai">AI 대전 관전</button>
       <button class="nv" id="btn-bench">기술 연출 보기</button>
+      <button class="nv" id="btn-myth">신화 연출 보기</button>
       <button class="nv minor" id="btn-labback">뒤로</button>
     </div>
     <div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd>이동</span><span><kbd>Enter</kbd>선택</span><span><kbd>Esc</kbd>뒤로</span></div>
@@ -108292,6 +108293,10 @@ $('#btn-bench').onclick = () => {
   CamRig.tFov = CamRig.baseFov;
   openBench();
 };
+$('#btn-myth').onclick = () => {
+  Sfx.click();
+  location.href = './myth/index.html';
+};
 $('#sim-close').onclick = () => $('#sim').classList.remove('show');
 $('#btn-formation').onclick = () => {
   if (G.formationDone) {
@@ -109580,7 +109585,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 95;
+const APP_VERSION = 96;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
