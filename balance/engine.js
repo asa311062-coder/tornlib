@@ -582,10 +582,10 @@
     ult:  { name:'지렛대', tgt:'none', fx:[['dmg','enemies',1.1],['lever']], text:'적 모두에게 공격력 110% 피해 + 적의 앞줄과 뒷줄을 통째로 뒤바꿈' } },
   { id:'newton', name:'만유인력의 발견자', rar:'legend', row:'back', reach:'ranged', cost:5, hp:35, atk:14, def:0.10, spd:96, trait:'gravity',
     full:'아이작 뉴턴', years:'1642 – 1727',
-    traitName:'거인의 어깨', traitText:'체력이 50% 이하가 되면 한 판에 한 번, 상대 편에 중력장을 5라운드 펼치고 적 모두에게 공격력 70% 피해 + 중력 1',
+    traitName:'만유인력', traitText:'체력이 50% 이하가 되면 한 판에 한 번, 상대 편에 중력장을 5라운드 펼치고 적 모두에게 공격력 70% 피해 + 중력 1',
     basic:{ name:'중력 구슬', tgt:'enemy', fx:[['dmg','T',1.0],['status','T','grav',1]], text:'적 1명에게 공격력 100% 피해 + 중력 1' },
-    skill:{ name:'떠오르는 사과', tgt:'enemy', ink:1, fx:[['levitate','T'],['status','T','grav',1]], text:'적 1명을 띄우고 중력 1 · 우리 편에게 맞을 때마다 중력 +1 · 그 적의 차례가 오면 땅에 처박혀 공격력 120% + 중력 1마다 40% 피해' },
-    ult:  { name:'달이 떨어진다', tgt:'none', req:'enemyAny', fx:[['crush',1.0,0.25,0.6]], text:'적 모두에게 공격력 100% 피해 · 중력 1마다 25% 더 · 떠 있던 적은 60% 더. 쓴 뒤 중력은 사라짐' } },
+    skill:{ name:'거꾸로 내리는 비', tgt:'enemy', ink:1, fx:[['levitate','T'],['status','T','grav',1]], text:'적 1명을 띄우고 중력 1 · 우리 편에게 맞을 때마다 중력 +1 · 그 적의 차례가 오면 땅에 처박혀 공격력 120% + 중력 1마다 40% 피해' },
+    ult:  { name:'하늘이 내려앉는다', tgt:'none', req:'enemyAny', fx:[['crush',1.0,0.25,0.6]], text:'적 모두에게 공격력 100% 피해 · 중력 1마다 25% 더 · 떠 있던 적은 60% 더. 쓴 뒤 중력은 사라짐' } },
   { id:'darwin', name:'진화론의 박물학자', rar:'legend', row:'front', reach:'melee', cost:5, hp:40, atk:13, def:0.12, spd:104, trait:'evolve',
     full:'찰스 다윈', years:'1809 – 1882',
     traitName:'자연선택', traitText:'공격을 맞을 때마다 그 적의 속성에 적응 +1 · 적응 1마다 그 속성에게 받는 피해 10% 감소 (최소 1)',
@@ -3200,7 +3200,7 @@
     resolveFU(s, ev);
     return !s.units[u.uid];
   }
-  /** 거인의 어깨(뉴턴): 절반 이하가 되면 한 판에 한 번 */
+  /** 만유인력(뉴턴): 절반 이하가 되면 한 판에 한 번 */
   function wakeGravity(s, u) {
     if (CHAR[u.cid].trait !== 'gravity' || s.sides[u.side].gravUsed || u.hp > u.maxhp / 2 || s.phase === 'over' || (s.fu || []).some(q => q.uid === u.uid && q.kind === 'gravity')) return;
     queueFU(s, u.uid, 'gravity', u.uid);
@@ -7406,7 +7406,7 @@
     chars:['knight','bannerman','priest','archimedes','druid','pyro'],
     spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','double','warcry','bomb','meteor'],
     plan:{core:['archimedes','druid'],setup:['manuscript','invite'],hold:['inspire','double']} },
-  { id:'principia', name:'사과와 달', edition:'신규', desc:'한 적을 띄워 놓고 모두가 때리는 덱. 떠 있는 적은 맞을 때마다 중력이 쌓이니 살로메와 토르발의 광역, 다이달의 오연탄을 몰아주자. 지연과 안개로 그 적의 차례를 미루고 오르페로 우리 차례를 당기면 더 오래 때릴 수 있다. 중력이 차오르면 달을 떨어뜨리자.',
+  { id:'principia', name:'만유인력', edition:'신규', desc:'한 적을 띄워 놓고 모두가 때리는 덱. 떠 있는 적은 맞을 때마다 중력이 쌓이니 살로메와 토르발의 광역, 다이달의 오연탄을 몰아주자. 지연과 안개로 그 적의 차례를 미루고 오르페로 우리 차례를 당기면 더 오래 때릴 수 있다. 중력이 차오르면 하늘을 떨어뜨리자.',
     chars:['knight','pyro','bard','newton','engineer','warrior'],
     spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','delay','delay','inspire','fog','cinders','chain'],
     plan:{core:['newton'],setup:['manuscript','invite'],hold:['inspire']} },
@@ -7841,7 +7841,7 @@
   {"id":"hero_guernica","hp":1,"fields":[],"level":10,"ch":8,"foe":"세상을 조각내는 화가","name":"오려 붙인 비명","desc":"피카소는 때릴 때마다 공격력을 훔치고, 나쁜 효과가 여러 가지 걸린 아군을 크게 다치게 한다. 게르니카가 완성되기 전에 정화하거나 쓰러뜨리자.","deck":"guernica","face":"picasso","boss":true},
   {"id":"hero_yellowhouse","hp":1,"fields":[],"level":10,"ch":8,"foe":"별을 세는 화가","name":"노란 집","desc":"노랑과 파랑이 한 아군에게 모이면 터진다. 한 색이 칠해진 아군을 정화로 씻어 내고, 고흐가 네 번째로 행동하기 전에 쓰러뜨리거나 행동을 늦추자.","deck":"yellowhouse","face":"gogh","boss":true},
   {"id":"hero_beagle","hp":1,"fields":[],"level":10,"ch":8,"foe":"핀치를 세는 항해자","name":"비글호의 항해","desc":"다윈은 맞을 때마다 그 속성에 익숙해져 점점 덜 아파한다. 한 속성으로만 때리지 말고 여러 속성을 섞거나, 사피엔스로 진화하기 전에 한꺼번에 몰아치자.","deck":"beagle","face":"darwin","boss":true},
-  {"id":"hero_principia","hp":1,"fields":[],"level":10,"ch":8,"foe":"달을 헤아리는 학자","name":"사과와 달","desc":"공중에 뜬 아군은 맞을 때마다 무거워지고, 제 차례에 땅에 처박힌다. 띄워진 아군의 중력을 정화로 지우고, 뉴턴의 체력이 절반이 되면 펼쳐질 중력장에 대비하자.","deck":"principia","face":"newton","boss":true},
+  {"id":"hero_principia","hp":1,"fields":[],"level":10,"ch":8,"foe":"별의 무게를 재는 학자","name":"만유인력","desc":"공중에 뜬 아군은 맞을 때마다 무거워지고, 제 차례에 땅에 처박힌다. 띄워진 아군의 중력을 정화로 지우고, 뉴턴의 체력이 절반이 되면 펼쳐질 중력장에 대비하자.","deck":"principia","face":"newton","boss":true},
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
   {"id":"clock2","hp":1.01,"fields":["storm"],"level":9,"ch":7,"foe":"시계탑의 토끼","name":"열세 시의 추격전","desc":"거꾸로 움직이는 시곗바늘을 따라 루미의 기병대가 달려온다. 속도가 느린 아군에게 가속을 걸어 미샤의 추격을 끊자.","deck":"daybreak"},
   {"id":"clock3","hp":0.96,"fields":["moon"],"level":9,"ch":7,"foe":"목소리를 훔친 광대","name":"메아리 골목","desc":"골목 안쪽에서 같은 포성이 두 번 울린다. 에코가 마지막 전투 스킬을 따라 하니 강한 기술을 쓰기 전 에코의 다음 차례를 확인하자.","deck":"echoart"},
