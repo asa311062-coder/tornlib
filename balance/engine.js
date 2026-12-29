@@ -93,7 +93,7 @@
     VOW_CUT: 0.3, // 결투가 반격 · 맞받아치기 중 반격 · 맞받아치기 받는 피해 감소
     FU_MUL: { proof:.15, inferno:2.1, coins: 0.85, combo: 0.4, thirst: 1.3, salvo: 0.5 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
     THIRST_MAX: 7,
-    SALVO_MAX: 2, INSIGHT_MAX: 3, // 갈증 · 포탄 칸 수
+    SALVO_MAX: 2, INSIGHT_MAX: 9, // 갈증 · 포탄 칸 수 · 아르키메데스 깨달음(궁극기 때 떨어지는 도형 수)
     FLAG_ULT: 5, // 깃발 기수: 깃발 아군이 맞을 때 궁극기 게이지
     GALLOP_STEP: 0.1,
     GALLOP_MAX: 0.5, // 돌격 기병 질주: 속도 차이 10마다 · 최대
@@ -555,12 +555,12 @@
     traitName:'절대음감', traitText:'적 1명을 공격하면 같은 마디의 다른 적에게도 공격력 50% 피해 · 떨어지는 음표마다 6% 확률로 강한 음 (공격력 60% 추가 피해 + 기절)',
     basic:{ name:'작은 별 변주곡', tgt:'enemyAny', notes:7, fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 음표 7개로 공격력 100% 피해' },
     skill:{ name:'터키 행진곡', tgt:'enemyAny', notes:10, fx:[['linger','T'],['dmg','T',1.2]], text:'뒷줄 포함 적 1명의 차례를 다음 적 바로 앞까지 늦추고 음표 10개로 공격력 120% 피해' },
-    ult:  { name:'밤의 여왕', tgt:'none', req:'enemyAny', notes:5, fx:[['aria','enemies',0.8,0.25]], text:'적 모두에게 음표 5개씩 공격력 80% 피해 · 같은 마디의 다른 적 1명마다 25% 더' } },
-  { id:'yisunsin', name:'삼도수군통제사', rar:'legend', row:'front', reach:'ranged', cost:5, hp:38, atk:12, def:0.14, spd:98, trait:'odds',
+    ult:  { name:'밤의 여왕', tgt:'none', req:'enemyAny', notes:5, fx:[['aria','enemies',0.7,0.25,4]], text:'적 모두에게 음표 5개씩 공격력 70% 피해 · 같은 마디의 다른 적 1명마다 25% 더 · 남은 잉크 1마다 피해 +4 (잉크는 줄지 않음)' } },
+  { id:'yisunsin', name:'삼도수군통제사', rar:'legend', row:'front', reach:'ranged', cost:5, hp:36, atk:12, def:0.14, spd:98, trait:'odds',
     full:'이순신', years:'1545 – 1598',
     traitName:'신에게는 아직', traitText:'열세 1마다 아군 모두 방어율 +6%, 효과 저항 +15% · 아군이 떠날 때마다 결의 +1',
     basic:{ name:'천자총통', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
-    skill:{ name:'학익진', tgt:'none', req:'enemyAny', fx:[['crane','enemies',0.55,0.15],['adapt']], text:'적 모두에게 공격력 55% 피해 · 열세 1마다 15% 더 · 이제부터 적이 되풀이하는 기술에 적응' },
+    skill:{ name:'학익진', tgt:'none', req:'enemyAny', fx:[['crane','enemies',0.15,0.05],['adapt']], text:'적 모두에게 공격력 15% 피해를 무대의 우리 인물 수만큼 되풀이 · 열세 1마다 한 번에 5% 더 · 이제부터 적이 되풀이하는 기술에 적응' },
     ult:  { name:'필사즉생', tgt:'none', req:'enemyAny', fx:[['stand'],['rally','allies',6,4,0.1,0.1],['dmg','enemies',0.6]], text:'적 모두에게 공격력 60% 피해 · 내 다음 차례까지 아군 모두 체력 1로 버팀 · 결의를 모두 써서 아군 모두 방어막 6, 다른 아군은 차례가 10% 빨리 옴 (결의와 열세 1마다 방어막 4, 차례 10% 더)' } },
   { id:'picasso', name:'입체파 화가', rar:'legend', row:'back', reach:'ranged', cost:5, hp:34, atk:13, def:0.06, spd:106, trait:'steal',
     full:'파블로 피카소', years:'1881 – 1973',
@@ -570,7 +570,7 @@
     ult:  { name:'게르니카', tgt:'none', fx:[['guernica',0.9,0.25]], text:'적 모두에게 공격력 90% 피해 · 그 적에게 걸린 나쁜 효과 한 종류마다 +25%' } },
   { id:'archimedes', name:'시라쿠사의 수학자', rar:'legend', row:'back', reach:'ranged', cost:5, hp:34, atk:12, def:0.10, spd:99, trait:'eureka',
     full:'아르키메데스', years:'기원전 287 – 212',
-    traitName:'유레카', traitText:'공격할 때마다 깨달음 +1. 3이 되면 원뿔 · 구 · 원기둥이 차례로 적 모두에게 공격력 15% · 30% · 45% 추가 공격 · 내 차례마다 가장 많이 다친 아군 1명이 잃은 체력의 15% 회복',
+    traitName:'유레카', traitText:'공격할 때마다 깨달음 +1. 궁극기를 쓰면 깨달음을 모두 써서, 1마다 도형 하나가 떨어지며 적 모두에게 추가 공격 (원뿔 15% → 구 30% → 원기둥 45%를 되풀이) · 내 차례마다 가장 많이 다친 아군 1명이 잃은 체력의 15% 회복',
     basic:{ name:'내 원을 밟지 마라', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
     skill:{ name:'불타는 거울', tgt:'enemyAny', fx:[['mirrors','T',0.4],['status','T','burn',2]], text:'아군마다 거울 하나씩 햇빛을 모아, 뒷줄 포함 적 1명에게 거울 하나당 공격력 40% 피해 + 화상 2' },
     ult:  { name:'지렛대', tgt:'none', fx:[['dmg','enemies',1.1],['lever']], text:'적 모두에게 공격력 110% 피해 + 적의 앞줄과 뒷줄을 통째로 뒤바꿈' } },
@@ -1036,7 +1036,7 @@
   '영혼':'사령술사의 보랏빛 칸 (최대 5). 적이든 아군이든 무대에서 누가 쓰러질 때마다 1 찬다. 영혼 3개면 궁극기로 부활, 모자라면 궁극기가 영혼 폭풍으로 바뀐다.',
   '행운 카드':'도박사 둘레를 도는 카드 (최대 5장). 전투 스킬·궁극기로 던진 카드가 앞면(50%)이면 1장씩 모이고, 행운 카드가 많을수록 던지는 카드가 세진다. 5장이 모이면 곧바로 잭팟.',
   '잭팟':'행운 카드 5장 — 그 적에게 공격력 300%, 다른 적 모두에게 공격력 70% 피해. 행운 카드는 다시 0장.',
-  '깨달음':'아르키메데스가 공격할 때마다 1 얻는다. 첫째는 원뿔, 둘째는 구, 셋째는 원기둥. 셋이 모이면 부피의 비 1 : 2 : 3 그대로 적 모두를 세 번 친다.',
+  '깨달음':'아르키메데스가 공격할 때마다 1 얻는다. 첫째는 원뿔, 둘째는 구, 셋째는 원기둥이고 넷째부터는 다시 원뿔이다 (최대 9). 궁극기를 쓰면 모두 써서 깨달음 하나마다 도형이 하나씩 떨어진다. 피해는 부피의 비 1 : 2 : 3 그대로다. 궁극기도 공격이라 1을 얻고 나서 쓴다.',
 '포탄':'투석병의 칸 (2칸). 적이 약점 격파될 때마다 1 찬다 (누가 부쉈든). 다 차면 곧바로 일제 포격.',
   '번개 구슬':'행동 순서에 심는 벼락. 그 자리를 지나 처음 차례를 맞는 적 인물이 행동하기 전에 맞는다. 순서표의 얼굴에 붙은 번개 표시가 벼락을 맞을 인물이다. 차례를 미루거나 당기면 맞는 인물이 바뀐다. 인드라가 쓰러지면 모두 사라진다.',
   '되받은 소리':'기억한 스킬은 다음 스킬이 나올 때까지 남는다. 잉크와 대상은 원래 스킬과 같고 피해는 에코의 공격력으로 잰다. 따로 모으는 게이지가 있어야 하는 스킬(텔·지크·포르투나·카산드라·스카디·이자요이)은 기억하지 못한다.',
@@ -2340,7 +2340,7 @@
       const tg = q.kind==='inferno' ? q.targets.filter(id=>s.units[id]&&!s.units[id].inside) :
         select(s, u.side, fsel, { self: u.uid });
       if (!tg.length) continue;
-      ev.push({ t: 'followUp', uid: u.uid, kind: q.kind, by: q.by, targets: tg.slice() });
+      ev.push({ t: 'followUp', uid: u.uid, kind: q.kind, by: q.by, targets: tg.slice(), n: q.kind === 'proof' ? u.st.insight : undefined });
       if (s.stats) {
         s.stats.fu = s.stats.fu || {};
         s.stats.fu[q.kind] = (s.stats.fu[q.kind] || 0) + 1;
@@ -3077,22 +3077,24 @@
     u.st.stole = (u.st.stole || 0) + n * seen.size;
     ev.push({ t: 'artTheft', uid: u.uid, from: [...seen], n, total: u.st.stole });
   }
-  /** 깨달음(아르키메데스): 공격할 때마다 하나씩. 셋이 모이면 증명이 끝난다 */
-  function gainInsight(s, u, ev) {
+  /** 깨달음(아르키메데스): 공격할 때마다 하나씩 쌓이고, 궁극기를 쓰면 쌓인 만큼 도형이 떨어진다 */
+  function gainInsight(s, u, kind, ev) {
     if (s.phase === 'over') return;
     u.st.insight = Math.min(RULES.INSIGHT_MAX, (u.st.insight || 0) + 1);
-    ev.push({ t: 'insight', uid: u.uid, n: u.st.insight });
-    if (u.st.insight >= RULES.INSIGHT_MAX && !(s.fu || []).some(q => q.uid === u.uid && q.kind === 'proof')) queueFU(s, u.uid, 'proof', u.uid);
+    ev.push({ t: 'insight', uid: u.uid, n: u.st.insight, spend: kind === 'ult' });
+    if (kind === 'ult' && !(s.fu || []).some(q => q.uid === u.uid && q.kind === 'proof')) queueFU(s, u.uid, 'proof', u.uid);
   }
-  /** 증명: 밑면의 지름과 높이가 같으면 원뿔 : 구 : 원기둥 = 1 : 2 : 3. 피해도 꼭 그만큼이다 */
+  /** 증명: 밑면의 지름과 높이가 같으면 원뿔 : 구 : 원기둥 = 1 : 2 : 3. 피해도 꼭 그만큼이다. 깨달음 하나에 도형 하나, 셋이 넘으면 원뿔부터 다시. 맞은 적의 게이지는 첫 도형에만 찬다 */
   function proofHits(s, u, foes, ev) {
+    const n = u.st.insight;
     u.st.insight = 0;
-    for (const k of [1, 2, 3])
+    for (let i = 0; i < n; i++)
       for (const t of foes) {
         if (s.phase === 'over' || !s.units[u.uid]) return;
         if (!s.units[t]) continue;
-        const h = dealHit(s, u.uid, t, effAtk(u) * RULES.FU_MUL.proof * k, ev, { attack: true, kind: 'follow', sel: 'enemies', aoe: true, fu: 'proof', breakBonus: FU_BRK.proof });
-        if (h) h.solid = k;
+        const k = (i % 3) + 1,
+          h = dealHit(s, u.uid, t, effAtk(u) * RULES.FU_MUL.proof * k, ev, { attack: true, kind: 'follow', sel: 'enemies', aoe: true, fu: 'proof', breakBonus: FU_BRK.proof, noUlt: i > 0 });
+        if (h) ((h.solid = k), (h.drop = i));
       }
   }
   /** 부력(아르키메데스): 가장 깊이 가라앉은 아군이 떠오른다 */
@@ -3459,7 +3461,7 @@
       if(!srcU.st.readers.includes(key)){srcU.st.readers+=key;srcU.st.written++;}
     }
     t.hp -= hpLoss;
-    if (opts.kind !== 'break' && opts.kind !== 'superbreak')
+    if (opts.kind !== 'break' && opts.kind !== 'superbreak' && !opts.noUlt)
       t.ult = Math.min(ultMaxOf(t), t.ult + (OWN_ULT[CHAR[t.cid].trait] ? 0 : opts.kind === 'share' ? 5 : RULES.ULT_HIT));
     // 약점 격파: 약점 속성 인물의 공격은 실드를 깎는다 (마법·화상·독·반사는 깎지 않음)
     let toughLoss = 0,
@@ -4277,20 +4279,23 @@
       }
       case 'aria': {
         // 모차르트: 적 모두를 치되, 같은 마디로 묶인 다른 적이 많을수록 세진다 (마디는 첫 음이 울리기 전에 정해진다)
+        // 남은 잉크 1마다 적마다 정해진 피해를 더한다. 잉크는 쓰지 않고, 빈칸 몫에는 붙지 않는다
         const src = s.units[ctx.self];
         if (!src) return;
+        const ink = inkOf(s, side),
+          inked = ink * (fx[4] || 0);
         const raw = m => effAtk(src) * (m + (ctx.addMul || 0)) * (ctx.mul || 1) + ctx.bonus,
           foes = select(s, side, 'enemies', ctx).map(uid => {
             const bar = barOf(s, side, uid);
             return { uid, n: bar.length, bar };
           });
-        ev.push({ t: 'bars', uid: src.uid, foes });
+        ev.push({ t: 'bars', uid: src.uid, foes, ink, inked });
         for (const { uid, n } of foes) {
           if (s.phase === 'over' || !s.units[src.uid]) return;
           if (!s.units[uid]) continue;
           const notes = rollNotes(s, src, ctx.kind),
             m = fx[2] + fx[3] * (n - 1),
-            he = dealHit(s, src.uid, uid, raw(m + notes.add), ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+            he = dealHit(s, src.uid, uid, raw(m + notes.add) + inked, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
           if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
           ringNotes(s, he, notes, m, ev);
         }
@@ -4298,18 +4303,24 @@
         return;
       }
       case 'crane': {
-        // 이순신: 적이 많을수록 넓게 에워싸 세게 친다 (열세는 첫 포가 울리기 전에 센다)
+        // 이순신: 무대에 선 우리 인물마다 한 번씩 일제 사격. 적이 많을수록 넓게 에워싸 세게 친다 (인물 수와 열세는 첫 포가 울리기 전에 센다)
+        // 실드 깎기와 맞은 적의 게이지는 첫 사격에만 붙고, 함성 같은 고정 피해는 사격 수로 나눈다
         const src = s.units[ctx.self];
         if (!src) return;
         const n = oddsOf(s, side),
+          waves = realUnits(s, side).length,
           foes = select(s, side, 'enemies', ctx);
-        ev.push({ t: 'odds', uid: src.uid, n });
-        for (const t of foes) {
-          if (s.phase === 'over' || !s.units[src.uid]) return;
-          if (!s.units[t]) continue;
-          const he = dealHit(s, src.uid, t, effAtk(src) * (fx[2] + fx[3] * n + (ctx.addMul || 0)) * (ctx.mul || 1) + ctx.bonus, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
-          if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
-        }
+        ev.push({ t: 'odds', uid: src.uid, n, waves });
+        for (let w = 0; w < waves; w++)
+          for (const t of foes) {
+            if (s.phase === 'over' || !s.units[src.uid]) return;
+            if (!s.units[t]) continue;
+            const he = dealHit(s, src.uid, t, effAtk(src) * (fx[2] + fx[3] * n + (ctx.addMul || 0)) * (ctx.mul || 1) + ctx.bonus / waves, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus, hitIndex: w, noCut: w > 0, noUlt: w > 0 });
+            if (he) {
+              he.wave = w;
+              ctx.dealt = (ctx.dealt || 0) + he.dmg;
+            }
+          }
         return;
       }
       case 'stand': {
@@ -5819,7 +5830,7 @@
     const hasten=s.board[side].some(id=>s.units[id]?.cid==='lumi') &&
       ev.slice(ev0).some(e=>e.t==='hit' && e.src===u.uid && e.kind===a.kind && e.slower);
     if (s.units[u.uid] && CHAR[u.cid].trait === 'steal') artTheft(s, u, ev0, a.kind, ev);
-    if (s.units[u.uid] && CHAR[u.cid].trait === 'eureka') gainInsight(s, u, ev);
+    if (s.units[u.uid] && CHAR[u.cid].trait === 'eureka') gainInsight(s, u, a.kind, ev);
     // 투신: 팔이 둘 이상 자랐으면 준 피해의 25% 회복
     if (s.units[u.uid] && CHAR[u.cid].trait === 'asura' && u.st.arms >= 2 && ctx.dealt > 0 && s.phase !== 'over') {
       const amt = Math.min(Math.round(ctx.dealt * RULES.ARM_LEECH), u.maxhp - u.hp);
@@ -7086,11 +7097,11 @@
     chars:['bannerman','catapult','strategist','musashi','acrobat','puppeteer'],
     spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','taunt','execute','warcry','bomb'],
     plan:{core:['musashi'],setup:['manuscript','invite'],hold:['inspire','execute']} },
-  { id:'prodigy', name:'극장의 신동', edition:'신규', desc:'적의 차례를 늦춰 한 마디로 모으는 덱. 시간 정지로 적을 모두 맨 뒤에 이어 붙였다면 밤의 여왕을 부를 때다. 흩어져 있을 때는 터키 행진곡으로 두 명씩 잇자.',
+  { id:'prodigy', name:'극장의 신동', edition:'신규', desc:'적의 차례를 늦춰 한 마디로 모으는 덱. 시간 정지로 적을 모두 맨 뒤에 이어 붙였다면 밤의 여왕을 부를 때다. 잉크를 남겨 두고 부르면 더 아프다. 흩어져 있을 때는 터키 행진곡으로 두 명씩 잇자.',
     chars:['warrior','storm','scribe','mozart','strategist','marshal'],
     spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','delay','delay','timestop','inspire','bomb','cinders'],
     plan:{core:['mozart'],setup:['manuscript','invite'],hold:['inspire','timestop']} },
-  { id:'twelveships', name:'열두 척의 바다', edition:'신규', desc:'길게 버티는 덱. 아군이 줄어도 물러서지 말자. 적보다 수가 적을수록 단단해지고 학익진은 더 세진다. 학익진으로 일찍 적응을 켜 두고, 결의가 쌓였을 때 필사즉생으로 한꺼번에 뒤집자.',
+  { id:'twelveships', name:'열두 척의 바다', edition:'신규', desc:'길게 버티는 덱. 아군이 줄어도 물러서지 말자. 학익진은 우리 인물이 많으면 여러 번 쏘고, 적보다 수가 적으면 한 번 한 번이 세진다. 학익진으로 일찍 적응을 켜 두고, 결의가 쌓였을 때 필사즉생으로 한꺼번에 뒤집자.',
     chars:['knight','scribe','priest','yisunsin','bannerman','lumi'],
     spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','royalty','trap','execute','cheer'],
     plan:{core:['yisunsin'],setup:['manuscript','invite'],hold:['inspire']} },
@@ -7102,20 +7113,68 @@
     chars:['bannerman','priest','berserker','picasso','vampire','alchemist'],
     spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','expose','weaken','cinders','execute'],
     plan:{core:['picasso'],setup:['manuscript','expose'],hold:['inspire','execute']} },
-  { id:'lever', name:'움직이는 지구', edition:'신규', desc:'아르키메데스가 세 번 공격할 때마다 원뿔·구·원기둥이 적 모두를 덮친다. 아군이 많이 살아 있을수록 불타는 거울도 뜨겁다. 가웨인과 롤랑이 앞줄을 지키고 세라가 모두를 살리는 동안, 지렛대로 적의 뒷줄을 앞으로 끌어낸 뒤 다비드와 해임달이 몰아친다.',
+  { id:'lever', name:'움직이는 지구', edition:'신규', desc:'아르키메데스는 공격할 때마다 깨달음을 쌓고, 지렛대를 쓰는 순간 쌓은 만큼 도형이 적 모두에게 떨어진다. 아군이 많이 살아 있을수록 불타는 거울도 뜨겁다. 가웨인과 롤랑이 앞줄을 지키고 세라가 모두를 살리는 동안, 지렛대로 적의 뒷줄을 앞으로 끌어낸 뒤 다비드와 해임달이 몰아친다.',
     chars:['knight','priest','bannerman','archimedes','heimdall','catapult'],
     spells:['invite','invite','haste','haste','fireball','fireball','inspire','inspire','manuscript','manuscript','chain','bomb','execute','royalty'],
     plan:{core:['archimedes'],setup:['manuscript','invite'],hold:['inspire','execute']} },
+  { id:'drumbeat', name:'발도의 장단', edition:'신규', desc:'오르페와 아서가 무사시의 차례를 연달아 만드는 덱. 안개와 시간 정지로 적을 늦춰 두고 무사시만 여러 번 움직여 두려움을 셋까지 쌓은 뒤, 만리일공으로 가장 단단한 적을 끝내자. 롤랑의 깃발은 무사시가 맞을 공격을 돌려 준다.',
+    chars:['bannerman','bard','stormgod','musashi','marshal','miko'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','revelation','inspire','fog','fog','imbue','timestop'],
+    plan:{core:['musashi'],setup:['manuscript','invite'],hold:['inspire','timestop']} },
+  { id:'halfcut', name:'반으로 베는 밤', edition:'신규', desc:'적 모두의 체력을 고루 깎아 한꺼번에 무너뜨리는 덱. 절반 아래로 떨어지는 적마다 에스메가 더 베고, 25% 아래로 떨어진 적은 무사시의 「너는 이미 졌다」와 처형이 거둔다. 하나가 쓰러지면 남은 적에게 두려움과 모르티스의 장송이 함께 쌓인다.',
+    chars:['rogue','bladedancer','mortis','musashi','storm','wind'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','execute','execute','cinders','cinders','heallight','heallight'],
+    plan:{core:['musashi','bladedancer'],setup:['manuscript','invite'],hold:['execute']} },
+  { id:'slowlight', name:'늦게 온 빛', edition:'신규', desc:'느린 포격수들을 아인슈타인이 앞당기는 덱. 시공간 왜곡으로 빠른 적과 느린 우리 인물의 차례를 맞바꿔 다비드와 멀린이 먼저 쏘게 하자. 캐서린과 해임달이 앞줄에서 시간을 벌고, 지연과 시간 정지가 그 틈을 더 벌린다.',
+    chars:['paladin','catapult','heimdall','einstein','mage','archer'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','revelation','inspire','delay','delay','timestop','bomb','wall'],
+    plan:{core:['einstein'],setup:['manuscript','invite'],hold:['inspire','timestop']} },
+  { id:'critmass', name:'임계 질량', edition:'신규', desc:'E = mc²를 한 판에 여러 번 터뜨리는 덱. 토트와 영감·각성으로 아인슈타인의 게이지를 빠르게 채우고, 헤르메스의 부식으로 적 모두가 받는 피해를 늘린 다음 체력이 가장 큰 적을 고르자. 가웨인과 갤러해드가 그때까지 모두를 지킨다.',
+    chars:['alchemist','scribe','grail','einstein','knight','priest'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','royalty','inspire','inspire','awaken','bomb','meteor'],
+    plan:{core:['einstein'],setup:['manuscript','invite'],hold:['inspire','awaken']} },
+  { id:'wetquill', name:'마르지 않는 악보', edition:'신규', desc:'잉크를 아껴 밤의 여왕에 싣는 덱. 원고료와 토트로 잉크 그릇을 키우고, 잉크병과 잉크 흡수로 채운 잉크를 쓰지 않은 채 모차르트의 궁극기를 부르자. 남은 잉크 하나마다 적 모두가 더 아프다. 보드바르가 앞에서 버티며 실드를 부순다.',
+    chars:['knight','scribe','priest','mozart','berserker','alchemist'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','royalty','royalty','inspire','inspire','inkpot','siphon'],
+    plan:{core:['mozart','scribe'],setup:['manuscript','invite','royalty'],hold:['inspire']} },
+  { id:'sonata', name:'두 번째 악장', edition:'신규', desc:'이중 타격으로 터키 행진곡을 두 번 연주하는 덱. 적의 차례를 하나씩 뒤로 이어 붙여 같은 마디로 묶으면 한 명만 쳐도 옆 적까지 울린다. 공명의 치명타와 오르페·실피의 공격력을 받은 모차르트가 마지막 악장을 맡는다.',
+    chars:['elise','bard','scribe','mozart','strategist','spiritcaller'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','revelation','double','double','inspire','delay','delay','timestop'],
+    plan:{core:['mozart'],setup:['manuscript','invite'],hold:['inspire','double','timestop']} },
+  { id:'fullsail', name:'만선의 학익진', edition:'신규', desc:'무대를 가득 채우고 학익진을 펼치는 덱. 우리 인물이 많을수록 여러 번 쏘니 한 명도 잃지 않는 것이 먼저다. 실피와 헤르메스가 이순신의 공격력을 올려 두면 되풀이하는 포격마다 그만큼 더 아프다.',
+    chars:['knight','bannerman','alchemist','yisunsin','spiritcaller','priest'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','warcry','warcry','inspire','inspire','renewal','wall'],
+    plan:{core:['yisunsin'],setup:['manuscript','invite'],hold:['warcry','inspire']} },
+  { id:'noryang', name:'노량의 새벽', edition:'신규', desc:'적은 수로 버티다 뒤집는 덱. 빈자리를 서둘러 채우지 말고, 이순신이 열세일 때 주는 방어율과 적응에 기대자. 시라노와 해임달이 맞을 때마다 반격하고, 결의가 쌓이면 필사즉생으로 살아남아 되받아친다.',
+    chars:['strategist','priest','heimdall','yisunsin','duelist','mage'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','revelation','inspire','inspire','taunt','bubble','execute','warcry'],
+    plan:{core:['yisunsin'],setup:['manuscript','invite'],hold:['inspire','bubble']} },
+  { id:'scars', name:'덧칠한 상처', edition:'신규', desc:'나쁜 효과를 종류별로 모으는 덱. 살로메의 화상, 헤르메스의 부식, 모르티스의 장송에 약화와 약점 노출까지 한 적에게 겹친 뒤 콜라주로 다른 적에게도 붙이자. 종류가 많을수록 게르니카가 세진다.',
+    chars:['knight','pyro','alchemist','picasso','mortis','priest'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','revelation','weaken','expose','cinders','inspire','bomb'],
+    plan:{core:['picasso'],setup:['manuscript','invite','expose'],hold:['inspire']} },
+  { id:'bluethief', name:'훔친 푸른색', edition:'신규', desc:'길게 끌며 공격력을 훔치는 덱. 피카소는 때릴 때마다 적의 공격력을 가져오니, 오르페와 가속으로 한 번이라도 더 움직이게 하자. 게르니카 한 번이면 적 모두에게서 훔친다. 약해진 적의 공격은 롤랑의 깃발과 갤러해드가 받아 낸다.',
+    chars:['knight','bannerman','bard','picasso','grail','alchemist'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','double','inspire','inspire','expose','bomb','meteor'],
+    plan:{core:['picasso'],setup:['manuscript','invite'],hold:['inspire','double']} },
+  { id:'bathtub', name:'넘치는 욕조', edition:'신규', desc:'깨달음을 가득 채워 지렛대를 터뜨리는 덱. 오르페·아서·코펠리아가 아르키메데스를 여러 번 움직여 깨달음을 쌓게 한다. 게이지가 찼다고 바로 쓰지 말고 한두 번 더 공격한 뒤 쓰면 떨어지는 도형이 그만큼 늘어난다.',
+    chars:['bannerman','bard','knight','archimedes','coppelia','marshal'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','double','double','bomb','execute'],
+    plan:{core:['archimedes'],setup:['manuscript','invite'],hold:['inspire','double']} },
+  { id:'sunmirror', name:'천 개의 거울', edition:'신규', desc:'불타는 거울의 수를 늘리는 덱. 실반이 부르는 해골 병사도 거울을 하나씩 든다. 무대를 가득 채워 한 적에게 햇빛을 모으고, 살로메의 화상으로 남은 적을 태우자. 세라와 아르키메데스가 다친 아군을 돌본다.',
+    chars:['knight','bannerman','priest','archimedes','druid','pyro'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','double','warcry','bomb','meteor'],
+    plan:{core:['archimedes','druid'],setup:['manuscript','invite'],hold:['inspire','double']} },
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
   // prettier-ignore
   const DECK_KINDS = [
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
-  ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber']],
-  ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr']],
-  ['주력 딜러덱', ['guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber', 'drumbeat']],
+  ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr', 'noryang']],
+  ['주력 딜러덱', ['guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
-  ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw']],
+  ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw', 'scars']],
 ];
   AI_DECKS.forEach(d => {
     const k = DECK_KINDS.find(x => x[1].includes(d.id));
@@ -7513,7 +7572,7 @@
   {"id":"hero_relativity","hp":1,"fields":[],"level":10,"ch":8,"foe":"시계를 늦추는 물리학자","name":"질량과 빛","desc":"체력이 큰 아군일수록 E = mc²가 세진다. 궁극기 게이지가 차기 전에 뒷줄의 아인슈타인을 노리자.","deck":"relativity","face":"einstein","boss":true},
   {"id":"hero_redmoon","hp":0.8,"fields":[],"level":9,"ch":3,"foe":"붉은 달의 검사","name":"열두 시의 역린","desc":"화염이 세 번 쌓이면 추가 공격이 터진다. 코펠리아가 합주를 시작하기 전에 끊고 변신에 대비하자.","deck":"redmoon","face":"kael","boss":true},
 
-  {"id":"hero_lever","hp":1,"fields":[],"level":10,"ch":7,"foe":"원을 그리는 노인","name":"움직이는 지구","desc":"아르키메데스는 세 번 공격할 때마다 원뿔·구·원기둥으로 모두를 친다. 깨달음이 차기 전에 쓰러뜨리고, 지렛대에 앞뒤가 뒤집혀도 버틸 뒷줄을 세우자.","deck":"lever","face":"archimedes","boss":true},
+  {"id":"hero_lever","hp":1,"fields":[],"level":10,"ch":7,"foe":"원을 그리는 노인","name":"움직이는 지구","desc":"아르키메데스는 공격할 때마다 깨달음을 쌓고, 궁극기를 쓰면 쌓은 만큼 도형을 떨어뜨린다. 깨달음이 많이 쌓이기 전에 쓰러뜨리고, 지렛대에 앞뒤가 뒤집혀도 버틸 뒷줄을 세우자.","deck":"lever","face":"archimedes","boss":true},
   {"id":"hero_guernica","hp":1,"fields":[],"level":10,"ch":8,"foe":"세상을 조각내는 화가","name":"오려 붙인 비명","desc":"피카소는 때릴 때마다 공격력을 훔치고, 나쁜 효과가 여러 가지 걸린 아군을 크게 다치게 한다. 게르니카가 완성되기 전에 정화하거나 쓰러뜨리자.","deck":"guernica","face":"picasso","boss":true},
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
   {"id":"clock2","hp":1.01,"fields":["storm"],"level":9,"ch":7,"foe":"시계탑의 토끼","name":"열세 시의 추격전","desc":"거꾸로 움직이는 시곗바늘을 따라 루미의 기병대가 달려온다. 속도가 느린 아군에게 가속을 걸어 미샤의 추격을 끊자.","deck":"daybreak"},
@@ -7717,8 +7776,8 @@
     ignite: [[2,'터지는 피해','pct',0,10]],
     sever: [[2,'피해','pct',0,10]],
     emc2: [[2,'질량이 바뀌는 비율','pct',0,3]],
-    aria: [[2,'피해','pct',0,10],[3,'같은 마디의 다른 적 하나당 피해','pct',0,5]],
-    crane: [[2,'피해','pct',0,10],[3,'열세 하나당 피해','pct',0,5]],
+    aria: [[2,'피해','pct',0,10],[3,'같은 마디의 다른 적 하나당 피해','pct',0,5],[4,'남은 잉크 하나당 피해','num',0,30]],
+    crane: [[2,'사격 한 번의 피해','pct',0,10],[3,'열세 하나당 사격 한 번의 피해','pct',0,5]],
     rally: [[2,'방어막','num',0,200],[3,'결의·열세 하나당 방어막','num',0,60],[4,'차례 당김','pct',0,1],[5,'결의·열세 하나당 차례 당김','pct',0,1]],
     checkmate: [[1,'앨리스의 피해','pct',0,10],[2,'병정·기사 하나당 피해','pct',0,10]],
     hurl:[[1,'던져진 적 피해','pct',0,10],[2,'충돌한 적 피해','pct',0,10]],

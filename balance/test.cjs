@@ -684,8 +684,17 @@ console.log('OK Asura');
   order(s,[p.w,p.k,p.r,p.me,p.g,'A0','A1']);s.tl[p.z.uid].av=60;
   ev=use(s,p.z,'ult');
   assert.deepEqual(ev.find(e=>e.t==='bars').foes.map(f=>f.n).sort(),[1,3,3,3]);
-  const first=u=>hits(ev).find(h=>h.uid===u.uid&&!h.extra),[,A,B]=E.CHAR.mozart.ult.fx[0].slice(1);
-  if(![p.w,p.g].some(u=>first(u).crit))assert(Math.abs(first(p.w).dmg/first(p.g).dmg-(A+2*B)/A)<.15);
+  const first=u=>hits(ev).find(h=>h.uid===u.uid&&!h.extra),[,A,B,INK]=E.CHAR.mozart.ult.fx[0].slice(1);
+  if(![p.w,p.g].some(u=>first(u).crit))assert(Math.abs(first(p.w).dmg-first(p.g).dmg-2*B*p.z.atk)<=1.01,'마디');
+  // 남은 잉크 1마다 적마다 피해 +4. 잉크는 그대로 남고, 빈칸 몫에는 붙지 않는다
+  assert.equal(INK,4);
+  const night=ink=>{p=score();for(const u of [p.w,p.k,p.r,p.g]){u.hp=u.maxhp=900;u.def=0;u.toughMax=0;}
+    order(s,[p.w,p.me,p.k,'A0',p.r,p.g,'A1']);s.tl[p.z.uid].av=60;const crit=E.RULES.CRIT_RATE;E.RULES.CRIT_RATE=0;
+    s.current=String(p.z.uid);s.phase='unit';p.z.ult=E.ultMaxOf(p.z);s.sides[0].ink=ink;s.sides[0].tempInk=0;s.stats=null;
+    const got=E.act(s,{type:'unit',kind:'ult',target:{}});E.RULES.CRIT_RATE=crit;assert.equal(s.sides[0].ink,ink,'잉크는 줄지 않는다');return got;};
+  const dry=night(0),wet=night(3);
+  assert.deepEqual([wet.find(e=>e.t==='bars').ink,wet.find(e=>e.t==='bars').inked],[3,12]);
+  for(const x of [false,true]){const [d0,d3]=[dry,wet].map(v=>hits(v).filter(h=>!!h.extra===x).map(h=>h.dmg));assert(d0.length>0);d0.forEach((d,i)=>assert(Math.abs(d3[i]-d-(x?0:12))<=1,'잉크 '+d+' '+d3[i]));}
   assert.equal(new Set(hits(ev).map(h=>h.uid)).size,4);
 
   // 음표마다의 몫 · 강한 음 · 기절
@@ -732,6 +741,17 @@ console.log('OK Asura');
   assert.equal(ev.find(e=>e.t==='odds').n,1);
   assert.equal(new Set(hits(ev).map(h=>h.uid)).size,3);
   assert(yi.st.adapt===1&&ev.some(e=>e.t==='adaptOn'));
+  // 일제 사격: 무대의 우리 인물 수만큼 되풀이한다. 소환물은 세지 않고, 실드와 맞은 적의 게이지는 첫 사격에만 움직인다
+  const sail=s;
+  for(const mine of [{1:'yisunsin'},{1:'yisunsin',0:'knight',4:'mage'},{1:'yisunsin',0:'knight',2:'rogue',4:'mage',5:'priest'}]){
+    const y=sea(mine,{0:'warrior',1:'knight',2:'rogue'}),n=Object.keys(mine).length;
+    for(const u of Object.values(s.units)){u.hp=u.maxhp=9000;u.ult=0;}
+    const got=use(s,y,'skill'),h=hits(got).filter(x=>x.src===y.uid);
+    assert.equal(got.find(e=>e.t==='odds').waves,n);
+    assert.deepEqual(h.map(x=>x.wave),Array.from({length:3*n},(_,i)=>Math.floor(i/3)),'우리 인물 '+n+'명');
+    for(const f of E.aliveUnits(s,1))assert.equal(f.ult,E.RULES.ULT_HIT,'게이지는 한 번만');
+  }
+  s=sail;
   for(let q=0;q<=Math.ceil(YR.ADAPT_MAX/YR.ADAPT_CUT)+1;q++){
     ev=use(s,raider,'basic',{uid:mate.uid});
     const h=hits(ev).find(x=>x.uid===mate.uid),l=ev.find(e=>e.t==='adapt');
@@ -779,7 +799,7 @@ console.log('OK Asura');
   console.log('OK legends');
 }
 
-// 전설 인물 2: 피카소의 훔치기·콜라주·게르니카, 아르키메데스의 부력·거울·지렛대
+// 전설 인물 2: 피카소의 훔치기·콜라주·게르니카, 아르키메데스의 부력·거울·지렛대·깨달음
 {
   const start=(mine,foes,seed=5)=>{const s=E.newGame({seed,formations:[mine,foes]});s.phase='ready';return s;};
   const at=(s,side,slot)=>s.units[s.board[side][slot]];
@@ -828,11 +848,15 @@ console.log('OK Asura');
   s=start({4:'archimedes'},{0:'knight',1:'warrior',4:'mage'});
   const arc=at(s,0,4),foes3=s.board[1].filter(x=>x!=null);
   for(const id of foes3){const f=s.units[id];f.hp=f.maxhp=900;f.def=0;f.shield=0;}
-  for(const n of [1,2]){ev=use(s,arc,'basic',{uid:foes3[0]});assert.equal(arc.st.insight,n);assert(!ev.some(e=>e.t==='followUp'));}
-  ev=use(s,arc,'basic',{uid:foes3[0]});
-  assert.equal(ev.find(e=>e.t==='followUp').kind,'proof');assert.equal(arc.st.insight,0,'증명이 끝나면 비워진다');
+  // 깨달음은 쌓이기만 하다가, 궁극기를 쓰면 쌓인 만큼(궁극기 몫 1 포함) 도형이 떨어진다
+  for(const n of [1,2,3,4]){ev=use(s,arc,'basic',{uid:foes3[0]});assert.equal(arc.st.insight,n);assert(!ev.some(e=>e.t==='followUp'),'궁극기 전에는 터지지 않는다');}
+  ev=use(s,arc,'ult');
+  assert.equal(ev.find(e=>e.t==='followUp').kind,'proof');assert.equal(ev.find(e=>e.t==='followUp').n,5);assert.equal(arc.st.insight,0,'증명이 끝나면 비워진다');
   const cuts=hits(ev).filter(h=>h.solid);
-  assert.deepEqual(cuts.map(h=>h.solid),[1,1,1,2,2,2,3,3,3],'원뿔, 구, 원기둥 차례로 적 모두');
+  assert.deepEqual(cuts.map(h=>h.solid),[1,1,1,2,2,2,3,3,3,1,1,1,2,2,2],'원뿔, 구, 원기둥을 되풀이하며 적 모두');
+  assert.deepEqual(cuts.map(h=>h.drop),Array.from({length:15},(_,i)=>Math.floor(i/3)));
+  ev=use(s,arc,'ult');assert.equal(hits(ev).filter(h=>h.solid).length,3,'곧바로 다시 쓰면 하나');
+  arc.st.insight=E.RULES.INSIGHT_MAX;use(s,arc,'basic',{uid:foes3[0]});assert.equal(arc.st.insight,E.RULES.INSIGHT_MAX,'상한');
   for(const id of foes3){const [x,y,z]=[1,2,3].map(k=>cuts.find(h=>h.uid===id&&h.solid===k));if(![x,y,z].some(h=>h.crit))assert(Math.abs(y.dmg-2*x.dmg)<=2&&Math.abs(z.dmg-3*x.dmg)<=3,'1 : 2 : 3');}
   console.log('OK Picasso, Archimedes');
 }
