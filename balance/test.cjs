@@ -956,4 +956,31 @@ console.log('OK Asura');
   ev=use(s,at(s,1,4),'skill',{uid:n.uid});
   assert(ev.some(e=>e.t==='liftOff'&&e.uid===foe.uid));assert.equal(foe.st.lift,0);
   console.log('OK Newton');
+
+  // 다윈: 스킬과 피격으로 적응이 쌓이고, 셋마다 진화하며, 적응한 속성에는 덜 맞는다
+  const D=E.CHAR.darwin,foes={0:'warrior',1:'knight',2:'rogue',4:'mage'};
+  s=start({1:'darwin',0:'mage'},foes);let w=at(s,0,1);foe=at(s,1,1);
+  for(const u of E.aliveUnits(s,1))u.hp=u.maxhp=900;
+  assert.equal(E.skillDef(w,'skill',s),D.stages[0]);
+  for(let i=1;i<=3;i++){ev=use(s,w,'skill',{uid:foe.uid});assert.equal(w.evo.rock,i);assert.equal(new Set(hits(ev).map(h=>h.uid)).size,1);}
+  assert(ev.find(e=>e.t==='learn').up);assert.equal(E.skillDef(w,'skill',s),D.stages[1]);
+  ev=use(s,w,'skill',{uid:foe.uid});assert.equal(new Set(hits(ev,'skill').map(h=>h.uid)).size,3,'에렉투스는 3명');
+  w.st.evo=6;assert.equal(E.evoStage(w),2);
+  assert(E.unitActionAvailability((s.current=String(w.uid),s.phase='unit',s)).skill.targets.some(x=>x.uid===at(s,1,4).uid),'창은 뒷줄까지');
+  w.st.evo=9;ev=use(s,w,'skill',{uid:foe.uid});
+  assert.equal(ev.find(e=>e.t==='assaultHit').uid,at(s,0,0).uid);assert(hits(ev).some(h=>h.src===at(s,0,0).uid));
+
+  // 궁극기: 적응만큼 세지고 적응은 남는다
+  const blow=n=>{const c=E.clone(s);c.units[w.uid].st.evo=n;for(const k in c.units)c.units[k].st.vigN=0;return hits(use(c,c.units[w.uid],'ult'),'ult').find(h=>h.uid===foe.uid).dmg;},O=D.ult.fx[0];
+  assert(Math.abs(blow(10)/blow(0)-(O[1]+O[2]*10)/O[1])<.12);assert.equal(blow(R.EVO_MAX),blow(R.EVO_MAX+5));
+  const had=w.st.evo;use(s,w,'ult');assert.equal(w.st.evo,had);
+
+  // 자연선택: 연타는 한 번으로 세고, 10번 적응하면 1만 맞는다
+  s=start({1:'darwin'},{1:'rogue',0:'mage'});w=at(s,0,1);w.hp=w.maxhp=900;const thief=at(s,1,1);
+  s.stats={dmg:{},spawns:[],plays:[[],[]],actions:0,use:{}};
+  const stab=()=>{s.current=String(thief.uid);s.phase='unit';thief.ult=E.ultMaxOf(thief);return hits(E.act(s,{type:'unit',kind:'ult',target:{uid:w.uid}}));};
+  const first=stab();assert.equal(first.length,4);assert.equal(w.evo.dark,1);
+  w.evo={dark:5};w.st.vigN=0;const mid=stab()[0];assert.equal(mid.fit,50);
+  w.evo={dark:10};w.st.vigN=0;assert(stab().every(h=>h.dmg===1));
+  console.log('OK Darwin');
 }

@@ -118,6 +118,9 @@
     PETAL_ACT: 2, // 검성: 팀의 디버프로 한 행동에 얻는 꽃잎 상한
     FEAR_MAX: 3, // 무사시: 궁극기가 즉사로 바뀌는 두려움
     GRAV_MAX: 5, // 뉴턴: 한 적에게 쌓이는 중력
+    EVO_STEP: 3, // 다윈: 한 단계 진화하는 데 필요한 적응
+    EVO_CUT: 0.1, // 다윈: 적응 1마다 그 속성에게 덜 맞는 비율
+    EVO_MAX: 15, // 다윈: 궁극기가 세는 적응의 상한
     PITCH_MUL: 0.5, // 모차르트 절대음감: 같은 마디의 다른 적에게 번지는 피해
     FORTE_RATE: 0.06, // 모차르트의 음표 하나가 강한 음이 될 확률
     FORTE_MUL: 0.6, // 강한 음 하나의 추가 피해 (공격력의 몇 배)
@@ -581,6 +584,18 @@
     basic:{ name:'중력 구슬', tgt:'enemy', fx:[['dmg','T',1.0],['status','T','grav',1]], text:'적 1명에게 공격력 100% 피해 + 중력 1' },
     skill:{ name:'떠오르는 사과', tgt:'enemy', ink:1, fx:[['levitate','T'],['status','T','grav',1]], text:'적 1명을 띄우고 중력 1 · 우리 편에게 맞을 때마다 중력 +1 · 그 적의 차례가 오면 땅에 처박혀 공격력 120% + 중력 1마다 40% 피해' },
     ult:  { name:'달이 떨어진다', tgt:'none', req:'enemyAny', fx:[['crush',1.0,0.25,0.6]], text:'적 모두에게 공격력 100% 피해 · 중력 1마다 25% 더 · 떠 있던 적은 60% 더. 쓴 뒤 중력은 사라짐' } },
+  { id:'darwin', name:'진화론의 박물학자', rar:'legend', row:'front', reach:'melee', cost:5, hp:40, atk:13, def:0.12, spd:104, trait:'evolve',
+    full:'찰스 다윈', years:'1809 – 1882',
+    traitName:'자연선택', traitText:'공격을 맞을 때마다 그 적의 속성에 적응 +1 · 적응 1마다 그 속성에게 받는 피해 10% 감소 (최소 1)',
+    basic:{ name:'핀치의 부리', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
+    skill:{ name:'진화', tgt:'enemy', ink:1, fx:[], text:'적을 공격하고 그 적의 속성에 적응 +1. 적응이 모두 합쳐 3개가 될 때마다 다음 단계로 진화해 공격이 바뀜' },
+    stages:[
+      { name:'호모 하빌리스 · 돌', tgt:'enemy', ink:1, fx:[['learn'],['dmg','T',1.3]], text:'적 1명에게 공격력 130% 피해 + 적응 1' },
+      { name:'호모 에렉투스 · 불', tgt:'enemy', ink:1, fx:[['learn'],['dmg','T',0.9],['dmg','chain2',0.9]], text:'적 1명과 체력이 낮은 다른 적 2명에게 공격력 90% 피해 + 적응 1' },
+      { name:'하이델베르크인 · 창', tgt:'enemyAny', ink:1, fx:[['learn'],['dmg','T',2.1]], text:'뒷줄 포함 적 1명에게 공격력 210% 피해 + 적응 1' },
+      { name:'호모 사피엔스 · 협동', tgt:'enemy', ink:1, fx:[['learn'],['dmg','T',1.2],['dmg','chain2',1.2],['band']], text:'적 1명과 체력이 낮은 다른 적 2명에게 공격력 120% 피해 · 공격력이 가장 높은 아군 1명도 함께 기본기로 공격 + 적응 1' },
+    ],
+    ult:  { name:'종의 기원', tgt:'none', req:'enemyAny', fx:[['origin',0.9,0.06]], text:'적 모두에게 공격력 90% 피해 · 적응 1마다 6% 더 (15개까지). 적응은 사라지지 않음' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -623,7 +638,7 @@
   /** 인물별 [속성, 실드] — 앞줄·단단한 인물일수록 실드가 많다. 약점 공격 한 번에 10씩 깎인다 */
   // prettier-ignore
   const CHAR_EL = {
-  picasso:['earth',45], archimedes:['rock',60], newton:['earth',60],
+  picasso:['earth',45], archimedes:['rock',60], newton:['earth',60], darwin:['rock',60],
   knight:['rock',60], warrior:['earth',45], rogue:['dark',30], archer:['light',30], mage:['fire',30], priest:['light',45],
   bard:['water',45], monk:['earth',60], alchemist:['poison',30], lancer:['thunder',45], scribe:['water',30], strategist:['wind',30],
   pyro:['fire',30], storm:['thunder',30], wind:['wind',30], duelist:['fire',45], bladedancer:['water',30], paladin:['light',60], vampire:['dark',45],
@@ -653,7 +668,7 @@
    탱커·서포터·캐리는 15% (버티며 빌드업해야 하는 인물) · 몸으로 싸우는 근접 딜러 10% · 순수 공격수는 0% (빠르게 치고 빠지는 대신 몰리면 약함) */
   // prettier-ignore
   const VIGIL = {
-  picasso:.10, archimedes:.15, newton:.15,
+  picasso:.10, archimedes:.15, newton:.15, darwin:.10,
   coppelia:.10, mortis:.10, elise:.10,
   knight:.25, paladin:.25, monk:.25, bannerman:.25, grail:.20, // 탱커: 여러 번 나눠 때리는 빠른 덱을 잘 버틴다
   warrior:.10, duelist:.10, vampire:.10,
@@ -672,7 +687,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { newton:'뉴턴', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { newton:'뉴턴', darwin:'다윈', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -774,7 +789,7 @@
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
   const FLOWER_DEBUFF = { grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { newton:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { newton:1, darwin:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -989,6 +1004,8 @@
   '영웅':'희귀보다 한 단계 높은 인물. 증원 비용이 높고(5~7) 덱에서만(증원으로) 나온다. 선발로 둘 수 없다.',
   '전설 인물':'가장 높은 등급의 인물. 한 편성에 1명만 둘 수 있고, 영웅과는 함께 둘 수 없으며 희귀는 1명까지만 둘 수 있다. 덱에서만(증원으로) 나온다.',
   '두려움':'3까지 쌓인다. 가득 찬 적은 무사시의 만리일공에 즉사한다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
+  '속성 적응':'다윈이 속성마다 따로 모은다. 전투 스킬을 쓰거나 공격을 맞으면 그 적의 속성에 1씩 쌓이고, 그 판 끝까지 남는다. 한 번의 행동은 몇 번을 때려도 1번으로 센다.',
+  '진화':'적응이 모두 합쳐 3개가 될 때마다 한 단계. 하빌리스(돌, 1명) → 에렉투스(불, 3명) → 하이델베르크인(창, 뒷줄까지 1명) → 사피엔스(3명 + 아군 1명이 함께).',
   '중력':'5까지 쌓인다. 많을수록 뉴턴의 기술에 크게 다친다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
   '떠오름':'자기 차례가 오면 땅에 처박혀 피해를 받고, 그대로 행동한다. 떠 있는 동안 적에게 한 대 맞을 때마다 중력 +1. 뉴턴이 쓰러지면 피해 없이 내려온다.',
   '즉사':'남은 체력·방어막과 상관없이 쓰러진다. 방패 들기가 대신 맞으면 대신 맞은 인물로 따지고, 반사의 거울과 비눗방울에는 막힌다.',
@@ -1367,6 +1384,7 @@
         fear: 0,
         grav: 0,
         lift: 0, // 띄운 뉴턴의 uid
+        evo: 0, // 다윈이 모은 적응 (속성마다 몇 개인지는 u.evo)
       },
       xwEl: null,
       linkTo: null,
@@ -1949,6 +1967,7 @@
         u.st.vigKey = null;
         ev.push({ t: 'vigil', uid: u.uid, n: 0 });
       } // 경계: 제 차례가 오면 다시 0
+      if (u.st.evoKey) u.st.evoKey = null;
       if (u.shield > 0) {
         ev.push({ t: 'shieldOff', uid: u.uid, amount: u.shield });
         u.shield = 0;
@@ -2775,8 +2794,11 @@
     if (kind === 'skill' && u.st && u.st.loaded && c.skill2) return c.skill2;
     if (kind === 'skill' && c.trait === 'mimic' && u.st && u.st.mem) return mimicDef(u.st.mem);
     if (kind === 'basic' && c.basics && u.st) return c.basics[Math.min(4, u.st.surge || 0)];
+    if (kind === 'skill' && c.stages) return c.stages[evoStage(u)];
     return c[kind];
   }
+  /** 다윈이 지금 몇 번째 인류인가 (0 하빌리스 … 3 사피엔스) */
+  const evoStage = u => Math.min(3, Math.floor(((u.st && u.st.evo) || 0) / RULES.EVO_STEP));
   /** 용린(노란 칸)이 있으면 잉크 대신 쓴다 */
   /** 인물별 궁극기 게이지 최대치 (기본 100, 서기관처럼 더 적게 차면 쓸 수 있는 인물은 ultMax) */
   function ultMaxOf(u) {
@@ -3137,6 +3159,15 @@
     ev.push({ t: 'buoy', uid: u.uid, to: t.uid });
     ev.push({ t: 'heal', uid: t.uid, amount: n, hp: t.hp });
   }
+  /** 적응(다윈): 그 속성에 하나 더 익숙해진다 */
+  function learnFrom(s, u, foe, why, ev) {
+    const el = elementOf(foe);
+    if (!el || s.phase === 'over') return;
+    const was = evoStage(u);
+    u.evo = { ...u.evo, [el]: ((u.evo && u.evo[el]) || 0) + 1 };
+    u.st.evo++;
+    ev.push({ t: 'learn', uid: u.uid, from: foe.uid, el, n: u.evo[el], total: u.st.evo, stage: evoStage(u), up: evoStage(u) > was, why });
+  }
   /** 중력(뉴턴) */
   function addGrav(s, u, ev, from) {
     if (u.st.grav >= RULES.GRAV_MAX || shrug(s, u, ev)) return;
@@ -3282,6 +3313,25 @@
   const oddsAura = (s, sd, per) => (s.board[sd].some(x => x != null && CHAR[s.units[x].cid].trait === 'odds') ? Math.min(0.9, per * oddsOf(s, sd)) : 0);
   const oddsDef = (s, sd) => oddsAura(s, sd, RULES.ODDS_DEF),
     oddsRes = (s, sd) => oddsAura(s, sd, RULES.ODDS_RES);
+  /** 자기 차례가 아닌 인물이 한 적을 기본기로 함께 친다. 반격·반탄은 일어나지 않는다 */
+  function joinIn(s, side, u, tid, ev) {
+    const d = CHAR[u.cid].basic,
+      c2 = { self: u.uid, target: { uid: tid }, bonus: 0, kind: 'basic', reach: 'ranged', retarget: false, breakAnyEl: !!d.breakAnyEl };
+    ev.push({ t: 'assaultHit', uid: u.uid, target: tid });
+    s.assault = true;
+    try {
+      for (const f of d.fx) {
+        if (s.phase === 'over' || !s.units[u.uid]) break;
+        if (f[0] === 'dmg' || (f[0] === 'status' && f[1] === 'T') || f[0] === 'frost' || f[0] === 'burn' || f[0] === 'poison') applyFx(s, side, f, c2, ev);
+      }
+    } finally {
+      s.assault = false;
+    }
+    if (s.units[u.uid] && u.st.imbue > 0) {
+      u.st.imbue--;
+      ev.push({ t: 'imbue', uid: u.uid, n: u.st.imbue });
+    }
+  }
   /** 해로운 효과를 막아 내면 true. AI 예측은 운을 미리 보지 않고, 절반이 넘을 때만 막는다고 본다 */
   function shrug(s, u, ev) {
     const p = u ? oddsRes(s, u.side) : 0;
@@ -3412,6 +3462,8 @@
     if (t.st.vow > 0) mult *= 1 - RULES.VOW_CUT; // 맞받아치기
     const known = opts.attack && srcU && srcU.side !== t.side ? adaptCut(s, t.side, srcU.cid + ':' + opts.kind) : 0;
     if (known) mult *= 1 - known; // 적응
+    const fit = opts.attack && srcU && srcU.side !== t.side && t.evo ? Math.min(1, (t.evo[elementOf(srcU)] || 0) * RULES.EVO_CUT) : 0;
+    if (fit) mult *= 1 - fit; // 자연선택
     // 질주(돌격 기병): 나보다 느린 적일수록 세게 — 속도 차이 10마다 +10% (최대 +50%)
     let gallop = 0;
     if (opts.attack && srcU && srcU.side !== t.side && CHAR[srcU.cid].trait === 'gallop') {
@@ -3613,9 +3665,17 @@
     };
     if (hpLoss < hpWound) e.stood = true; // 필사즉생으로 버팀
     if (known) e.adapt = Math.round(known * 100);
+    if (fit) e.fit = Math.round(fit * 100);
     ev.push(e);
     fillCup(s,t,Math.min(hpLoss,hpBefore),ev);
     if (t.st.lift && t.hp > 0 && opts.kind !== 'fall' && (opts.attack ? srcU && srcU.side !== t.side : opts.kind === 'spell')) addGrav(s, t, ev, srcUid);
+    if (CHAR[t.cid].trait === 'evolve' && t.hp > 0 && opts.attack && srcU && srcU.side !== t.side && !mirrored) {
+      const act = (s.stats ? s.stats.actions : 0) + ':' + srcUid;
+      if (t.st.evoKey !== act) {
+        t.st.evoKey = act;
+        learnFrom(s, t, srcU, 'hit', ev);
+      }
+    }
     if (hpLoss > 0 && t.hp > 0) wakeGravity(s, t);
     // 특성 추가 공격 예약: 흡혈귀 피의 갈증 (체력이 깎일 때마다 1칸) / 검무사 연무 (적 인물이 절반 아래로 떨어질 때)
     if (hpLoss > 0 && t.hp > 0 && !CHAR[t.cid].summon) {
@@ -4579,24 +4639,40 @@
           if (s.phase === 'over' || !s.units[tid]) break;
           const u = x != null && s.units[x];
           if (!ableUnit(u)) continue;
-          const d = CHAR[u.cid].basic;
-          ev.push({ t: 'assaultHit', uid: u.uid, target: tid });
-          const c2 = { self: u.uid, target: { uid: tid }, bonus: 0, kind: 'basic', reach: 'ranged', retarget: false, breakAnyEl: !!d.breakAnyEl };
-          s.assault = true;
-          try {
-            for (const f of d.fx) {
-              if (s.phase === 'over' || !s.units[u.uid]) break;
-              if (f[0] === 'dmg' || (f[0] === 'status' && f[1] === 'T') || f[0] === 'frost' || f[0] === 'burn' || f[0] === 'poison')
-                applyFx(s, side, f, c2, ev);
-            }
-          } finally {
-            s.assault = false;
-          }
-          if (s.units[u.uid] && u.st.imbue > 0) {
-            u.st.imbue--;
-            ev.push({ t: 'imbue', uid: u.uid, n: u.st.imbue });
-          }
+          joinIn(s, side, u, tid, ev);
         }
+        return;
+      }
+      case 'learn': {
+        const u = s.units[ctx.self],
+          t = s.units[ctx.target.uid];
+        if (u && t) learnFrom(s, u, t, 'skill', ev);
+        return;
+      }
+      case 'band': {
+        // 사피엔스: 공격력이 가장 높은 아군 1명이 함께 친다. 노리던 적이 쓰러졌으면 체력이 가장 낮은 적을
+        const mate = aliveUnits(s, side)
+            .filter(u => u.uid !== ctx.self && ableUnit(u))
+            .sort((a, b) => effAtk(b) - effAtk(a) || a.slot - b.slot)[0],
+          tid = s.units[ctx.target.uid] ? ctx.target.uid : select(s, side, 'lowest', ctx)[0];
+        if (mate && tid != null && s.phase !== 'over') joinIn(s, side, mate, tid, ev);
+        return;
+      }
+      case 'origin': {
+        // 다윈: 지금까지 적응한 만큼 센 한 방. 적응은 그대로 남는다
+        const src = s.units[ctx.self];
+        if (!src) return;
+        const n = Math.min(RULES.EVO_MAX, src.st.evo),
+          raw = effAtk(src) * (fx[1] + fx[2] * n) * (ctx.mul || 1) + ctx.bonus,
+          foes = select(s, side, 'enemies', ctx);
+        ev.push({ t: 'origin', uid: src.uid, n });
+        for (const t of foes) {
+          if (s.phase === 'over' || !s.units[src.uid]) return;
+          if (!s.units[t]) continue;
+          const he = dealHit(s, src.uid, t, raw, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+        }
+        if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => raw * RULES.VOLLEY_MUL, ev, ctx);
         return;
       }
       case 'share': {
@@ -5724,12 +5800,12 @@
   /** 공격하는 전투 스킬이 있는 인물 (이중 타격 대상) — 저격수는 장전 뒤 저격 */
   function hasAtkSkill(u) {
     const c = u && CHAR[u.cid];
-    return !!c && !c.passive && !c.auto && [c.skill, c.skill2].some(d => d && isAttackSkill(d));
+    return !!c && !c.passive && !c.auto && [c.skill, c.skill2, ...(c.stages || [])].some(d => d && isAttackSkill(d));
   }
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' ||
+        f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' || f[0] === 'origin' ||
         f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'crane' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
@@ -5771,7 +5847,7 @@
     const d0 = skillDef(u, a.kind, s);
     const inkBefore = sdata.ink;
     const um = CHAR[u.cid].ultMul || 1; // 명사수: 궁극기 게이지가 더 빨리 참
-    const stage = CHAR[u.cid].basics ? u.st.surge : undefined; // 용기사: 이번 기본기의 강화 단계
+    const stage = CHAR[u.cid].basics ? u.st.surge : CHAR[u.cid].stages ? evoStage(u) : undefined; // 용기사: 이번 기본기의 강화 단계 · 다윈: 지금의 인류
     let usedPip = false;
     if (d0.reveal) {
       u.ult = 0;
@@ -6360,6 +6436,7 @@
         (st.luck || 0) * (1.8 + (st.luck || 0) * 0.7) +
         (st.soul || 0) * 2.4 +
         (st.insight || 0) * 1.2 +
+        (st.evo ? Math.min(9, st.evo) * 2.1 + Math.max(0, Math.min(RULES.EVO_MAX, st.evo) - 9) * 0.8 : 0) + // 적응
         (st.salvo || 0) * 1.6 +
         (CHAR[u.cid].trait === 'oracle' ? u.ult * 6 + (st.omen ? 3 : 0) : 0) + // 영혼 · 포탄 · 점괘
         (st.share ? (4.5 + 4.5 * Math.max(0, realUnits(s, sd).length - 1)) * (0.6 + 0.2 * st.share) : 0) +
@@ -7275,6 +7352,14 @@
     chars:['knight','bannerman','priest','newton','pyro','bard'],
     spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','ward','ward','inspire','inspire','delay','chain'],
     plan:{core:['newton'],setup:['manuscript','invite'],hold:['inspire','chain']} },
+  { id:'beagle', name:'비글호의 항해', edition:'신규', desc:'다윈이 맞으면서 강해지는 덱. 롤랑의 깃발과 도발로 공격을 다윈에게 몰아주면 적의 속성마다 적응이 쌓여 점점 덜 아프고 빨리 진화한다. 그동안 세라와 실피가 다윈을 살려 두고 살로메가 화상을 깔자.',
+    chars:['bannerman','priest','spiritcaller','darwin','knight','pyro'],
+    spells:['invite','invite','taunt','taunt','ward','ward','heallight','fireball','fireball','manuscript','manuscript','haste','haste','inspire'],
+    plan:{core:['darwin'],setup:['manuscript','invite'],hold:['inspire']} },
+  { id:'descent', name:'인간의 유래', edition:'신규', desc:'다윈을 여러 번 움직여 사피엔스까지 빠르게 진화시키는 덱. 오르페와 아서가 다윈의 차례를 늘리고, 이중 타격은 적응도 두 번 쌓는다. 사피엔스가 되면 공격력이 가장 높은 멀린이 함께 공격한다.',
+    chars:['alchemist','knight','marshal','darwin','mage','bard'],
+    spells:['invite','invite','double','double','haste','haste','manuscript','manuscript','fireball','fireball','inspire','inspire','ward','chain'],
+    plan:{core:['darwin'],setup:['manuscript','invite'],hold:['inspire','double']} },
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
   // prettier-ignore
@@ -7282,7 +7367,7 @@
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber', 'drumbeat']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr', 'noryang']],
-  ['주력 딜러덱', ['principia', 'heavysky', 'guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['주력 딜러덱', ['beagle', 'descent', 'principia', 'heavysky', 'guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw', 'scars']],
 ];
@@ -7684,6 +7769,7 @@
 
   {"id":"hero_lever","hp":1,"fields":[],"level":10,"ch":7,"foe":"원을 그리는 노인","name":"움직이는 지구","desc":"아르키메데스는 공격할 때마다 깨달음을 쌓고, 궁극기를 쓰면 쌓은 만큼 도형을 떨어뜨린다. 깨달음이 많이 쌓이기 전에 쓰러뜨리고, 지렛대에 앞뒤가 뒤집혀도 버틸 뒷줄을 세우자.","deck":"lever","face":"archimedes","boss":true},
   {"id":"hero_guernica","hp":1,"fields":[],"level":10,"ch":8,"foe":"세상을 조각내는 화가","name":"오려 붙인 비명","desc":"피카소는 때릴 때마다 공격력을 훔치고, 나쁜 효과가 여러 가지 걸린 아군을 크게 다치게 한다. 게르니카가 완성되기 전에 정화하거나 쓰러뜨리자.","deck":"guernica","face":"picasso","boss":true},
+  {"id":"hero_beagle","hp":1,"fields":[],"level":10,"ch":8,"foe":"핀치를 세는 항해자","name":"비글호의 항해","desc":"다윈은 맞을 때마다 그 속성에 익숙해져 점점 덜 아파한다. 한 속성으로만 때리지 말고 여러 속성을 섞거나, 사피엔스로 진화하기 전에 한꺼번에 몰아치자.","deck":"beagle","face":"darwin","boss":true},
   {"id":"hero_principia","hp":1,"fields":[],"level":10,"ch":8,"foe":"달을 헤아리는 학자","name":"사과와 달","desc":"공중에 뜬 아군은 맞을 때마다 무거워지고, 제 차례에 땅에 처박힌다. 띄워진 아군의 중력을 정화로 지우고, 뉴턴의 체력이 절반이 되면 펼쳐질 중력장에 대비하자.","deck":"principia","face":"newton","boss":true},
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
   {"id":"clock2","hp":1.01,"fields":["storm"],"level":9,"ch":7,"foe":"시계탑의 토끼","name":"열세 시의 추격전","desc":"거꾸로 움직이는 시곗바늘을 따라 루미의 기병대가 달려온다. 속도가 느린 아군에게 가속을 걸어 미샤의 추격을 끊자.","deck":"daybreak"},
@@ -7710,7 +7796,7 @@
     'hero_lastbell hero_wildfire hero_sunrise',
     'p17 hero_prodigy hero_vault',
     'clock1 clock2 clock4 hero_titan hero_oneblade hero_twelveships hero_lever clock5',
-    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_principia hero_guernica clock10',
+    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_beagle hero_principia hero_guernica clock10',
     's15 p1 p2 p3 p4 p5',
     'p6 p7 p8 p9 p10 p11 p12 p13 p14',
     'clock3 clock6 clock7 clock9',
@@ -7882,6 +7968,7 @@
   /** 효과마다 바꿀 수 있는 값: [자리, 이름, 종류, 최소, 최대] */
   const FX_ARGS = {
     guernica: [[1,'피해','pct',0,10],[2,'나쁜 효과 하나당 추가 피해','pct',0,3]],
+    origin: [[1,'피해','pct',0,10],[2,'적응 하나당 추가 피해','pct',0,2]],
     mirrors: [[2,'거울 하나당 피해','pct',0,5]],
     crush: [[1,'피해','pct',0,10],[2,'중력 하나당 추가 피해','pct',0,3],[3,'떠 있던 적 추가 피해','pct',0,5]],
     sunCost: [[1, '쓰는 체력', 'num', 1, 90]],
@@ -8082,6 +8169,9 @@
     ['인물 특성', 'PETAL_ACT', '검성: 한 행동에 얻는 꽃잎 최대', 'cnt', 0, 6, ['bladesaint.trait', 'kw.꽃잎']],
     ['인물 특성', 'FEAR_MAX', '무사시 즉사까지 두려움', 'num', 1, 9, ['musashi.ult', 'kw.두려움']],
     ['인물 특성', 'GRAV_MAX', '뉴턴: 중력 최대', 'num', 1, 9, ['kw.중력']],
+    ['인물 특성', 'EVO_STEP', '다윈: 한 단계 진화하는 적응', 'num', 1, 9, ['darwin.skill', 'kw.진화']],
+    ['인물 특성', 'EVO_CUT', '다윈: 적응 하나당 받는 피해 감소', 'pct', 0, 1, ['darwin.trait']],
+    ['인물 특성', 'EVO_MAX', '다윈: 궁극기가 세는 적응 최대', 'num', 1, 40, ['darwin.ult']],
     ['인물 특성', 'FU_MUL.gravity', '뉴턴 특성: 중력장을 펼칠 때 피해', 'pct', 0, 5, ['newton.trait']],
     ['인물 특성', 'PITCH_MUL', '모차르트 절대음감 피해', 'pct', 0, 5, ['mozart.trait']],
     ['인물 특성', 'FORTE_RATE', '모차르트 강한 음 확률 (음표마다)', 'pct', 0, 1, ['mozart.trait', 'kw.강한 음']],
@@ -8179,6 +8269,7 @@
         TEXTS[c.id + '.basic'] = [c.basic, 'text'];
         c.basics.forEach((d, i) => skill(d, 'basics.' + i, `기본기 ${i}단`, 'basic'));
       } else skill(c.basic, 'basic', '기본기', 'basic');
+      if (c.stages) c.stages.forEach((d, i) => skill(d, 'stages.' + i, `진화 ${i}단`, 'skill'));
       skill(c.skill, 'skill', '전투 스킬', 'skill');
       skill(c.iceBasic,'iceBasic','얼음 기본기','basic');
       skill(c.iceSkill,'iceSkill','얼음 스킬','skill');
@@ -8364,6 +8455,7 @@
     cartridge,fullCylinder,reserved,endings,writeEnding,
     unitActionAvailability,
     skillDef,
+    evoStage,
     cardCost,
     summonCost,
     inkCost,
