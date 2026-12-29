@@ -983,4 +983,36 @@ console.log('OK Asura');
   w.evo={dark:5};w.st.vigN=0;const mid=stab()[0];assert.equal(mid.fit,50);
   w.evo={dark:10};w.st.vigN=0;assert(stab().every(h=>h.dmg===1));
   console.log('OK Darwin');
+
+  // 고흐: 두 색이 한 적에게 모이면 터지고 사라진다
+  const G=E.CHAR.gogh,wide={0:'warrior',1:'knight',2:'rogue',4:'mage'};
+  const calm=()=>{s=start({4:'gogh',1:'knight'},wide);w=at(s,0,4);foe=at(s,1,1);for(const u of E.aliveUnits(s,1))u.hp=u.maxhp=900;return s;};
+  const pops=ev=>ev.filter(e=>e.t==='paintPop').map(e=>e.uid);
+  calm();
+  ev=use(s,w,'basic',{uid:foe.uid});assert.equal(foe.st.paintY,1);assert.deepEqual(pops(ev),[]);
+  ev=use(s,w,'basic',{uid:foe.uid});assert.equal(foe.st.paintY,1,'같은 색은 겹치지 않는다');assert.deepEqual(pops(ev),[]);
+  ev=use(s,w,'skill');
+  assert.deepEqual(pops(ev),[foe.uid],'노랑이 있던 적만 터진다');assert.equal(hits(ev,'paint').length,1);
+  assert.equal(foe.st.paintY+foe.st.paintB,0);
+  for(const x of E.aliveUnits(s,1))if(x!==foe)assert.equal(x.st.paintB,1);
+  assert.equal(w.st.brush,3);
+
+  // 특성: 네 번째 행동에 모두 터지고 다시 0부터 센다
+  ev=use(s,w,'basic',{uid:foe.uid});
+  assert(ev.some(e=>e.t==='followUp'&&e.kind==='canvas'));assert.equal(pops(ev).length,4);assert.equal(w.st.brush,0);
+  for(const x of E.aliveUnits(s,1))assert.equal(x.st.paintY+x.st.paintB,0);
+  for(let i=0;i<3;i++)assert(!use(s,w,'basic',{uid:foe.uid}).some(e=>e.t==='followUp'));
+  w.st.stun=1;assert.equal(w.st.brush,3);w.st.stun=0;
+
+  // 궁극기: 색이 칠해진 적은 더 아프고, 색은 남는다
+  calm();const lit=at(s,1,0),dry=at(s,1,2);lit.st.paintB=1;
+  const deal=()=>{const c=E.clone(s);return hits(use(c,c.units[w.uid],'ult'),'ult');},O2=G.ult.fx[0];
+  lit.def=dry.def=0;ev=deal();
+  assert(Math.abs(ev.find(h=>h.uid===lit.uid&&!h.crit).dmg/(w.atk*(O2[1]+O2[2]))-1)<.12);
+  use(s,w,'ult');assert.equal(lit.st.paintB,1);
+
+  // 정화하면 물감도 씻긴다
+  E.act((s.current=String(at(s,0,1).uid),s.phase='unit',s),{type:'unit',kind:'basic',target:{uid:foe.uid}});
+  lit.st.paintY=0;assert.equal(lit.st.paintB,1);
+  console.log('OK Gogh');
 }

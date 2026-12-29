@@ -121,6 +121,8 @@
     EVO_STEP: 3, // 다윈: 한 단계 진화하는 데 필요한 적응
     EVO_CUT: 0.1, // 다윈: 적응 1마다 그 속성에게 덜 맞는 비율
     EVO_MAX: 15, // 다윈: 궁극기가 세는 적응의 상한
+    BRUSH_MAX: 4, // 고흐: 지평선이 열리기까지의 행동 수
+    PAINT_POP: 0.8, // 고흐: 노랑과 파랑이 만나 터지는 피해 (공격력의 몇 배)
     PITCH_MUL: 0.5, // 모차르트 절대음감: 같은 마디의 다른 적에게 번지는 피해
     FORTE_RATE: 0.06, // 모차르트의 음표 하나가 강한 음이 될 확률
     FORTE_MUL: 0.6, // 강한 음 하나의 추가 피해 (공격력의 몇 배)
@@ -596,6 +598,12 @@
       { name:'호모 사피엔스 · 협동', tgt:'enemy', ink:1, fx:[['learn'],['dmg','T',1.2],['dmg','chain2',1.2],['band']], text:'적 1명과 체력이 낮은 다른 적 2명에게 공격력 120% 피해 · 공격력이 가장 높은 아군 1명도 함께 기본기로 공격 + 적응 1' },
     ],
     ult:  { name:'종의 기원', tgt:'none', req:'enemyAny', fx:[['origin',0.9,0.06]], text:'적 모두에게 공격력 90% 피해 · 적응 1마다 6% 더 (15개까지). 적응은 사라지지 않음' } },
+  { id:'gogh', name:'별을 칠하는 화가', rar:'legend', row:'back', reach:'ranged', cost:5, hp:31, atk:13, def:0.06, spd:112, trait:'canvas',
+    full:'빈센트 반 고흐', years:'1853 – 1890',
+    traitName:'지평선', traitText:'4번 행동할 때마다 저절로 발동: 적 모두에게 노랑과 파랑을 칠해 터뜨림 (공격력 80% 피해)',
+    basic:{ name:'해바라기', tgt:'enemy', fx:[['dmg','T',1.0],['status','T','paintY',1]], text:'적 1명에게 공격력 100% 피해 + 노랑을 칠함' },
+    skill:{ name:'밀밭에 부는 바람', tgt:'none', req:'enemyAny', ink:1, fx:[['dmg','enemies',0.55],['status','enemies','paintB',1]], text:'적 모두에게 공격력 55% 피해 + 파랑을 칠함' },
+    ult:  { name:'별이 빛나는 밤', tgt:'none', req:'enemyAny', fx:[['starry',1.1,0.6]], text:'적 모두에게 공격력 110% 피해 · 색이 칠해진 적은 60% 더' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -638,7 +646,7 @@
   /** 인물별 [속성, 실드] — 앞줄·단단한 인물일수록 실드가 많다. 약점 공격 한 번에 10씩 깎인다 */
   // prettier-ignore
   const CHAR_EL = {
-  picasso:['earth',45], archimedes:['rock',60], newton:['earth',60], darwin:['rock',60],
+  picasso:['earth',45], archimedes:['rock',60], newton:['earth',60], darwin:['rock',60], gogh:['wind',45],
   knight:['rock',60], warrior:['earth',45], rogue:['dark',30], archer:['light',30], mage:['fire',30], priest:['light',45],
   bard:['water',45], monk:['earth',60], alchemist:['poison',30], lancer:['thunder',45], scribe:['water',30], strategist:['wind',30],
   pyro:['fire',30], storm:['thunder',30], wind:['wind',30], duelist:['fire',45], bladedancer:['water',30], paladin:['light',60], vampire:['dark',45],
@@ -668,7 +676,7 @@
    탱커·서포터·캐리는 15% (버티며 빌드업해야 하는 인물) · 몸으로 싸우는 근접 딜러 10% · 순수 공격수는 0% (빠르게 치고 빠지는 대신 몰리면 약함) */
   // prettier-ignore
   const VIGIL = {
-  picasso:.10, archimedes:.15, newton:.15, darwin:.10,
+  picasso:.10, archimedes:.15, newton:.15, darwin:.10, gogh:.10,
   coppelia:.10, mortis:.10, elise:.10,
   knight:.25, paladin:.25, monk:.25, bannerman:.25, grail:.20, // 탱커: 여러 번 나눠 때리는 빠른 덱을 잘 버틴다
   warrior:.10, duelist:.10, vampire:.10,
@@ -687,7 +695,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { newton:'뉴턴', darwin:'다윈', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { newton:'뉴턴', darwin:'다윈', gogh:'고흐', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -787,9 +795,9 @@
   }
 
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
-  const FLOWER_DEBUFF = { grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
+  const FLOWER_DEBUFF = { paintY:1, paintB:1, grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { newton:1, darwin:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { newton:1, darwin:1, gogh:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -823,13 +831,15 @@
     dirge: 8,
     fear: 3,
     grav: 5,
+    paintY: 1,
+    paintB: 1,
     poison: 12,
     warcry: 4,
     bounty: 3,
   };
   const VOLLEY_N = 6; // 광역 궁극기: 적 6칸 몫을 다 쏜다 — 빈칸 몫은 살아 있는 적에게 추가 공격 (체력 낮은 적부터 고르게)
   const FU_BRK = { proof: -0.5, combo: -0.5, thirst: 0, salvo: 0 }; // 연무는 여러 번 자주 나가므로 실드를 절반(5)만 깎는다
-  const FU_SEL = { gravity: 'enemies', proof: 'enemies', coins: 'lowest', salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
+  const FU_SEL = { canvas: 'enemies', gravity: 'enemies', proof: 'enemies', coins: 'lowest', salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
 
   /* ---------- 필드 ----------
    필드는 한쪽 편 전체에 걸리는 환경이다. s.sides[sd].fields = { 필드 id: 남은 라운드 } — 그 편 작가 차례마다 1씩 줄고, 0이면 걷힌다.
@@ -985,7 +995,7 @@
   '기세':'치명타 피해 +100%.',
   '여백':'서기관이 살아 있는 동안 잉크 최대치가 6이 된다.',
   '이월':'최대치를 넘친 잉크는 다음 작가 차례에 그 차례 동안만 쓰는 임시 잉크로 들어온다.',
-  '해제':'나쁜 효과(표식·약점·침묵·약화·부식·화상·독·서리·빙결·현상금·두려움·중력)를 모두 지운다.',
+  '해제':'나쁜 효과(표식·약점·침묵·약화·부식·화상·독·서리·빙결·현상금·두려움·중력·물감)를 모두 지운다.',
   '투명':'적이 골라서 공격할 수 없다 (광역은 맞음). 혼자 남으면 통하지 않는다.',
   '그림자':'암살자는 기본기·궁극기를 쓰거나, 광역 공격이나 필드 피해를 받으면 드러난다.',
   '서리':'5개가 쌓이면 빙결.',
@@ -1007,6 +1017,7 @@
   '속성 적응':'다윈이 속성마다 따로 모은다. 전투 스킬을 쓰거나 공격을 맞으면 그 적의 속성에 1씩 쌓이고, 그 판 끝까지 남는다. 한 번의 행동은 몇 번을 때려도 1번으로 센다.',
   '진화':'적응이 모두 합쳐 3개가 될 때마다 한 단계. 하빌리스(돌, 1명) → 에렉투스(불, 3명) → 하이델베르크인(창, 뒷줄까지 1명) → 사피엔스(3명 + 아군 1명이 함께).',
   '중력':'5까지 쌓인다. 많을수록 뉴턴의 기술에 크게 다친다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
+  '물감':'고흐가 칠하는 노랑과 파랑. 한 적에게 두 색이 모이면 터져 공격력 80% 피해를 주고 사라진다. 시간이 지나도 마르지 않고, 해제하면 지워진다.',
   '떠오름':'자기 차례가 오면 땅에 처박혀 피해를 받고, 그대로 행동한다. 떠 있는 동안 적에게 한 대 맞을 때마다 중력 +1. 뉴턴이 쓰러지면 피해 없이 내려온다.',
   '즉사':'남은 체력·방어막과 상관없이 쓰러진다. 방패 들기가 대신 맞으면 대신 맞은 인물로 따지고, 반사의 거울과 비눗방울에는 막힌다.',
   '질량':'그 인물의 최대 체력. 체력이 깎여 있어도 줄지 않는다.',
@@ -1384,6 +1395,9 @@
         fear: 0,
         grav: 0,
         lift: 0, // 띄운 뉴턴의 uid
+        paintY: 0,
+        paintB: 0, // 고흐가 칠한 노랑 · 파랑
+        brush: 0, // 고흐: 지난 지평선 뒤로 행동한 수
         evo: 0, // 다윈이 모은 적응 (속성마다 몇 개인지는 u.evo)
       },
       xwEl: null,
@@ -2392,7 +2406,8 @@
         u.st.salvo = 0;
         ev.push({ t: 'salvo', uid: u.uid, n: 0, why: 'fire' });
       }
-      if (q.kind === 'gravity') openGravity(s, u, tg, ev);
+      if (q.kind === 'canvas') openCanvas(s, u, tg, ev);
+      else if (q.kind === 'gravity') openGravity(s, u, tg, ev);
       else if (q.kind === 'proof') proofHits(s, u, tg, ev);
       else
       for (const t of tg) {
@@ -3198,6 +3213,25 @@
       if (!s.units[t]) continue;
       dealHit(s, u.uid, t, effAtk(u) * RULES.FU_MUL.gravity, ev, { attack: true, kind: 'follow', sel: 'enemies', aoe: true, fu: 'gravity' });
       if (s.units[t]) addGrav(s, s.units[t], ev, u.uid);
+    }
+  }
+  /** 물감(고흐): 노랑과 파랑이 한 적에게 모이면 터지고 사라진다 */
+  function popPaint(s, src, u, ev, fu) {
+    if (!src || !u.st.paintY || !u.st.paintB) return;
+    u.st.paintY = u.st.paintB = 0;
+    ev.push({ t: 'paintPop', uid: u.uid, from: src.uid });
+    dealHit(s, src.uid, u.uid, effAtk(src) * RULES.PAINT_POP, ev, { attack: true, kind: fu ? 'follow' : 'paint', sel: 'adjacent', aoe: true, counter: true, fu, breakBonus: -0.5 });
+  }
+  /** 지평선(고흐): 적 모두에게 두 색을 칠해 터뜨린다 */
+  function openCanvas(s, u, foes, ev) {
+    u.st.brush = 0;
+    ev.push({ t: 'brush', uid: u.uid, n: 0 });
+    for (const t of foes) {
+      if (s.phase === 'over' || !s.units[u.uid]) return;
+      const w = s.units[t];
+      if (!w || shrug(s, w, ev)) continue;
+      w.st.paintY = w.st.paintB = 1;
+      popPaint(s, u, w, ev, 'canvas');
     }
   }
   function addFear(s, u, ev, from) {
@@ -4554,6 +4588,21 @@
         ev.push({ t: 'gravOff', uids: foes.map(f => f.uid) });
         return;
       }
+      case 'starry': {
+        // 고흐: 밤하늘이 쏟아진다. 색이 칠해진 적은 더 크게 다친다. 색은 남는다
+        const src = s.units[ctx.self];
+        if (!src) return;
+        const foes = select(s, side, 'enemies', ctx).map(uid => ({ uid, lit: !!(s.units[uid].st.paintY || s.units[uid].st.paintB) }));
+        ev.push({ t: 'starry', uid: src.uid, foes });
+        for (const { uid, lit } of foes) {
+          if (s.phase === 'over' || !s.units[src.uid]) return;
+          if (!s.units[uid]) continue;
+          const he = dealHit(s, src.uid, uid, effAtk(src) * (fx[1] + (lit ? fx[2] : 0)) * (ctx.mul || 1) + ctx.bonus, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+        }
+        if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => effAtk(src) * fx[1] * RULES.VOLLEY_MUL * (ctx.mul || 1) + ctx.bonus, ev, ctx);
+        return;
+      }
       case 'lever': {
         // 아르키메데스: 판을 들어 올려 적의 앞줄과 뒷줄을 뒤집는다
         const at = ev.length;
@@ -5432,6 +5481,8 @@
             u.st.stun +
             u.st.grav +
             u.st.lift +
+            u.st.paintY +
+            u.st.paintB +
             u.st.fear;
           const wasFrozen = u.st.frozen > 0;
           const hadX = u.st.xweak > 0;
@@ -5454,6 +5505,8 @@
             u.st.stun =
             u.st.grav =
             u.st.lift =
+            u.st.paintY =
+            u.st.paintB =
             u.st.fear =
               0;
           u.xwEl = null;
@@ -5467,6 +5520,7 @@
       case 'status': {
         for (const t of select(s, side, fx[1], ctx)) {
           const u = s.units[t];
+          if (!u || s.phase === 'over') continue;
           const key = fx[2],
             n = fx[3];
           if (FLOWER_DEBUFF[key] && u.side !== side && shrug(s, u, ev)) continue;
@@ -5486,6 +5540,7 @@
           if(key==='dirge' && u.st.dirge===STATUS_CAP.dirge)continue;
           u.st[key] = STATUS_CAP[key] ? Math.min(STATUS_CAP[key], u.st[key] + n) : u.st[key] + n;
           ev.push({ t: 'status', uid: t, key, n, total: u.st[key], flagSrc: key === 'taunt' ? u.st.flagSrc || 0 : undefined });
+          if (key === 'paintY' || key === 'paintB') popPaint(s, s.units[ctx.self], u, ev);
         }
         return;
       }
@@ -5805,7 +5860,7 @@
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' || f[0] === 'origin' ||
+        f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' || f[0] === 'origin' || f[0] === 'starry' ||
         f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'crane' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
@@ -6017,6 +6072,11 @@
     if (s.units[u.uid] && CHAR[u.cid].trait === 'thirst' && u.st.thirst >= RULES.THIRST_MAX && !u.st.thirstQ && s.phase !== 'over') {
       u.st.thirstQ = 1;
       queueFU(s, u.uid, 'thirst', u.uid);
+    }
+    if (s.units[u.uid] && CHAR[u.cid].trait === 'canvas') {
+      u.st.brush = Math.min(RULES.BRUSH_MAX, u.st.brush + 1);
+      ev.push({ t: 'brush', uid: u.uid, n: u.st.brush });
+      if (u.st.brush >= RULES.BRUSH_MAX && s.phase !== 'over') queueFU(s, u.uid, 'canvas', u.uid);
     }
     if (s.units[u.uid]) wakeGravity(s, u); // 다운·빙결로 못 펼쳤던 중력장
     if (s.units[u.uid] && CHAR[u.cid].trait === 'salvo' && u.st.salvo >= RULES.SALVO_MAX && !u.st.salvoQ && s.phase !== 'over') {
@@ -6397,6 +6457,7 @@
         st.dirge * 2.4 -
         (st.fear ? st.fear * 1.2 + (dread ? st.fear * st.fear * 1.6 : 0) : 0) - // 두려움: 무사시가 무대에 있으면 가득 찰수록 위태롭다
         st.grav * 1.6 -
+        (st.paintY + st.paintB) * 2.4 -
         (st.lift ? Math.min(u.hp, effAtk(s.units[st.lift]) * (CHAR.newton.skill.fall + CHAR.newton.skill.fallPer * st.grav) * (1 - u.def) * (fieldOn(s, sd, 'gravity') ? RULES.FIELD.GRAV_FALL : 1)) * 0.9 : 0) + // 중력 · 떨어질 때 받을 피해
         (st.stand ? realUnits(s, sd).reduce((n, w) => n + 1.2 + Math.max(0, 16 - w.hp) * 0.5, 0) : 0) + // 필사즉생
         st.resolve * 2.2 +
@@ -6437,6 +6498,7 @@
         (st.soul || 0) * 2.4 +
         (st.insight || 0) * 1.2 +
         (st.evo ? Math.min(9, st.evo) * 2.1 + Math.max(0, Math.min(RULES.EVO_MAX, st.evo) - 9) * 0.8 : 0) + // 적응
+        (st.brush || 0) * 2.6 + // 고흐의 지평선
         (st.salvo || 0) * 1.6 +
         (CHAR[u.cid].trait === 'oracle' ? u.ult * 6 + (st.omen ? 3 : 0) : 0) + // 영혼 · 포탄 · 점괘
         (st.share ? (4.5 + 4.5 * Math.max(0, realUnits(s, sd).length - 1)) * (0.6 + 0.2 * st.share) : 0) +
@@ -7360,6 +7422,14 @@
     chars:['alchemist','knight','marshal','darwin','mage','bard'],
     spells:['invite','invite','double','double','haste','haste','manuscript','manuscript','fireball','fireball','inspire','inspire','ward','chain'],
     plan:{core:['darwin'],setup:['manuscript','invite'],hold:['inspire','double']} },
+  { id:'yellowhouse', name:'노란 집', edition:'신규', desc:'고흐의 두 색을 빨리 모으는 덱. 파랑은 전투 스킬로 모두에게, 노랑은 기본기로 한 명에게 칠하자. 오르페와 가속으로 고흐를 자주 움직이면 네 번째 행동마다 지평선이 열려 적 모두에게서 색이 터진다.',
+    chars:['knight','pyro','bard','gogh','priest','bannerman'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','ward','ward','double','chain'],
+    plan:{core:['gogh'],setup:['manuscript','invite'],hold:['inspire','double']} },
+  { id:'wheatfield', name:'까마귀 나는 밀밭', edition:'신규', desc:'광역 공격으로 온 무대를 물들이는 덱. 고흐가 적 모두에게 파랑을 칠해 두면 별이 빛나는 밤이 훨씬 아프다. 살로메와 멀린이 함께 몰아치고, 아서가 고흐의 차례를 늘린다.',
+    chars:['alchemist','knight','pyro','gogh','marshal','mage'],
+    spells:['invite','invite','haste','haste','manuscript','manuscript','fireball','fireball','inspire','inspire','double','ward','meteor','chain'],
+    plan:{core:['gogh'],setup:['manuscript','invite'],hold:['inspire','double']} },
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
   // prettier-ignore
@@ -7367,7 +7437,7 @@
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber', 'drumbeat']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr', 'noryang']],
-  ['주력 딜러덱', ['beagle', 'descent', 'principia', 'heavysky', 'guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['주력 딜러덱', ['yellowhouse', 'wheatfield', 'beagle', 'descent', 'principia', 'heavysky', 'guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw', 'scars']],
 ];
@@ -7769,6 +7839,7 @@
 
   {"id":"hero_lever","hp":1,"fields":[],"level":10,"ch":7,"foe":"원을 그리는 노인","name":"움직이는 지구","desc":"아르키메데스는 공격할 때마다 깨달음을 쌓고, 궁극기를 쓰면 쌓은 만큼 도형을 떨어뜨린다. 깨달음이 많이 쌓이기 전에 쓰러뜨리고, 지렛대에 앞뒤가 뒤집혀도 버틸 뒷줄을 세우자.","deck":"lever","face":"archimedes","boss":true},
   {"id":"hero_guernica","hp":1,"fields":[],"level":10,"ch":8,"foe":"세상을 조각내는 화가","name":"오려 붙인 비명","desc":"피카소는 때릴 때마다 공격력을 훔치고, 나쁜 효과가 여러 가지 걸린 아군을 크게 다치게 한다. 게르니카가 완성되기 전에 정화하거나 쓰러뜨리자.","deck":"guernica","face":"picasso","boss":true},
+  {"id":"hero_yellowhouse","hp":1,"fields":[],"level":10,"ch":8,"foe":"별을 세는 화가","name":"노란 집","desc":"노랑과 파랑이 한 아군에게 모이면 터진다. 한 색이 칠해진 아군을 정화로 씻어 내고, 고흐가 네 번째로 행동하기 전에 쓰러뜨리거나 행동을 늦추자.","deck":"yellowhouse","face":"gogh","boss":true},
   {"id":"hero_beagle","hp":1,"fields":[],"level":10,"ch":8,"foe":"핀치를 세는 항해자","name":"비글호의 항해","desc":"다윈은 맞을 때마다 그 속성에 익숙해져 점점 덜 아파한다. 한 속성으로만 때리지 말고 여러 속성을 섞거나, 사피엔스로 진화하기 전에 한꺼번에 몰아치자.","deck":"beagle","face":"darwin","boss":true},
   {"id":"hero_principia","hp":1,"fields":[],"level":10,"ch":8,"foe":"달을 헤아리는 학자","name":"사과와 달","desc":"공중에 뜬 아군은 맞을 때마다 무거워지고, 제 차례에 땅에 처박힌다. 띄워진 아군의 중력을 정화로 지우고, 뉴턴의 체력이 절반이 되면 펼쳐질 중력장에 대비하자.","deck":"principia","face":"newton","boss":true},
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
@@ -7796,7 +7867,7 @@
     'hero_lastbell hero_wildfire hero_sunrise',
     'p17 hero_prodigy hero_vault',
     'clock1 clock2 clock4 hero_titan hero_oneblade hero_twelveships hero_lever clock5',
-    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_beagle hero_principia hero_guernica clock10',
+    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_beagle hero_yellowhouse hero_principia hero_guernica clock10',
     's15 p1 p2 p3 p4 p5',
     'p6 p7 p8 p9 p10 p11 p12 p13 p14',
     'clock3 clock6 clock7 clock9',
@@ -7954,6 +8025,8 @@
     fear: '두려움',
     poison: '독',
     grav: '중력',
+    paintY: '노랑',
+    paintB: '파랑',
     bounty: '현상금 지속',
     empower: '강화 지속',
     focus: '집중 지속',
@@ -7969,6 +8042,7 @@
   const FX_ARGS = {
     guernica: [[1,'피해','pct',0,10],[2,'나쁜 효과 하나당 추가 피해','pct',0,3]],
     origin: [[1,'피해','pct',0,10],[2,'적응 하나당 추가 피해','pct',0,2]],
+    starry: [[1,'피해','pct',0,10],[2,'색이 칠해진 적 추가 피해','pct',0,5]],
     mirrors: [[2,'거울 하나당 피해','pct',0,5]],
     crush: [[1,'피해','pct',0,10],[2,'중력 하나당 추가 피해','pct',0,3],[3,'떠 있던 적 추가 피해','pct',0,5]],
     sunCost: [[1, '쓰는 체력', 'num', 1, 90]],
@@ -8172,6 +8246,8 @@
     ['인물 특성', 'EVO_STEP', '다윈: 한 단계 진화하는 적응', 'num', 1, 9, ['darwin.skill', 'kw.진화']],
     ['인물 특성', 'EVO_CUT', '다윈: 적응 하나당 받는 피해 감소', 'pct', 0, 1, ['darwin.trait']],
     ['인물 특성', 'EVO_MAX', '다윈: 궁극기가 세는 적응 최대', 'num', 1, 40, ['darwin.ult']],
+    ['인물 특성', 'BRUSH_MAX', '고흐 특성: 발동까지 행동 수', 'num', 1, 9, ['gogh.trait']],
+    ['인물 특성', 'PAINT_POP', '고흐: 두 색이 터지는 피해', 'pct', 0, 5, ['gogh.trait', 'kw.물감']],
     ['인물 특성', 'FU_MUL.gravity', '뉴턴 특성: 중력장을 펼칠 때 피해', 'pct', 0, 5, ['newton.trait']],
     ['인물 특성', 'PITCH_MUL', '모차르트 절대음감 피해', 'pct', 0, 5, ['mozart.trait']],
     ['인물 특성', 'FORTE_RATE', '모차르트 강한 음 확률 (음표마다)', 'pct', 0, 1, ['mozart.trait', 'kw.강한 음']],
