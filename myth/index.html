@@ -35,6 +35,7 @@ nav{display:flex;gap:2px;margin-left:auto}nav button,#back{min-height:44px;paddi
 @media(max-width:820px){.in #char header{padding:58px 0 6px}#info{grid-template-columns:minmax(0,1fr)}nav{margin-left:-12px}nav button{padding:0 12px}#stage{width:100%}#home{height:auto;grid-template-columns:minmax(0,1fr)}.pn{height:max(340px,62vh)}#mv{grid-template-columns:1fr 1fr}#mv button:nth-child(5){grid-column:1/-1}#tm{min-width:0}}
 @media(max-height:559px) and (min-width:560px){#home{min-height:0;height:100%;grid-template-columns:repeat(3,minmax(0,1fr))}.pn{height:auto}.pn>span{padding:7px 8px 9px}.pn b{font-size:22px}.pn i{font-size:13px;margin-top:2px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body.bt{overflow:hidden;background:#000}.bt #home,.bt header,.bt #mv,.bt #bar,.bt #info,.bt .gm,.bt #load{display:none!important}.bt #char{position:fixed;inset:0;padding:0;margin:0;max-width:none}.bt #stage{position:absolute;inset:0;width:100%!important;min-width:0;height:100%;aspect-ratio:auto;outline:0;margin:0}
 </style>
 </head>
 <body>
@@ -876,7 +877,7 @@ function triDraw(k,T){const t=T%TRI,h=2.6,q=pr(t,h-.55,h);
 
 /* ───────── 소리: 전부 즉석에서 합성한다 ───────── */
 const A={on:true,c:null};
-function aInit(){if(A.c||!A.on)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=A.c=new C();A.out=c.createGain();A.out.gain.value=.8;const cp=c.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;A.out.connect(cp);cp.connect(c.destination);
+function aInit(){if(A.c||!A.on)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;A.lent=!!window.__actx;const c=A.c=window.__actx||new C();A.out=c.createGain();A.out.gain.value=.8;const cp=c.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;A.out.connect(cp);cp.connect(c.destination);
  A.fx=c.createGain();A.fx.connect(A.out);A.dry=c.createGain();A.dry.connect(A.out);A.q=0;A.bed=c.createGain();A.bed.gain.value=0;A.bed.connect(A.out);
  const n=c.sampleRate*3.6|0,b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}const r=c.createConvolver();r.buffer=b;A.rv=c.createGain();A.rv.gain.value=.55;A.rv.connect(r);r.connect(A.out);A.fx.connect(A.rv);
  const m=c.sampleRate*4,nb=c.createBuffer(1,m,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<m;i++)d[i]=Math.random()*2-1;A.nb=nb}
@@ -918,27 +919,27 @@ function cue(n,...a){if(A.c&&A.on)FX[n](A.c.currentTime+.005,...a)}
 
 /* ───────── 능력 정보 ───────── */
 const D={
-b:{n:'석가모니',e:'깨달음에 도달한 자',one:'받은 고통을 행한 이에게 돌려준다',role:'반격형 딜러, 아군 보호',size:'4칸 (2×2)',st:[['소환 비용','7'],['체력','40'],['공격력','12'],['방어력','8%'],['속도','96']],core:'업보, 인과응보',
+b:{n:'석가모니',e:'깨달음에 도달한 자',one:'받은 고통을 행한 이에게 돌려준다',role:'반격형 딜러, 아군 보호',size:'4칸 (2×2)',st:[['증원 비용','5~7'],['체력','143'],['공격력','14'],['방어율','12%'],['속도','100']],core:'업보, 인과응보',
  idle:['깨달음에 도달한 자','<p>적이 강할수록 더 강해지는 존재예요. 움직이지 않고 눈도 뜨지 않습니다. 후광 한가운데의 한 줄기 빛이 닫힌 눈꺼풀이고, 궁극기에서만 열려요.</p>'],
- atk:['일반 공격','탄지','彈指','<p>손가락을 가볍게 튕겨 적 하나를 꿰뚫습니다. 소리가 사라지고, 충격은 한 박자 늦게 적의 등 뒤에서 터져요.</p>',[['피해','공격력의 80%','10'],['업보 추가 발동','대상의 가장 강한 업보, 원래 위력의 60%','소모 없음'],['발동할 때마다','그 업보의 위력 10%p 감소','최소 30%'],['잉크','','1']]],
- skill:['전투 스킬','일장춘몽','一場春夢','<p>아군 한 명을 꿈의 상태로 만듭니다. 적의 공격은 끝까지 그대로 벌어지지만, 전부 꿈이었던 일이 됩니다.</p>',[['지속','공격을 막으면 바로 해제','2턴'],['무효화','다음 공격의 피해와 해로운 효과','1회'],['업보 생성','막아낸 그 공격으로','2개'],['잉크','','2']]],
+ atk:['일반 공격','탄지','彈指','<p>손가락을 가볍게 튕겨 적 하나를 꿰뚫습니다. 소리가 사라지고, 충격은 한 박자 늦게 적의 등 뒤에서 터져요.</p>',[['피해','공격력의 80%','11'],['업보 추가 발동','대상의 가장 강한 업보, 원래 위력의 60%','소모 없음'],['발동할 때마다','그 업보의 위력 10%p 감소','최소 30%']]],
+ skill:['전투 스킬','일장춘몽','一場春夢','<p>아군 한 명을 꿈의 상태로 만듭니다. 적의 공격은 끝까지 그대로 벌어지지만, 전부 꿈이었던 일이 됩니다.</p>',[['지속','공격을 막으면 바로 해제','2행동'],['무효화','다음 공격의 피해와 해로운 효과','1회'],['업보 생성','막아낸 그 공격으로','2개'],['잉크','','1']]],
  trait:['특성','인과응보','因果應報','<p>적이 아군을 공격할 때마다 그 공격이 금빛 잔상으로 적의 등 뒤에 남습니다. 발동하면 잔상이 깨어나 똑같은 공격을 제 주인에게 되풀이해요.</p>',[['최대 보유','적마다','4개'],['발동 위력','원래 공격의','60%'],['넘칠 때','가장 약한 업보부터','교체']]],
- ult:['궁극기','삼천대천세계','三千大千世界','<p>처음으로 눈을 뜹니다. 우주가 손바닥 위의 일이었음이 드러나고, 되풀이되던 모든 공격이 한꺼번에 제 주인에게 돌아갑니다.</p>',[['광역 피해','공격력의 150%','18'],['모든 업보 발동','원래 위력의 100%','전부 소모'],['기절','업보 4개를 보유했던 적','1턴'],['궁극기 게이지','','100']]]},
-j:{n:'예수 그리스도',s:'예수',e:'구세주',one:'고통을 대신 받고, 대신 죽는다',role:'희생형 서포터, 생존과 부활',size:'4칸 (2×2)',st:[['소환 비용','7'],['체력','44'],['공격력','9'],['방어력','10%'],['속도','104']],core:'대속, 기적, 부활',
+ ult:['궁극기','삼천대천세계','三千大千世界','<p>처음으로 눈을 뜹니다. 우주가 손바닥 위의 일이었음이 드러나고, 되풀이되던 모든 공격이 한꺼번에 제 주인에게 돌아갑니다.</p>',[['광역 피해','공격력의 150%','21'],['모든 업보 발동','원래 위력의 100%','전부 소모'],['기절','업보 4개를 보유했던 적','1턴'],['궁극기 게이지','','100']]]},
+j:{n:'예수 그리스도',s:'예수',e:'구세주',one:'고통을 대신 받고, 대신 죽는다',role:'희생형 서포터, 생존과 부활',size:'4칸 (2×2)',st:[['증원 비용','5~7'],['체력','194'],['공격력','20'],['방어율','12%'],['속도','118']],core:'대속, 기적, 부활',
  idle:['구세주','<p>자신의 죽음까지 전투의 일부로 쓰는 존재예요. 하늘에서 내려온 한 줄기 빛과 십자 후광으로 서 있고, 상처와 가시관도 그 빛 위에 새겨집니다.</p>'],
- atk:['일반 공격','잠잠하라','','<p>적의 발밑이 폭풍의 바다가 되고, 파도가 적을 삼키기 직전 모든 것이 멎습니다. 피해를 주는 것은 파도가 아니라 고요예요.</p>',[['피해','공격력의 80%','7'],['약화','대상의 다음 공격 피해','−20%'],['잉크','','1']]],
- skill:['전투 스킬','대속','代贖','<p>아군 한 명과 금빛 실로 이어집니다. 아군이 맞을 때마다 상처는 빛 위에 나타나고 가시관이 조금씩 완성돼요. 치명타가 오면 대신 받고 깃털로 흩어집니다.</p>',[['대신 받는 피해','해로운 효과도 함께','70%'],['지속','아군 1명','2턴'],['치명적인 피해','예수가 대신 사망, 대상 회복','100%'],['다른 아군 회복','대신 받은 피해의','30%'],['잉크','','2']]],
- trait:['특성','사흘 만의 부활','','<p>처음 사망하면 그 자리에 무덤이 남고, 행동 순서가 돌아올 때마다 하루가 지납니다. 무덤은 공격할 수 없어요. 부활 뒤에는 빛의 날개를 두른 모습이 됩니다(겉모습만 바뀌고 능력은 그대로예요).</p>',[['사망 직후','성전의 휘장: 해로운 효과','모두 제거'],['첫째 날','위로: 최대 체력','30% 회복'],['둘째 날','믿음: 최대 체력만큼 보호막','40%'],['셋째 날','부활하고 즉시 행동','체력 100%'],['횟수','부활 전 아군이 전멸하면 패배','전투당 1번']]],
+ atk:['일반 공격','잠잠하라','','<p>적의 발밑이 폭풍의 바다가 되고, 파도가 적을 삼키기 직전 모든 것이 멎습니다. 피해를 주는 것은 파도가 아니라 고요예요.</p>',[['피해','공격력의 80%','16'],['약화','대상의 다음 공격 피해','−20%']]],
+ skill:['전투 스킬','대속','代贖','<p>아군 한 명과 금빛 실로 이어집니다. 아군이 맞을 때마다 상처는 빛 위에 나타나고 가시관이 조금씩 완성돼요. 치명타가 오면 대신 받고 깃털로 흩어집니다.</p>',[['대신 받는 피해','해로운 효과도 함께','70%'],['지속','아군 1명','2행동'],['치명적인 피해','예수가 대신 사망, 대상 회복','100%'],['다른 아군 회복','대신 받은 피해의','30%'],['잉크','','1']]],
+ trait:['특성','사흘 만의 부활','','<p>처음 사망하면 그 자리에 무덤이 남고, 행동 순서가 돌아올 때마다 하루가 지납니다. 무덤은 공격할 수 없어요. 부활 뒤에는 빛의 날개를 두른 모습이 됩니다(공격력이 50% 올라요).</p>',[['사망 직후','성전의 휘장: 해로운 효과','모두 제거'],['첫째 날','위로: 최대 체력','30% 회복'],['둘째 날','믿음: 최대 체력만큼 보호막','40%'],['셋째 날','부활하고 즉시 행동','체력 100%'],['횟수','부활 전 아군이 전멸하면 패배','전투당 1번']]],
  ult:['궁극기','최후의 만찬','','<p>자신의 생명을 모두에게 나누어 주고 사망합니다. 빵에서 흘러나온 빛이 쓰러진 아군까지 일으키고, 그의 자리에는 무덤만 남아요.</p>',[['사망한 아군','전원 부활, 최대 체력','50%'],['살아 있는 아군','체력 회복','100%'],['영생','모든 아군, 사망을 막음','1회'],['이어지는 효과','특성이 남아 있다면','사흘 만의 부활'],['궁극기 게이지','전투당 1번','100']]]},
-a:{n:'아틀라스',e:'천공을 짊어진 자',one:'고통을 대신 받고, 버틴다',role:'탱커, 광역 파괴, 피해 흡수',size:'4칸 (2×2)',st:[['소환 비용','8'],['체력','96'],['공격력','10'],['방어력','14%'],['속도','72']],core:'천공의 하중, 반동',
+a:{n:'천공의 아틀라스',s:'아틀라스',e:'천공을 짊어진 자',one:'고통을 대신 받고, 버틴다',role:'탱커, 광역 파괴, 피해 흡수',size:'4칸 (2×2)',st:[['증원 비용','5~7'],['체력','242'],['공격력','7'],['방어율','16%'],['속도','74']],core:'천공의 하중, 반동',
  idle:['천공을 짊어진 자','<p>하늘을 떠받치는 산이에요. 두 팔은 언제나 천구에 묶여 있어서 평소에는 발만 씁니다. 천장 전체가 천구의 밑부분이고, 전체 크기는 궁극기에서만 드러나요.</p>'],
- atk:['일반 공격','대지의 울림','','<p>하늘을 받친 채 한 발을 들어 내리찍습니다. 균열이 적에게 달려가 암석을 터뜨리고, 작은 돌들은 한참 떠 있다가 하나둘 떨어져요.</p>',[['주 대상 피해','공격력의 110%','11'],['양옆의 적','공격력의 50%','5'],['잉크','','1']]],
- skill:['전투 스킬','거인의 어깨','','<p>무릎을 꿇어 모두의 짐을 자기 등에 잇습니다. 공격은 금빛 선을 타고 그에게 가고, 맞을수록 발이 땅에 파묻힙니다. 그래도 하늘은 놓지 않아요.</p>',[['대신 받는 피해','모든 아군','60%'],['받은 피해 감소','대신 받는 몫에서','40%'],['지속','밀쳐내기, 기절, 빙결 면역','2턴'],['잉크','','2']]],
- trait:['특성','천공의 하중','','<p>감당하는 무게가 커질수록 강해집니다. 하중이 3, 6, 9가 되면 짓눌리던 몸으로 하늘을 밀어 올려 모든 적에게 반동을 떨어뜨려요.</p>',[['하중 1 증가','누적 피해, 감소 전 수치 기준','최대 체력 10%'],['최대 중첩','','10'],['반동 피해','적 전체, 공격력의 80%','8']]],
- ult:['궁극기','천공의 붕괴','','<p>하늘 자체를 던져 올리고 3초 동안 자유로워집니다. 화면 위의 별 세 개가 남은 시간이에요. 대륙을 뽑아 떨어지는 하늘과 맞부딪친 뒤, 다시 짊어집니다.</p>',[['광역 피해','공격력의 300%','30'],['하중 1마다','공격력의 30% 추가','+3'],['하중 10일 때','공격력 30% 증가까지 더한 합계','78'],['보호막','모든 적','파괴'],['최대 하중','방어력 70% 무시, 기절','1턴'],['사용 후','하중','0으로'],['궁극기 게이지','','100']]],
- death:['사망','하늘이 무너지다','','<p>그가 쓰러지면 받쳐 줄 이가 없는 하늘이 그대로 내려앉습니다.</p>',[['마지막 광역 피해','적 전체, 공격력의 250%','25']]]}
+ atk:['일반 공격','대지의 울림','','<p>하늘을 받친 채 한 발을 들어 내리찍습니다. 균열이 적에게 달려가 암석을 터뜨리고, 작은 돌들은 한참 떠 있다가 하나둘 떨어져요.</p>',[['주 대상 피해','공격력의 110%','8'],['상하좌우의 적','공격력의 50%','4']]],
+ skill:['전투 스킬','거인의 어깨','','<p>무릎을 꿇어 모두의 짐을 자기 등에 잇습니다. 공격은 금빛 선을 타고 그에게 가고, 맞을수록 발이 땅에 파묻힙니다. 그래도 하늘은 놓지 않아요.</p>',[['대신 받는 피해','모든 아군','60%'],['받은 피해 감소','대신 받는 몫에서','40%'],['지속','밀쳐내기, 기절, 빙결 면역','2행동'],['잉크','','1']]],
+ trait:['특성','천공의 하중','','<p>감당하는 무게가 커질수록 강해집니다. 하중이 3, 6, 9가 되면 짓눌리던 몸으로 하늘을 밀어 올려 모든 적에게 반동을 떨어뜨려요.</p>',[['하중 1 증가','누적 피해, 감소 전 수치 기준','최대 체력 10%'],['최대 중첩','','10'],['반동 피해','적 전체, 공격력의 80%','6']]],
+ ult:['궁극기','천공의 붕괴','','<p>하늘 자체를 던져 올리고 3초 동안 자유로워집니다. 화면 위의 별 세 개가 남은 시간이에요. 대륙을 뽑아 떨어지는 하늘과 맞부딪친 뒤, 다시 짊어집니다.</p>',[['광역 피해','공격력의 300%','21'],['하중 1마다','공격력의 30% 추가','+2'],['하중 10일 때','공격력 30% 증가까지 더한 합계','55'],['보호막','모든 적','파괴'],['최대 하중','방어율 70% 무시, 기절','1턴'],['사용 후','하중','0으로'],['궁극기 게이지','','100']]],
+ death:['사망','하늘이 무너지다','','<p>그가 쓰러지면 받쳐 줄 이가 없는 하늘이 그대로 내려앉습니다.</p>',[['마지막 광역 피해','적 전체, 공격력의 250%','18']]]}
 };
-const LOADS=[[0,'0~2','기본 상태','천구가 안정적으로 회전'],[3,'3~5','방어력 25% 증가','발밑에 균열'],[6,'6~8','방어력 50%, 공격력 30% 증가','천구가 낮아지고 암석이 떠오름'],[9,'9','받는 피해 추가로 15% 감소','한쪽 무릎을 꿇고 온몸에 균열'],[10,'10','궁극기 강화','천구에 금이 가고 전장이 어두워짐']];
+const LOADS=[[0,'0~2','기본 상태','천구가 안정적으로 회전'],[3,'3~5','방어율 25% 증가','발밑에 균열'],[6,'6~8','방어율 50%, 공격력 30% 증가','천구가 낮아지고 암석이 떠오름'],[9,'9','받는 피해 추가로 15% 감소','한쪽 무릎을 꿇고 온몸에 균열'],[10,'10','궁극기 강화','천구에 금이 가고 전장이 어두워짐']];
 const RULE='<p class="nt">대속과 거인의 어깨가 한 아군에게 겹치면 더 높은 쪽 하나만 적용됩니다.</p>';
 /* ───────── 화면과 재생 ───────── */
 const $=i=>document.getElementById(i);let who=null,mv='idle',T=0,play=true,spd=1,q=.85,slow=0,fast=0,last=0,prevT=-1,mark=0;const panels=[];
@@ -961,20 +962,25 @@ $('sp').onclick=()=>{spd=spd===1?.5:1;ui()};
 $('snd').onclick=()=>{A.on=!A.on;if(A.on){aInit();if(who){if(!bedN.length)bed(HERO[who].bed);bedK=who}}if(A.c)A.out.gain.setTargetAtTime(A.on?.8:0,A.c.currentTime,.05);ui()};
 $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen&&$('stage').requestFullscreen();
 addEventListener('keydown',e=>{if(!who||e.ctrlKey||e.metaKey||e.altKey)return;const ks=['atk','skill','trait','ult','death'];const n=+e.key;if(n>=1&&n<=5&&D[who][ks[n-1]]){start(ks[n-1])}else if(e.key===' '&&!/BUTTON|INPUT/.test(document.activeElement.tagName)){e.preventDefault();$('pp').click()}else if(e.key==='Escape'&&!document.fullscreenElement&&mv!=='idle')start('idle')});
-document.addEventListener('visibilitychange',()=>{if(A.c){if(document.hidden)A.c.suspend();else if(play)A.c.resume()}});
+document.addEventListener('visibilitychange',()=>{if(A.c&&!A.lent){if(document.hidden)A.c.suspend();else if(play)A.c.resume()}});
+/* 전투 화면이 이 페이지를 위에 겹쳐 틀 때: #battle. {myth:'play',who,move,from,rate,vol} 을 받으면 그 장면만 틀고 끝나면 알린다 */
+const BT=location.hash==='#battle',up=m=>parent!==window&&parent.postMessage(m,'*');if(BT){document.body.classList.add('bt');window.__hold=true;
+ const fin=()=>{if(window.__hold)return;window.__hold=true;if(A.c){A.out.gain.cancelScheduledValues(0);A.out.gain.setTargetAtTime(0,A.c.currentTime,.12);bed();bedK=null;if(!A.lent)A.c.suspend()}up({myth:'done'})};window.__fin=fin;
+ addEventListener('message',e=>{const m=e.data;if(e.source!==parent||!m||!m.myth)return;if(m.myth==='stop')return fin();if(m.myth==='rate'){spd=m.rate;return}
+  if(m.myth!=='play'||!HERO[m.who]||!HERO[m.who][m.move])return;A.on=m.vol>0;if(m.low)q=Math.min(q,.62);LT=LOAD=m.load||0;go(m.who,0);spd=m.rate||1;start(m.move,m.from||0);if(A.c)A.out.gain.setTargetAtTime(.8*m.vol,A.c.currentTime,.02);last=performance.now();window.__go=0;window.__hold=false})}
 function frame(now){requestAnimationFrame(frame);if(document.hidden||window.__hold)return;const raw=(now-last)/1000;last=now;const dt=Math.min(raw,.1);
  // 느린 기기에서는 해상도를 스스로 낮춘다
  if(raw<.25){slow=lerp(slow,raw,.06);if(slow>.030&&now-mark>1500&&mark){q=Math.max(.4,q*.86);mark=now;slow=.02}else if(slow<.0185&&now-mark>6000&&q<1&&mark){q=Math.min(1,q*1.06);mark=now}if(!mark)mark=now}
  if(who){const s=HERO[who][mv];LOAD=lerp(LOAD,LT,1-Math.exp(-dt*3));if(play)T+=dt*spd;
-  if(T>=s.dur){if(s.loop)T%=s.dur;else{start('idle');return}prevT=T}
+  if(T>=s.dur){if(s.loop)T%=s.dur;else{if(BT){window.__fin();return}start('idle');return}prevT=T}
   if(play){for(const c of s.cue||[])if(prevT<c[0]&&T>=c[0]){hush(+(s.sil||[]).some(z=>T>=z[0]&&T<z[1]-.02));cue(c[1],...c.slice(2))}prevT=T}
   const z=(s.sil||[]).some(z=>T>=z[0]&&T<z[1]-.02);hush(+z);bedLevel(z?0:mv==='idle'?.55:.7);
-  const r=$('stage').getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,2),full=Math.min(1920,r.width*dp),w=Math.round(full*q/16)*16;E.win=[0,0,16/9,1];if(document.fullscreenElement){const a=r.width/r.height,m=Math.max(a,1.25);E.win=a>16/9?[0,0,16/9,16/9/a]:[0,0,m,m/a]}size(w,w*E.win[3]/E.win[2]);if(E.cv.parentNode!==$('stage'))$('stage').prepend(E.cv);
-  render(s.draw,T);$('sk').value=T/s.dur*1000;$('tm').textContent=mv==='idle'?'대기':T.toFixed(1)+' / '+s.dur.toFixed(1)+'초'}
+  const r=$('stage').getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,2),full=Math.min(1920,r.width*dp),w=Math.round(full*q/16)*16;E.win=[0,0,16/9,1];if(document.fullscreenElement||BT){const a=r.width/r.height,m=Math.max(a,1.25);E.win=a>16/9?[0,0,16/9,16/9/a]:[0,0,m,m/a]}size(w,w*E.win[3]/E.win[2]);if(E.cv.parentNode!==$('stage'))$('stage').prepend(E.cv);
+  render(s.draw,T);if(BT&&!window.__go){window.__go=1;up({myth:'go'})}$('sk').value=T/s.dur*1000;$('tm').textContent=mv==='idle'?'대기':T.toFixed(1)+' / '+s.dur.toFixed(1)+'초'}
  else{T+=dt;for(const[k,b,c]of panels){const r=c.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;const dp=Math.min(devicePixelRatio||1,1.5)*q*.9,w=r.width*dp,h=r.height*dp,a=w/h;E.win=[0,0,a,1];size(w,h);render(t=>triDraw(k,t),T);if(c.width!==E.W||c.height!==E.H){c.width=E.W;c.height=E.H}c.getContext('2d').drawImage(E.cv,0,0)}}}
 (function boot(){let ok=false;try{ok=initGL()}catch(e){console.error(e)}if(!ok){$('load').innerHTML='<b>이 브라우저에서는 연출을 그릴 수 없어요</b><p>파일을 크롬이나 엣지에서 직접 열어 주세요.</p>';return}
- E.cv.addEventListener('webglcontextlost',e=>{e.preventDefault();$('load').classList.remove('off');$('load').innerHTML='<b>그래픽 연결이 끊겼어요</b><p>페이지를 새로 고치면 다시 볼 수 있어요.</p>'});
- const x=gl.getExtension('KHR_parallel_shader_compile'),ks=Object.keys(E.prog);let i=0;const end=()=>{$('load').classList.add('off');const h=location.hash.slice(1);if(D[h])go(h,0);last=performance.now();requestAnimationFrame(frame)};
+ E.cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(BT){up({myth:'lost'});window.__fin()}$('load').classList.remove('off');$('load').innerHTML='<b>그래픽 연결이 끊겼어요</b><p>페이지를 새로 고치면 다시 볼 수 있어요.</p>'});
+ const x=gl.getExtension('KHR_parallel_shader_compile'),ks=Object.keys(E.prog);let i=0;const end=()=>{$('load').classList.add('off');const h=location.hash.slice(1);if(D[h])go(h,0);if(BT)up({myth:'ready'});last=performance.now();requestAnimationFrame(frame)};
  let artOK=false;Promise.all(Object.entries(ART).map(async([n,s])=>{const i=new Image();i.src=s;await i.decode();cardArt(n,i)})).catch(e=>console.error(e)).then(()=>{cardArt('back');featherArt();artOK=true});const step=()=>{const done=x?ks.filter(k=>gl.getProgramParameter(E.prog[k].p,x.COMPLETION_STATUS_KHR)).length:(i<ks.length&&use(ks[i++],{}),i);$('pg').firstChild.style.width=done/ks.length*100+'%';done>=ks.length&&artOK?setTimeout(end,60):setTimeout(step,40)};setTimeout(step,60)})();
 
 }

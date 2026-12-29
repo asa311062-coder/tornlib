@@ -68,7 +68,7 @@
     INK_TURN: 1,
     INK_BASIC: 1,
     // 증원 비용 [최소, 최대] — 내 무대의 인물 수에 따라 오른다
-    SUMMON_COST: { common: [3, 5], rare: [4, 6], epic: [5, 7], legend: [5, 7] },
+    SUMMON_COST: { common: [3, 5], rare: [4, 6], epic: [5, 7], legend: [5, 7], myth: [5, 7] },
     LEGEND_RARE: 1, // 전설과 한 편성에 둘 수 있는 희귀 수 (영웅은 함께 둘 수 없다)
     REVIVE_HP: 0.5, // 되살아날 때 체력
     // 상태 효과의 세기
@@ -91,7 +91,7 @@
     COUNTER: 1.0,
     VOW_COUNTER: 2,
     VOW_CUT: 0.3, // 결투가 반격 · 맞받아치기 중 반격 · 맞받아치기 받는 피해 감소
-    FU_MUL: { gravity: 0.7, proof:.15, inferno:2.1, coins: 0.85, combo: 0.4, thirst: 1.3, salvo: 0.5 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
+    FU_MUL: { rebound: 0.8, gravity: 0.7, proof:.15, inferno:2.1, coins: 0.85, combo: 0.4, thirst: 1.3, salvo: 0.5 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
     THIRST_MAX: 7,
     SALVO_MAX: 2, INSIGHT_MAX: 9, // 갈증 · 포탄 칸 수 · 아르키메데스 깨달음(궁극기 때 떨어지는 도형 수)
     FLAG_ULT: 5, // 깃발 기수: 깃발 아군이 맞을 때 궁극기 게이지
@@ -123,6 +123,24 @@
     EVO_MAX: 15, // 다윈: 궁극기가 세는 적응의 상한
     BRUSH_MAX: 4, // 고흐: 지평선이 열리기까지의 행동 수
     PAINT_POP: 0.8, // 고흐: 노랑과 파랑이 만나 터지는 피해 (공격력의 몇 배)
+    KARMA_MAX: 4, // 석가모니: 한 적이 지닐 수 있는 업보
+    KARMA_RATE: 0.6, // 업보가 되돌려 주는 비율 (그 공격의 위력 기준)
+    KARMA_FADE: 0.1, // 탄지로 같은 업보를 다시 깨울 때마다 줄어드는 비율
+    KARMA_MIN: 0.3,
+    CALM: 0.2, // 예수 잠잠하라: 다음 공격 피해 감소
+    ATONE: 0.7, // 예수 대속: 대신 받는 비율
+    ATONE_HEAL: 0.3, // 대신 받은 피해 가운데 다른 아군이 회복하는 비율
+    TOMB_HEAL: 0.3, // 무덤 첫째 날 회복 · 둘째 날 방어막 (최대 체력 기준)
+    TOMB_SHIELD: 0.4,
+    RISEN_ATK: 0.5, // 부활한 예수의 공격력 증가
+    SHOULDER: 0.6, // 아틀라스(신화) 거인의 어깨: 대신 받는 비율 · 그 피해를 줄이는 비율
+    SHOULDER_CUT: 0.4,
+    LOAD_HP: 0.1, // 하중 하나가 쌓이는 피해 (최대 체력 기준)
+    LOAD_MAX: 10,
+    LOAD_DEF: 0.25, // 하중 3 · 6마다 방어율 증가
+    LOAD_ATK: 0.3, // 하중 6부터 공격력 증가
+    LOAD_CUT: 0.15, // 하중 9부터 받는 피해 감소
+    SKYFALL: 2.5, // 아틀라스가 쓰러질 때 적 모두에게 주는 피해
     PITCH_MUL: 0.5, // 모차르트 절대음감: 같은 마디의 다른 적에게 번지는 피해
     FORTE_RATE: 0.06, // 모차르트의 음표 하나가 강한 음이 될 확률
     FORTE_MUL: 0.6, // 강한 음 하나의 추가 피해 (공격력의 몇 배)
@@ -604,6 +622,24 @@
     basic:{ name:'노란 붓질', tgt:'enemy', fx:[['dmg','T',1.0],['status','T','paintY',1]], text:'적 1명에게 공격력 100% 피해 + 노랑을 칠함' },
     skill:{ name:'밤하늘 한 획', tgt:'none', req:'enemyAny', ink:1, fx:[['dmg','enemies',0.55],['status','enemies','paintB',1]], text:'적 모두에게 공격력 55% 피해 + 파랑을 칠함' },
     ult:  { name:'별이 빛나는 밤', tgt:'none', req:'enemyAny', fx:[['starry',1.1,0.6]], text:'적 모두에게 공격력 110% 피해 · 색이 칠해진 적은 60% 더' } },
+  { id:'shakyamuni', name:'깨달음에 도달한 자', rar:'myth', row:'front', reach:'ranged', cost:5, hp:66, atk:14, def:0.12, spd:100, trait:'karma', wide:true, huge:true, secondHit:0,
+    traitName:'인과응보', traitText:'적이 아군을 공격할 때마다 그 적에게 업보 1 (적마다 최대 4개, 넘치면 가장 약한 것부터 바뀜). 업보는 그 공격의 위력을 기억하고, 깨어나면 60%로 제 주인에게 되돌아감',
+    basic:{ name:'탄지', tgt:'enemy', fx:[['dmg','T',0.8],['karma','T']], text:'적 1명에게 공격력 80% 피해 + 그 적의 가장 강한 업보를 깨움. 업보는 사라지지 않지만 깨울 때마다 10%p 약해짐 (최소 30%)' },
+    skill:{ name:'일장춘몽', tgt:'ally', ink:1, fx:[['dream','T',2]], text:'아군 1명을 2행동 동안 꿈으로 감쌈: 다음에 받는 공격 한 번의 피해와 해로운 효과를 없던 일로 하고, 그 적에게 업보 2' },
+    ult:  { name:'삼천대천세계', tgt:'none', req:'enemyAny', fx:[['nirvana',1.5,1.0]], text:'적 모두에게 공격력 150% 피해 + 모든 업보가 원래 위력의 100%로 되돌아가고 사라짐 · 업보가 4개였던 적은 기절' } },
+  { id:'jesus', name:'구세주', rar:'myth', row:'front', reach:'ranged', cost:5, hp:90, atk:20, def:0.12, spd:118, trait:'gospel', wide:true, huge:true, secondHit:0,
+    traitName:'사흘 만의 부활', traitText:'처음 쓰러지면 그 자리에 무덤이 남고 아군의 해로운 효과를 모두 지움. 차례가 올 때마다 하루: 첫째 날 아군 모두 최대 체력 30% 회복 → 둘째 날 최대 체력 40% 방어막 → 셋째 날 체력을 모두 채워 부활하고 곧바로 행동. 부활한 뒤로는 공격력 50% 증가',
+    basic:{ name:'잠잠하라', tgt:'enemy', fx:[['dmg','T',0.8],['status','T','calm',1]], text:'적 1명에게 공격력 80% 피해 + 그 적의 다음 공격 피해 20% 감소' },
+    skill:{ name:'대속', tgt:'mate', ink:1, fx:[['atone','T',2]], text:'다른 아군 1명과 2행동 동안 이어짐: 그 아군이 받을 피해의 70%와 해로운 효과를 대신 받고, 대신 받은 피해의 30%만큼 다른 아군이 회복. 그 아군이 쓰러질 피해를 받으면 대신 쓰러지고 그 아군의 체력을 모두 회복' },
+    ult:  { name:'최후의 만찬', tgt:'none', req:'supper', fx:[['supper',0.5]], text:'자신은 쓰러지고, 쓰러진 아군 모두를 체력 50%로 되살림 (빈칸이 모자라면 손으로) · 살아 있는 아군의 체력을 모두 회복 · 모두에게 영생: 한 번 쓰러지지 않음. 한 판에 한 번' } },
+  { id:'celestial', name:'천공을 짊어진 자', rar:'myth', row:'front', reach:'ranged', cost:5, hp:112, atk:7, def:0.16, spd:74, trait:'burden', wide:true, huge:true, secondHit:0,
+    traitName:'천공의 하중', traitText:'최대 체력의 10%만큼 피해를 받을 때마다 하중 1 (최대 10, 대신 받은 피해는 줄어들기 전으로 셈). 3 · 6에서 방어율 25%씩, 6에서 공격력 30% 증가, 9에서 받는 피해 15% 감소. 3 · 6 · 9가 될 때마다 반동: 적 모두에게 공격력 80% 피해. 쓰러지면 하늘이 무너져 적 모두에게 공격력 250% 피해',
+    basic:{ name:'대지의 울림', tgt:'enemy', fx:[['dmg','T',1.1],['dmg','adjacent',0.5]], text:'적 1명에게 공격력 110% 피해 · 상하좌우의 적에게 50% 피해' },
+    skill:{ name:'거인의 어깨', tgt:'none', ink:1, fx:[['shoulder',2]], text:'2행동 동안 다른 아군이 받을 피해의 60%를 대신 받고, 그 피해를 40% 줄임. 그동안 기절 · 빙결 · 밀쳐내기에 걸리지 않음' },
+    ult:  { name:'천공의 붕괴', tgt:'none', req:'enemyAny', fx:[['heavens',3.0,0.3]], text:'적 모두의 방어막을 부수고 공격력 300% 피해 · 하중 1마다 30% 더. 하중이 10이면 방어율을 70% 무시하고 기절시킴. 쓴 뒤 하중은 0' } },
+  { id:'tomb', name:'무덤', summon:true, noHeal:true, wide:true, huge:true, secondHit:0, row:'front', reach:'ranged', cost:0, hp:1, atk:0, def:0, spd:104, trait:'tomb',
+    traitName:'봉인된 무덤', traitText:'공격할 수 없다. 차례가 올 때마다 하루가 지나고, 셋째 날에 예수가 부활한다. 그 전에 나머지 아군이 모두 쓰러지면 패배한다',
+    basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -646,7 +682,7 @@
   /** 인물별 [속성, 실드] — 앞줄·단단한 인물일수록 실드가 많다. 약점 공격 한 번에 10씩 깎인다 */
   // prettier-ignore
   const CHAR_EL = {
-  picasso:['earth',45], archimedes:['rock',60], newton:['earth',60], darwin:['rock',60], gogh:['wind',45],
+  picasso:['earth',45], archimedes:['rock',60], newton:['earth',60], darwin:['rock',60], gogh:['wind',45], shakyamuni:['light',75], jesus:['light',75], celestial:['earth',100],
   knight:['rock',60], warrior:['earth',45], rogue:['dark',30], archer:['light',30], mage:['fire',30], priest:['light',45],
   bard:['water',45], monk:['earth',60], alchemist:['poison',30], lancer:['thunder',45], scribe:['water',30], strategist:['wind',30],
   pyro:['fire',30], storm:['thunder',30], wind:['wind',30], duelist:['fire',45], bladedancer:['water',30], paladin:['light',60], vampire:['dark',45],
@@ -676,7 +712,7 @@
    탱커·서포터·캐리는 15% (버티며 빌드업해야 하는 인물) · 몸으로 싸우는 근접 딜러 10% · 순수 공격수는 0% (빠르게 치고 빠지는 대신 몰리면 약함) */
   // prettier-ignore
   const VIGIL = {
-  picasso:.10, archimedes:.15, newton:.15, darwin:.10, gogh:.10,
+  picasso:.10, archimedes:.15, newton:.15, darwin:.10, gogh:.10, shakyamuni:.15, jesus:.15, celestial:.15,
   coppelia:.10, mortis:.10, elise:.10,
   knight:.25, paladin:.25, monk:.25, bannerman:.25, grail:.20, // 탱커: 여러 번 나눠 때리는 빠른 덱을 잘 버틴다
   warrior:.10, duelist:.10, vampire:.10,
@@ -695,7 +731,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { newton:'뉴턴', darwin:'다윈', gogh:'고흐', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { newton:'뉴턴', darwin:'다윈', gogh:'고흐', shakyamuni:'석가모니', jesus:'예수', celestial:'천공의 아틀라스', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -795,9 +831,9 @@
   }
 
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
-  const FLOWER_DEBUFF = { paintY:1, paintB:1, grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
+  const FLOWER_DEBUFF = { calm:1, paintY:1, paintB:1, grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { newton:1, darwin:1, gogh:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { shakyamuni:1, jesus:1, celestial:1, newton:1, darwin:1, gogh:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -833,13 +869,14 @@
     grav: 5,
     paintY: 1,
     paintB: 1,
+    calm: 1,
     poison: 12,
     warcry: 4,
     bounty: 3,
   };
   const VOLLEY_N = 6; // 광역 궁극기: 적 6칸 몫을 다 쏜다 — 빈칸 몫은 살아 있는 적에게 추가 공격 (체력 낮은 적부터 고르게)
   const FU_BRK = { proof: -0.5, combo: -0.5, thirst: 0, salvo: 0 }; // 연무는 여러 번 자주 나가므로 실드를 절반(5)만 깎는다
-  const FU_SEL = { canvas: 'enemies', gravity: 'enemies', proof: 'enemies', coins: 'lowest', salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
+  const FU_SEL = { rebound: 'enemies', canvas: 'enemies', gravity: 'enemies', proof: 'enemies', coins: 'lowest', salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
 
   /* ---------- 필드 ----------
    필드는 한쪽 편 전체에 걸리는 환경이다. s.sides[sd].fields = { 필드 id: 남은 라운드 } — 그 편 작가 차례마다 1씩 줄고, 0이면 걷힌다.
@@ -955,7 +992,7 @@
   const CHAR = {};
   CHARS.forEach(c => (CHAR[c.id] = c));
   /** 영웅·전설: 덱에서 증원으로만 나오는 등급 */
-  const isGrand = c => c.rar === 'epic' || c.rar === 'legend';
+  const isGrand = c => c.rar === 'epic' || c.rar === 'legend' || c.rar === 'myth';
   const SPELL = {};
   SPELLS.forEach(s => (SPELL[s.id] = s));
 
@@ -1012,7 +1049,15 @@
   '바통 터치':'돌아온 인물은 체력만 기억하고 효과와 게이지는 사라진다. 다시 내려면 증원 비용이 든다. 거인왕은 이 마법으로 나올 수 없다.',
   '희귀':'일반보다 강하고 증원 비용이 높은 인물. 선발에는 1명까지, 편성 전체에는 영웅과 합쳐 3명까지 둘 수 있다. 전설이 있는 편성에는 1명까지.',
   '영웅':'희귀보다 한 단계 높은 인물. 증원 비용이 높고(5~7) 덱에서만(증원으로) 나온다. 선발로 둘 수 없다.',
-  '전설 인물':'가장 높은 등급의 인물. 한 편성에 1명만 둘 수 있고, 영웅과는 함께 둘 수 없으며 희귀는 1명까지만 둘 수 있다. 덱에서만(증원으로) 나온다.',
+  '전설 인물':'영웅보다 한 단계 높은 인물. 한 편성에 1명만 둘 수 있고, 영웅과는 함께 둘 수 없으며 희귀는 1명까지만 둘 수 있다. 덱에서만(증원으로) 나온다.',
+  '신화':'가장 높은 등급의 인물, 신. 전장에서 네 칸(2×2)을 차지한다. 한 편성에 1명만 둘 수 있고, 영웅·전설과는 함께 둘 수 없으며 희귀는 1명까지만 둘 수 있다. 덱에서만(증원으로) 나온다. 광역 공격도 한 번만 맞고, 자리를 옮기지 않는다.',
+  '강림':'신이 네 칸에 내려오면, 그 자리의 아군은 옆줄의 빈칸으로 비켜서고 빈칸이 모자라면 체력 그대로 손으로 돌아온다. 돌아온 인물은 다시 증원할 수 있다. 소환물은 사라진다.',
+  '업보':'적이 우리 편을 공격할 때마다 그 적에게 쌓이고, 그 공격의 위력을 기억한다. 석가모니가 깨우면 똑같은 공격이 제 주인에게 되돌아간다. 해제로 지워지지 않는다.',
+  '꿈':'다음에 받는 공격 한 번(여러 번 때리는 공격은 통째로)의 피해와 해로운 효과가 없던 일이 된다. 막고 나면 풀린다.',
+  '대속':'예수와 이어진 아군. 받을 피해의 70%와 해로운 효과를 예수가 대신 받는다. 쓰러질 피해를 받으면 예수가 대신 쓰러지고 체력을 모두 회복한다. 다른 대신 받기와 겹치면 가장 큰 것 하나만 통한다.',
+  '무덤':'공격할 수 없고 칸을 차지한다. 예수의 차례가 올 때마다 하루가 지나 셋째 날에 부활한다. 한 판에 한 번. 그 전에 나머지 아군이 모두 쓰러지면 패배한다.',
+  '영생':'쓰러질 피해를 받아도 한 번은 체력 1로 버틴다. 그 공격이 끝날 때까지 더 다치지 않는다.',
+  '하중':'천공의 아틀라스가 짊어진 무게. 최대 체력의 10%만큼 피해를 받을 때마다 1씩, 10까지 쌓인다. 많을수록 단단하고 강해지며 궁극기를 쓰면 0이 된다.',
   '두려움':'3까지 쌓인다. 가득 찬 적은 무사시의 만리일공에 즉사한다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
   '속성 적응':'다윈이 속성마다 따로 모은다. 전투 스킬을 쓰거나 공격을 맞으면 그 적의 속성에 1씩 쌓이고, 그 판 끝까지 남는다. 한 번의 행동은 몇 번을 때려도 1번으로 센다.',
   '진화':'적응이 모두 합쳐 3개가 될 때마다 한 단계. 하빌리스(돌, 1명) → 에렉투스(불, 3명) → 하이델베르크인(창, 뒷줄까지 1명) → 사피엔스(3명 + 아군 1명이 함께).',
@@ -1129,16 +1174,67 @@
   const slotCol = sl => sl % 3;
   /* 거인왕은 나란한 두 칸을 차지한다. 보드에는 왼쪽 칸에만 적고, 오른쪽 칸은 '차지된 빈칸'으로 다룬다. */
   const isWide = u => !!(u && CHAR[u.cid].wide);
-  const cellsOf = u => (isWide(u) ? [u.slot, u.slot + 1] : [u.slot]);
+  /** 신화 등급은 왼쪽 앞칸을 기준으로 네 칸(2×2)을 차지한다 */
+  const isHuge = u => !!(u && CHAR[u.cid].huge);
+  const hugeCells = c => [c, c + 1, c + 3, c + 4];
+  const cellsOf = u => (isHuge(u) ? hugeCells(u.slot) : isWide(u) ? [u.slot, u.slot + 1] : [u.slot]);
   /** 그 칸에 서 있는 인물의 uid */
   function occupant(s, side, slot) {
     const id = s.board[side][slot];
     if (id != null) return id;
     const l = slotCol(slot) > 0 ? s.board[side][slot - 1] : null;
-    return l != null && isWide(s.units[l]) ? l : null;
+    if (l != null && isWide(s.units[l])) return l;
+    if (slot > 2)
+      for (const k of slotCol(slot) > 0 ? [slot - 3, slot - 4] : [slot - 3]) {
+        const x = s.board[side][k];
+        if (x != null && isHuge(s.units[x])) return x;
+      }
+    return null;
   }
   /** 거인왕이 설 수 있는 왼쪽 칸 */
   const widePlaces = (s, side) => [0, 1].filter(i => vacant(s, side, i) && vacant(s, side, i + 1));
+  /** 네 칸이 모두 빈 자리 (되살릴 때) */
+  const hugePlaces = (s, side) => [0, 1].filter(c => hugeCells(c).every(i => vacant(s, side, i)));
+  /** 강림: 신이 설 네 칸을 비우는 계획 — 옆줄로 비켜설 아군, 손으로 돌아갈 아군, 사라질 소환물. 안 되면 null */
+  function hugeRoom(s, side, c, held) {
+    const cells = hugeCells(c),
+      col = c ? 0 : 2,
+      free = [col, col + 3].filter(i => vacant(s, side, i));
+    if (cells.some(i => s.board[side][i] == null && reserved(s, side, i))) return null;
+    const us = cells.map(i => s.units[s.board[side][i]]).filter(Boolean);
+    if (us.some(isWide)) return null;
+    us.sort((a, b) => !!CHAR[a.cid].summon - !!CHAR[b.cid].summon || b.hp / b.maxhp - a.hp / a.maxhp || a.uid - b.uid);
+    const moves = us.slice(0, free.length).map(u => {
+      const want = free.findIndex(i => slotRow(i) === (CHAR[u.cid].row === 'front' ? 0 : 1));
+      return { u, to: free.splice(Math.max(0, want), 1)[0] };
+    });
+    const rest = us.slice(moves.length),
+      back = rest.filter(u => !CHAR[u.cid].summon);
+    if (s.sides[side].hand.length - (held ? 1 : 0) + back.length > RULES.HAND_MAX) return null;
+    return { moves, back, gone: rest.filter(u => CHAR[u.cid].summon) };
+  }
+  function makeRoom(s, side, c, ev) {
+    const { moves, back, gone } = hugeRoom(s, side, c),
+      sd = s.sides[side];
+    for (const u of gone) {
+      removeUnit(s, u);
+      ev.push({ t: 'crumble', uid: u.uid, side, slot: u.slot, cid: u.cid });
+    }
+    for (const u of back) {
+      leaveField(s, u, ev, 'yield');
+      sd.bench = [...sd.bench, { cid: u.cid, hp: u.hp, form: u.st.form || 0 }];
+      sd.hand.push('u:' + u.cid);
+      ev.push({ t: 'yield', uid: u.uid, side, cid: u.cid, hp: u.hp });
+      clearTraces(s, u, ev);
+    }
+    for (const { u } of moves) s.board[side][u.slot] = null;
+    for (const { u, to } of moves) {
+      s.board[side][to] = u.uid;
+      u.slot = to;
+      ev.push({ t: 'move', uid: u.uid, slot: to, side });
+    }
+    for (const { u } of moves) if (s.units[u.uid]) onMoved(s, u, ev);
+  }
   /** 상대 전장에서 상하좌우로 이어진 네 칸 (가운데 열이 모두 빠지거나 귀퉁이가 떨어져 나가는 모양 제외) */
   const QUAKES = (() => {
     const out = [];
@@ -1178,7 +1274,7 @@
         cost: c.cost,
         rar: c.rar || 'common',
         text: '증원: ' + c.basic.name + ' · ' + c.skill.name,
-        tgt: c.wide ? 'slot2' : 'slot',
+        tgt: c.huge ? 'slot4' : c.wide ? 'slot2' : 'slot',
         char: c,
       };
     }
@@ -1229,6 +1325,8 @@
         engrave: [],
         fields: {},
         gravUsed: 0, // 이 편의 뉴턴이 이미 중력장을 펼쳤다
+        tombed: 0, // 이 편의 예수가 이미 무덤에 들었다 · 최후의 만찬을 썼다
+        supper: 0,
         bench: [], // 바통 터치로 손에 돌아온 인물의 남은 체력
         plan: (opts.plans && opts.plans[i]) || null,
       })),
@@ -1398,6 +1496,16 @@
         paintY: 0,
         paintB: 0, // 고흐가 칠한 노랑 · 파랑
         brush: 0, // 고흐: 지난 지평선 뒤로 행동한 수
+        karma: 0, // 석가모니에게 진 업보의 수 (내용은 u.karma)
+        dream: 0, // 일장춘몽 남은 행동
+        calm: 0, // 잠잠하라
+        atone: 0, // 대속 남은 행동 · 대신 받는 예수의 uid
+        atoneSrc: 0,
+        eternal: 0, // 영생
+        shoulder: 0, // 거인의 어깨 남은 행동
+        load: 0, // 하중 · 다음 하중까지 받은 피해
+        strain: 0,
+        day: 0, // 무덤에서 지난 날
         evo: 0, // 다윈이 모은 적응 (속성마다 몇 개인지는 u.evo)
       },
       xwEl: null,
@@ -1413,6 +1521,7 @@
     if(cid==='gilgamesh')u.st.swords=''; // 발사 순서대로 상대 슬롯 번호를 보관. 복제 시에도 불변.
     if(c.wide)u.st.quake='';
     if(cid==='kael')u.st.dragon=0;
+    if(cid==='tomb')s.hasTomb=true;
     if(cid==='phoenix')u.st.form=0;
     s.units[uid] = u;
     s.board[side][slot] = uid;
@@ -1440,9 +1549,11 @@
   function effAtk(u) {
     const b = Math.max(0, u.atk - (u.st.weaken > 0 ? RULES.WEAKEN : 0) + RULES.EMPOWER * u.st.empower_n);
     const faith=u.cid==='elise'?CHAR.elise.devotionMax*Math.max(0,u.hp)/u.maxhp:0;
-    const bonus=faith+(u.st.windup?CHAR.coppelia.ult.clockPower:0)+(u.st.pact?CHAR.morgana.skill.pactAtk:0);
+    const bonus=faith+(u.st.risen?RULES.RISEN_ATK:0)+(u.st.load>=6?RULES.LOAD_ATK:0)+(u.st.windup?CHAR.coppelia.ult.clockPower:0)+(u.st.pact?CHAR.morgana.skill.pactAtk:0);
     return u.st.atkup_n || bonus ? Math.round(b*(1+attackBoost(u)+bonus)*10)/10:b;
   }
+  /** 하중(천공의 아틀라스)까지 셈한 방어율 */
+  const defOf = u => (u.st.load >= 3 ? u.def * (1 + RULES.LOAD_DEF * (u.st.load >= 6 ? 2 : 1)) : u.def);
   /* ---------- 출처가 있는 버프 (강화·집중·기세·함성) ----------
    버프마다 '누가 걸었는지'를 기억한다. 서로 다른 인물(같은 인물 2장 포함)이 건 같은 버프는 겹쳐서 효과가 커지고,
    같은 인물이 다시 걸면 지속(남은 행동 수)만 늘어난다. 버프를 건 인물이 쓰러지면 그 인물이 건 몫은 바로 사라진다.
@@ -1580,8 +1691,8 @@
   }
   // 포식은 보드에서만 제거한다. 생존 판정과 행동 순서는 그대로 유지한다.
   function reserved(s,side,slot){
-    if(slot%3>0){const l=s.board[side][slot-1];if(l!=null&&isWide(s.units[l]))return true;}
-    return s.hasLevi && Object.values(s.units).some(v=>v.inside && v.side===side && cellsOf(v).includes(slot));
+    if(s.board[side][slot]==null&&occupant(s,side,slot)!=null)return true;
+    return !!(s.hasLevi||s.hasTomb) && Object.values(s.units).some(v=>(v.inside||v.tomb) && v.side===side && cellsOf(v).includes(slot));
   }
   const vacant=(s,side,slot)=>s.board[side][slot]==null&&!reserved(s,side,slot);
   const hasRoom=(s,side)=>s.board[side].some((x,i)=>x==null&&!reserved(s,side,i));
@@ -1680,6 +1791,8 @@
         engrave: (x.engrave || []).slice(),
         fields: Object.assign({}, x.fields || {}),
         gravUsed: x.gravUsed,
+        tombed: x.tombed,
+        supper: x.supper,
         bench: x.bench.slice(),
         plan: x.plan || null,
       })),
@@ -1697,7 +1810,7 @@
       pulled: Object.assign({}, s.pulled),
       log: null,
       stats: null,
-      hasLevi:s.hasLevi,hasFaust:s.hasFaust,draft:s.draft?{...s.draft}:null,
+      hasTomb:s.hasTomb,hasLevi:s.hasLevi,hasFaust:s.hasFaust,draft:s.draft?{...s.draft}:null,
       pendingExtra: s.pendingExtra,
       evalMode: true,
       fu: s.fu ? s.fu.slice() : [],
@@ -1876,13 +1989,24 @@
     if(s.phase==='unit'&&!s.units[s.current]){s.current=null;s.phase='ready';}
     offerDraft(s);return ev;
   }
+  /** 한 번의 행동이 시작될 때: 꿈 · 영생 · 업보는 '공격 한 번'을 통째로 센다 */
+  function freshAct(s) {
+    for (const k in s.units) {
+      const u = s.units[k];
+      if (u.st.dreamed) u.st.dreamed = 0;
+      if (u.st.deathless) u.st.deathless = 0;
+      if (u.st.kTag) u.st.kTag = 0;
+    }
+  }
   function advance(s){
     offerDraft(s);
     if(s.draft)return [];
+    freshAct(s);
     return finishScripts(s,advanceTimeline(s));
   }
   function act(s,a){
     if(s.draft)return selectDraft(s,a);
+    freshAct(s);
     const ev = actCore(s,a);
     skipEmptyBoard(s, ev);
     return finishScripts(s,ev);
@@ -1958,6 +2082,7 @@
       if (extra) s.pendingExtra = null;
       ev.push({ t: 'turn', actor: id, side: u.side, author: false, uid: u.uid, extra });
       if(u.inside){delete s.tl[id].nx;struggle(s,u,id,ev);return ev;}
+      if(u.tomb)return tombDay(s,u,id,ev);
       // 재행동(닌자): 재행동으로 받은 차례가 아닌 평소 차례가 오면 게이지가 다시 3칸
       if (CHAR[u.cid].trait === 'reaper' && !extra && (u.st.chain !== RULES.CHAIN_BASE || u.st.chainMax !== RULES.CHAIN_BASE)) {
         u.st.chain = u.st.chainMax = RULES.CHAIN_BASE;
@@ -2396,6 +2521,7 @@
       const tg = q.kind==='inferno' ? q.targets.filter(id=>s.units[id]&&!s.units[id].inside) :
         select(s, u.side, fsel, { self: u.uid });
       if (!tg.length) continue;
+      u.st.kTag = 0;
       ev.push({ t: 'followUp', uid: u.uid, kind: q.kind, by: q.by, targets: tg.slice(), n: q.kind === 'proof' ? u.st.insight : undefined });
       if (s.stats) {
         s.stats.fu = s.stats.fu || {};
@@ -2688,6 +2814,10 @@
       }
       case 'slot2':
         return widePlaces(s, side).map(slot => ({ slot })); // 거인왕: 나란한 전열 두 칸의 왼쪽
+      case 'slot4':
+        return [0, 1].filter(c => hugeRoom(s, side, c, true)).map(slot => ({ slot })); // 신화: 네 칸의 왼쪽 앞
+      case 'mate':
+        return allyTargets(s, side).filter(id => id !== actorUid && !CHAR[s.units[id].cid].summon).map(uid => ({ uid }));
       case 'swap': {
         const a = allyTargets(s, side).filter(u => !isWide(s.units[u])),
           out = [];
@@ -2738,7 +2868,7 @@
         g.forEach((cid, gi) => {
           if (seen[cid]) return;
           seen[cid] = 1;
-          (CHAR[cid].wide ? widePlaces(s, side) : empty).forEach(sl => out.push({ grave: gi, slot: sl }));
+          (CHAR[cid].huge ? hugePlaces(s, side) : CHAR[cid].wide ? widePlaces(s, side) : empty).forEach(sl => out.push({ grave: gi, slot: sl }));
         });
         return out;
       }
@@ -2749,6 +2879,7 @@
   function reqOk(s, side, req) {
     if (!req) return true;
     if (req === 'enemyFront') return s.board[1 - side].slice(0, 3).some(x => x != null);
+    if (req === 'supper') return !s.sides[side].supper && (s.board[side].some(x => x != null && String(x) !== String(s.current) && !CHAR[s.units[x].cid].summon) || s.sides[side].grave.some(c => !CHAR[c].wide));
     if (req === 'never') return false; // 대필: 상대가 아직 마법을 쓰지 않음
     if (req === 'anyAble') return s.board[side].some(x => x != null && ableUnit(s.units[x]));
     if (req === 'allyFront') return s.board[side].slice(0, 3).some(x => x != null);
@@ -2888,6 +3019,7 @@
       if (ok && !reqOk(s, side, d.req)) {
         ok = false;
         why =
+          d.req === 'supper' ? (s.sides[side].supper ? '한 판에 한 번' : '나누어 줄 아군 없음') :
           d.req === 'raiseRoom' ? (hasRoom(s,side) ? '소환물 2명이 모두 있음' : '빈칸 필요') :
           d.req === 'turretRoom' ? (hasTurret(s,side) ? '터렛 가동 중' : '빈칸 필요') : d.req === 'surgeRoom'
             ? '이미 3단 (더는 궁극기로)'
@@ -3067,6 +3199,20 @@
   const dotLeft = u => { const d = dotParts(u); return d.burn + d.poison + d.dirge; };
 
   function rekindle(s,u,ev){
+    if(u.st.eternal){
+      // 영생: 한 번은 체력 1로 버티고, 이 공격이 끝날 때까지 더 다치지 않는다
+      u.st.eternal=0;u.st.deathless=1;u.hp=1;
+      ev.push({t:'eternal',uid:u.uid,on:false,hp:1});
+      return true;
+    }
+    const j=atoner(s,u);
+    if(j){
+      // 대속: 예수가 대신 쓰러진다
+      u.st.atone=u.st.atoneSrc=0;u.st.deathless=1;u.hp=u.maxhp;
+      ev.push({t:'atoneFall',uid:j.uid,to:u.uid,hp:u.hp});
+      j.hp=0;killUnit(s,j,ev,null);
+      return true;
+    }
     if(u.cid!=='phoenix'||u.st.form>=2)return false;
     const form=u.st.form+1, oldSpeed=unitSpeed(u);
     if(u.linkTo!=null)unlink(s,u,ev,'rebirth');
@@ -3113,6 +3259,12 @@
         w.st.lift = 0;
         ev.push({ t: 'liftOff', uid: w.uid });
       }
+    if (CHAR[u.cid].trait === 'gospel')
+      for (const w of Object.values(s.units))
+        if (w.st.atoneSrc === u.uid) {
+          w.st.atone = w.st.atoneSrc = 0;
+          ev.push({ t: 'atoneOff', uid: w.uid });
+        }
     // 터렛은 소환자가 없어도 원래 체력과 행동 순서를 유지한다.
     for (const m of summonsOf(s, u.uid)) {
       if(m.cid==='turret'){delete m.owner;continue;}
@@ -3185,6 +3337,7 @@
   }
   /** 중력(뉴턴) */
   function addGrav(s, u, ev, from) {
+    u = bearer(s, u, ev);
     if (u.st.grav >= RULES.GRAV_MAX || shrug(s, u, ev)) return;
     u.st.grav++;
     ev.push({ t: 'status', uid: u.uid, key: 'grav', n: 1, total: u.st.grav, from });
@@ -3228,13 +3381,14 @@
     ev.push({ t: 'brush', uid: u.uid, n: 0 });
     for (const t of foes) {
       if (s.phase === 'over' || !s.units[u.uid]) return;
-      const w = s.units[t];
+      const w = bearer(s, s.units[t], ev);
       if (!w || shrug(s, w, ev)) continue;
       w.st.paintY = w.st.paintB = 1;
       popPaint(s, u, w, ev, 'canvas');
     }
   }
   function addFear(s, u, ev, from) {
+    u = bearer(s, u, ev);
     if (u.st.fear >= RULES.FEAR_MAX || shrug(s, u, ev)) return;
     u.st.fear++;
     ev.push({ t: 'status', uid: u.uid, key: 'fear', n: 1, total: u.st.fear, from: from ?? null });
@@ -3257,8 +3411,10 @@
     killUnit(s, t, ev, src.uid);
   }
   function killUnit(s, u, ev, by) {
+    const bury = CHAR[u.cid].trait === 'gospel' && !s.sides[u.side].tombed,
+      av = s.tl[u.uid] && String(s.current) !== String(u.uid) ? s.tl[u.uid].av : null;
     leaveField(s, u, ev, 'death');
-    if (!CHAR[u.cid].summon) s.sides[u.side].grave.push(u.cid);
+    if (!CHAR[u.cid].summon && !bury) s.sides[u.side].grave.push(u.cid);
     s.sides[1 - u.side].kills++;
     ev.push({ t: 'death', uid: u.uid, side: u.side, slot: u.slot, cid: u.cid });
     steel(s, u, ev);
@@ -3291,6 +3447,8 @@
       }
     }
     clearTraces(s, u, ev);
+    if (bury) entomb(s, u, av, ev);
+    if (CHAR[u.cid].trait === 'burden') skyfall(s, u, ev);
     checkWin(s, ev);
   }
 
@@ -3322,7 +3480,7 @@
     return null;
   }
   function checkWin(s, ev) {
-    if (s.phase === 'over') return;
+    if (s.phase === 'over' || s.holdWin) return;
     const a = realUnits(s, 0).length,
       b = realUnits(s, 1).length;
     if (a === 0 || b === 0) {
@@ -3366,8 +3524,144 @@
       ev.push({ t: 'imbue', uid: u.uid, n: u.st.imbue });
     }
   }
+  /* ---------- 신화: 석가모니 · 예수 · 천공의 아틀라스 ---------- */
+  const dreaming = u => u.st.dream > 0 || !!u.st.dreamed;
+  /** 꿈이 이 공격을 삼킨다: 풀리지만, 이번 행동이 끝날 때까지는 모두 없던 일이 된다 */
+  function wakeDream(u, ev) {
+    if (!u.st.dream) return;
+    u.st.dream = 0;
+    u.st.dreamed = 1;
+    ev.push({ t: 'dreamOff', uid: u.uid, why: 'hit' });
+  }
+  const seesKarma = (s, sd) => s.board[sd].some(x => x != null && CHAR[s.units[x].cid].trait === 'karma');
+  /** 업보: 한 번의 행동에 하나(꿈이 막았으면 둘). 여러 번 때린 공격은 한 사람이 받은 만큼을 더해 적는다 */
+  function gatherKarma(s, foe, t, raw, opts, ev) {
+    if (!seesKarma(s, t.side) || CHAR[foe.cid].passive) return;
+    let list = (foe.karma || []).slice();
+    const tag = Math.min(foe.st.kTag || 0, list.length),
+      want = dreaming(t) ? 2 : 1;
+    for (let i = list.length - tag; i < list.length; i++) list[i] = { ...list[i], p: list[i].t === t.uid ? list[i].p + raw : Math.max(list[i].p, raw) };
+    const add = want - tag;
+    if (add > 0) {
+      const p = tag ? list[list.length - 1].p : raw;
+      for (let i = 0; i < add; i++) list.push({ p, k: opts.fu ? 'follow' : opts.kind || 'attack', t: t.uid, f: 0 });
+      foe.st.kTag = want;
+      while (list.length > RULES.KARMA_MAX) {
+        const old = list.slice(0, -want),
+          weak = old.length ? old.reduce((a, b) => (karmaPower(b) < karmaPower(a) ? b : a)) : list[0];
+        list = list.filter(k => k !== weak);
+      }
+    }
+    foe.karma = list;
+    foe.st.karma = list.length;
+    if (add > 0) ev.push({ t: 'karma', uid: foe.uid, n: list.length, add });
+  }
+  const karmaRate = k => Math.max(RULES.KARMA_MIN, RULES.KARMA_RATE - RULES.KARMA_FADE * k.f);
+  const karmaPower = k => k.p * karmaRate(k);
+  function fireKarma(s, u, foe, k, power, ev, i) {
+    ev.push({ t: 'karmaFire', uid: foe.uid, from: u.uid, k: k.k, i });
+    return dealHit(s, u.uid, foe.uid, power, ev, { attack: true, kind: 'karma', hitIndex: i, sel: 'adjacent', counter: true, noMark: true, noCut: true });
+  }
+  /** 대속: 그 아군 대신 해로운 효과를 받을 인물 */
+  const atoner = (s, u) => {
+    const j = u && u.st.atone > 0 ? s.units[u.st.atoneSrc] : null;
+    return j && j.uid !== u.uid && s.board[j.side][j.slot] === j.uid ? j : null;
+  };
+  function bearer(s, u, ev) {
+    if (!u || dreaming(u)) return u;
+    const j = atoner(s, u);
+    if (!j) return u;
+    ev.push({ t: 'bear', uid: j.uid, from: u.uid });
+    return j;
+  }
+  /** 이 인물의 피해를 대신 받을 아군 — 겹치면 가장 큰 것 하나만 */
+  function coverOf(s, t) {
+    const out = [],
+      g = shareGuard(s, t),
+      j = atoner(s, t);
+    if (g) out.push({ g, by: 'share', rate: RULES.SHARE_RATE, cut: RULES.SHARE_CUT });
+    if (j) out.push({ g: j, by: 'atone', rate: RULES.ATONE, cut: 0 });
+    if (!CHAR[t.cid].passive)
+      for (const x of s.board[t.side]) {
+        const w = x != null && s.units[x];
+        if (w && w.uid !== t.uid && w.st.shoulder > 0 && !w.st.broken) out.push({ g: w, by: 'shoulder', rate: RULES.SHOULDER, cut: RULES.SHOULDER_CUT });
+      }
+    return out.sort((a, b) => b.rate - a.rate)[0] || null;
+  }
+  /** 하중: 받은 피해가 최대 체력의 10%씩 쌓일 때마다 1 */
+  function addStrain(s, u, n, ev) {
+    if (!(n > 0) || u.st.load >= RULES.LOAD_MAX) return;
+    u.st.strain += Math.round(n);
+    const step = Math.max(1, Math.round(u.maxhp * RULES.LOAD_HP));
+    while (u.st.strain >= step && u.st.load < RULES.LOAD_MAX) {
+      u.st.strain -= step;
+      u.st.load++;
+      ev.push({ t: 'load', uid: u.uid, n: u.st.load });
+      if (u.st.load % 3 === 0 && s.phase !== 'over') queueFU(s, u.uid, 'rebound', u.uid);
+    }
+    if (u.st.load >= RULES.LOAD_MAX) u.st.strain = 0;
+  }
+  /** 예수가 처음 쓰러진 자리에 무덤이 남는다 */
+  function entomb(s, u, av, ev) {
+    s.sides[u.side].tombed = 1;
+    const m = spawnUnit(s, u.side, 'tomb', u.slot, 'raise');
+    s.board[u.side][u.slot] = null;
+    m.tomb = 1;
+    if (av != null) s.tl[m.uid].av = av;
+    ev.push({ t: 'tomb', uid: m.uid, from: u.uid, side: u.side, slot: u.slot });
+    applyFx(s, u.side, ['cleanse', 'allies'], { self: null }, ev);
+  }
+  function tombDay(s, u, id, ev) {
+    const day = ++u.st.day,
+      { side, slot } = u;
+    ev.push({ t: 'tombDay', uid: u.uid, day, side });
+    if (day === 1)
+      for (const w of aliveUnits(s, side)) {
+        const n = CHAR[w.cid].noHeal ? 0 : Math.min(Math.round((w.maxhp * RULES.TOMB_HEAL) / climaxMul(s)), w.maxhp - w.hp);
+        if (n <= 0) continue;
+        w.hp += n;
+        ev.push({ t: 'heal', uid: w.uid, amount: n, hp: w.hp });
+      }
+    else if (day === 2)
+      for (const w of aliveUnits(s, side)) {
+        const n = Math.round(w.maxhp * RULES.TOMB_SHIELD);
+        w.shield += n;
+        ev.push({ t: 'shield', uid: w.uid, amount: n, shield: w.shield });
+      }
+    else {
+      removeUnit(s, u);
+      const w = spawnUnit(s, side, 'jesus', slot, 'raise');
+      w.st.risen = 1;
+      Object.assign(s.tl[w.uid], { av: 0, seq: s.hasteSeq++, nx: 1 });
+      ev.push({ t: 'rise', uid: w.uid, from: u.uid, side, slot, cid: w.cid, hp: w.hp });
+      windShield(s, w, ev);
+      springTrap(s, w, ev);
+    }
+    if (s.tl[id]) delete s.tl[id].nx;
+    endTurnTimeline(s, id);
+    ev.push({ t: 'endTurn', actor: id });
+    s.current = null;
+    if (s.phase !== 'over') s.phase = 'ready';
+    return ev;
+  }
+  /** 하늘이 무너지다: 아틀라스가 쓰러지면 받쳐 줄 이가 없는 하늘이 적 모두에게 떨어진다 */
+  function skyfall(s, u, ev) {
+    const foes = select(s, u.side, 'enemies', {}),
+      raw = effAtk(u) * RULES.SKYFALL;
+    if (s.phase === 'over' || !foes.length) return;
+    ev.push({ t: 'skyfall', uid: u.uid, side: u.side, slot: u.slot, foes });
+    for (const id of foes) {
+      if (s.phase === 'over') return;
+      if (s.units[id]) dealHit(s, null, id, raw, ev, { attack: true, kind: 'skyfall', sel: 'enemies', aoe: true, counter: true });
+    }
+  }
   /** 해로운 효과를 막아 내면 true. AI 예측은 운을 미리 보지 않고, 절반이 넘을 때만 막는다고 본다 */
   function shrug(s, u, ev) {
+    if (u && dreaming(u)) {
+      wakeDream(u, ev);
+      ev.push({ t: 'resist', uid: u.uid, dream: true });
+      return true;
+    }
     const p = u ? oddsRes(s, u.side) : 0;
     if (!p || (s.evalMode ? p <= 0.5 : rngNext(s) >= p)) return false;
     ev.push({ t: 'resist', uid: u.uid });
@@ -3399,7 +3693,7 @@
   }
   /** 필사즉생: 이순신의 다음 차례까지 그 편은 체력 1로 버틴다 */
   const stands = (s, sd) => Object.values(s.units).some(u => u.side === sd && u.st.stand);
-  const holdOut = (s, u, n) => (n >= u.hp && stands(s, u.side) ? Math.max(0, u.hp - 1) : n);
+  const holdOut = (s, u, n) => (n >= u.hp && (u.st.deathless || stands(s, u.side)) ? Math.max(0, u.hp - 1) : n);
   /** 신은 주사위를 던지지 않는다(아인슈타인): 이 편을 향한 공격에는 치명타가 없다 */
   const noDice = (s, sd) => s.board[sd].some(x => x != null && CHAR[s.units[x].cid].trait === 'certain');
   /** 피해 1회. attack=true 면 인물 공격(방패 들기 대상), 아니면 마법 고정 피해. */
@@ -3422,6 +3716,7 @@
   function dealOne(s, srcUid, tgtUid, raw, ev, opts) {
     let t = s.units[tgtUid];
     if (!t) return null;
+    const raw0 = raw;
     if (!opts.noClimax) raw *= climaxMul(s); // 이야기의 절정: 늦은 라운드일수록 모든 피해가 커진다
     let redirected = null,
       deflected = false;
@@ -3446,6 +3741,13 @@
       }
     }
     if (opts.attack && srcU && srcU.side !== t.side) collectCoins(s, srcU, opts.kind, ev);
+    if (opts.attack && srcU && srcU.side !== t.side && opts.sel !== 'belly') gatherKarma(s, srcU, t, raw0, opts, ev);
+    if (dreaming(t) && (opts.attack ? !srcU || srcU.side !== t.side : opts.kind === 'spell')) {
+      wakeDream(t, ev);
+      const h = popBubble(t, srcUid, opts.kind, ev, { redirectedFrom: redirected, deflected, hitIndex: opts.hitIndex || 0, spell: opts.spell, linkFrom: opts.from, shareFrom: opts.from, fu: opts.fu });
+      h.dream = true;
+      return h;
+    }
     if (t.st.bubble && !opts.billyPierce) return popBubble(t, srcUid, opts.kind, ev, {
       redirectedFrom:redirected, deflected, hitIndex:opts.hitIndex || 0, spell:opts.spell, extra:opts.extra,
       linkFrom:opts.from, shareFrom:opts.from, fu:opts.fu
@@ -3492,6 +3794,8 @@
     // 외톨이 사냥(사냥꾼)
     const lone = !!opts.attack && !!srcU && srcU.side !== t.side && CHAR[srcU.cid].trait === 'lone' && isAlone(s, t);
     if (lone) mult *= 1 + CHAR.hunter.loneUp;
+    if (opts.attack && srcU && srcU.st.calm && srcU.side !== t.side) mult *= 1 - RULES.CALM; // 잠잠하라
+    if (t.st.load >= 9) mult *= 1 - RULES.LOAD_CUT; // 하중 9
     if(t.st.oath)mult*=1-CHAR.heimdall.skill.oathCut;
     if (t.st.vow > 0) mult *= 1 - RULES.VOW_CUT; // 맞받아치기
     const known = opts.attack && srcU && srcU.side !== t.side ? adaptCut(s, t.side, srcU.cid + ':' + opts.kind) : 0;
@@ -3551,7 +3855,7 @@
           mult *= 1 - (1 - vigM) * (1 - r0);
         } else if (!crit) mult *= vigM;
       }
-      const def = opts.billyPierce?0:Math.min(0.9, t.def + (t.guard ? RULES.GUARD_DEF : 0) + oddsDef(s, t.side)) * (srcU ? Math.max(0, 1 - RULES.PIERCE * srcU.st.pierce_n) : 1); // 파갑 신무: 방어 무시
+      const def = opts.billyPierce?0:Math.min(0.9, defOf(t) + (t.guard ? RULES.GUARD_DEF : 0) + oddsDef(s, t.side)) * (1 - (opts.pierce || 0)) * (srcU ? Math.max(0, 1 - RULES.PIERCE * srcU.st.pierce_n) : 1); // 파갑 신무: 방어 무시
       dmg = Math.max(1, Math.round(raw * (1 - def) * mult));
     } else {
       mult *= vigM;
@@ -3572,6 +3876,7 @@
     }
     // 고통 분담(성배 기사): 적에게 받는 피해 일부를 성배 기사가 대신 받는다
     let shareU = null,
+      cover = null,
       shareN = 0;
     if (
       dmg > 1 &&
@@ -3579,11 +3884,11 @@
       !opts.link &&
       (opts.attack ? srcU && srcU.side !== t.side : opts.kind === 'spell' || opts.kind === 'break' || opts.kind === 'superbreak')
     ) {
-      const g = opts.sel==='belly'?null:shareGuard(s, t);
-      if (g) {
-        shareN = Math.round(dmg * RULES.SHARE_RATE);
+      cover = opts.sel==='belly'?null:coverOf(s, t);
+      if (cover) {
+        shareN = Math.round(dmg * cover.rate);
         if (shareN > 0) {
-          shareU = g.uid;
+          shareU = cover.g.uid;
           dmg -= shareN;
         }
       }
@@ -3711,6 +4016,7 @@
       }
     }
     if (hpLoss > 0 && t.hp > 0) wakeGravity(s, t);
+    if (CHAR[t.cid].trait === 'burden' && t.hp > 0) addStrain(s, t, opts.burden || dmg, ev);
     // 특성 추가 공격 예약: 흡혈귀 피의 갈증 (체력이 깎일 때마다 1칸) / 검무사 연무 (적 인물이 절반 아래로 떨어질 때)
     if (hpLoss > 0 && t.hp > 0 && !CHAR[t.cid].summon) {
       if (CHAR[t.cid].trait === 'thirst') {
@@ -3727,7 +4033,8 @@
         if (any) ev.push({ t: 'halfDrop', uid: t.uid });
       }
     }
-    const monkUid = t.uid;
+    const monkUid = t.uid,
+      monkSide = t.side;
     if (
       opts.attack &&
       srcU &&
@@ -3768,13 +4075,25 @@
         from: monkUid,
       });
     if (shareU != null && s.phase !== 'over' && s.units[shareU])
-      dealHit(s, srcUid, shareU, shareN * (1 - RULES.SHARE_CUT) * (1 - s.units[shareU].def), ev, {
+    {
+      const h = dealHit(s, srcUid, shareU, shareN * (1 - cover.cut) * (1 - defOf(s.units[shareU])), ev, {
         attack: false,
         kind: 'share',
         noClimax: true,
         noMark: true,
         from: monkUid,
+        burden: shareN,
       });
+      if (h && cover.by !== 'share') h.by = cover.by;
+      // 대속: 대신 받은 고통이 다른 아군의 회복이 된다
+      if (h && cover.by === 'atone' && s.phase !== 'over')
+        for (const w of aliveUnits(s, monkSide)) {
+          const n = w.uid === monkUid || w.uid === shareU || CHAR[w.cid].noHeal ? 0 : Math.min(Math.round((h.dmg * RULES.ATONE_HEAL) / climaxMul(s)), w.maxhp - w.hp);
+          if (n <= 0) continue;
+          w.hp += n;
+          ev.push({ t: 'heal', uid: w.uid, amount: n, hp: w.hp });
+        }
+    }
     // 반격(결투가): 지정 공격을 맞고 버티면 공격한 적을 곧바로 되받아침. 반격은 다시 반격되지 않는다.
     if (srcU && opts.attack && !opts.counter && !mirrored && (CHAR[t.cid].trait === 'counter' || t.st.horn) && srcU.side !== t.side && !s.assault) {
       const natural=CHAR[t.cid].trait==='counter' && opts.sel==='T' && (CHAR[srcU.cid].reach==='melee'||t.st.vow>0);
@@ -3902,6 +4221,10 @@
       t.st.share = 0;
       ev.push({ t: 'shareOff', uid: t.uid, why: 'break' });
     }
+    if (t.st.shoulder) {
+      t.st.shoulder = 0;
+      ev.push({ t: 'shoulderOff', uid: t.uid, why: 'break' });
+    }
     // 다운: 실드 최대치만큼 행동 순서에서 뒤로 밀린다 (실드 60이면 한 차례 통째로)
     if (s.tl[t.uid]) {
       const push = Math.max(RULES.DOWN_MIN, (t.toughMax || 0) / RULES.DOWN_REF);
@@ -3968,14 +4291,16 @@
     if (!h || h.bubble || h.mirrored) return;
     h.strong = r.strong;
     h.notes = Array.from({ length: r.n }, (_, i) => base / r.n + (r.strong.includes(i) ? RULES.FORTE_MUL : 0));
-    const u = s.units[h.uid];
-    if (!r.strong.length || !u || s.phase === 'over' || CHAR[u.cid].passive || u.st.stun || shrug(s, u, ev)) return;
+    if (!r.strong.length || s.phase === 'over') return;
+    const u = bearer(s, s.units[h.uid], ev);
+    if (!u || CHAR[u.cid].passive || u.st.stun || u.st.shoulder || shrug(s, u, ev)) return;
     u.st.stun = 1;
     ev.push({ t: 'stun', uid: u.uid });
   }
   /** 서리 쌓기. 5가 되면 얼어붙고 서리는 0. 이미 얼어 있으면 쌓이지 않는다. */
   function addFrost(s, u, n, ev) {
-    if (!u || u.st.frozen || shrug(s, u, ev)) return;
+    u = bearer(s, u, ev);
+    if (!u || u.st.frozen || u.st.shoulder || shrug(s, u, ev)) return;
     u.st.frost = Math.min(RULES.FROST_MAX, u.st.frost + n);
     ev.push({ t: 'status', uid: u.uid, key: 'frost', n, total: u.st.frost });
     if (u.st.frost >= RULES.FROST_MAX) {
@@ -3998,7 +4323,7 @@
     if (i < 0 || !s.units[u.uid]) return;
     const { slot } = s.traps[i];
     s.traps = s.traps.filter((_, k) => k !== i);
-    if (!CHAR[u.cid].passive && !shrug(s, u, ev)) u.st.snare = 1;
+    if (!CHAR[u.cid].passive && !u.st.shoulder && !shrug(s, u, ev)) u.st.snare = 1;
     ev.push({ t: 'trapSpring', uid: u.uid, side: u.side, slot, held: u.st.snare });
   }
   /** 손의 인물을 무대에 세운다. 바통 터치로 돌아왔던 인물은 그때의 체력으로 나온다 */
@@ -4251,8 +4576,8 @@
       }
       case 'bubble':
       case 'iceTag': {
-        const u = s.units[ctx.target.uid];
-        if (!u) return;
+        const u = op === 'iceTag' ? bearer(s, s.units[ctx.target.uid], ev) : s.units[ctx.target.uid];
+        if (!u || (op === 'iceTag' && u.st.shoulder)) return;
         if (op === 'bubble' && !u.st.bubble) {
           u.st.bubble = 1;
           ev.push({t:'bubble', uid:u.uid});
@@ -4561,7 +4886,7 @@
       }
       case 'levitate': {
         // 뉴턴: 적 1명을 띄운다. 제 차례가 오면 떨어진다 (fallDown)
-        const u = s.units[ctx.target.uid];
+        const u = bearer(s, s.units[ctx.target.uid], ev);
         if (!u || shrug(s, u, ev)) return;
         u.st.lift = ctx.self;
         ev.push({ t: 'lift', uid: u.uid, from: ctx.self });
@@ -4675,7 +5000,7 @@
         return;
       }
       case 'bomb': {
-        const u = ctx.target && s.units[ctx.target.uid];
+        const u = bearer(s, ctx.target && s.units[ctx.target.uid], ev);
         if (!u || u.st.bomb || (u.side !== side && shrug(s, u, ev))) return;
         u.st.bomb = 1;
         ev.push({ t: 'bombSet', uid: u.uid });
@@ -4968,7 +5293,7 @@
       }
       case 'puppet': {
         // 인형술사 꼭두각시
-        const u = ctx.target && s.units[ctx.target.uid];
+        const u = bearer(s, ctx.target && s.units[ctx.target.uid], ev);
         if (!u || (u.side !== side && shrug(s, u, ev))) return;
         u.st.puppet = 1;
         u.puppetT = ctx.target.uid2 != null ? ctx.target.uid2 : null;
@@ -5156,8 +5481,9 @@
       }
       case 'implant': {
         // 주술사: 내 인물 한 명의 속성을 적의 약점으로 새긴다
-        for (const t of select(s, side, fx[1], ctx)) {
-          const u = s.units[t];
+        for (const t0 of select(s, side, fx[1], ctx)) {
+          const u = bearer(s, s.units[t0], ev),
+            t = u && u.uid;
           if (!u || !CHAR[u.cid].el) continue;
           const el = pickImplant(s, side, u);
           if (!el || (u.side !== side && shrug(s, u, ev))) continue;
@@ -5481,6 +5807,7 @@
             u.st.stun +
             u.st.grav +
             u.st.lift +
+            u.st.calm +
             u.st.paintY +
             u.st.paintB +
             u.st.fear;
@@ -5505,6 +5832,7 @@
             u.st.stun =
             u.st.grav =
             u.st.lift =
+            u.st.calm =
             u.st.paintY =
             u.st.paintB =
             u.st.fear =
@@ -5518,11 +5846,14 @@
         return;
       }
       case 'status': {
-        for (const t of select(s, side, fx[1], ctx)) {
-          const u = s.units[t];
-          if (!u || s.phase === 'over') continue;
+        for (const t0 of select(s, side, fx[1], ctx)) {
+          if (s.phase === 'over') continue;
           const key = fx[2],
-            n = fx[3];
+            n = fx[3],
+            w0 = s.units[t0],
+            u = w0 && FLOWER_DEBUFF[key] && w0.side !== side ? bearer(s, w0, ev) : w0;
+          if (!u) continue;
+          const t = u.uid;
           if (FLOWER_DEBUFF[key] && u.side !== side && shrug(s, u, ev)) continue;
           if (key === 'haste' && u.st.haste === 0 && s.tl[t]) {
             // 속도 변화: 남은 행동 값을 속도 비율로 다시 계산
@@ -5542,6 +5873,144 @@
           ev.push({ t: 'status', uid: t, key, n, total: u.st[key], flagSrc: key === 'taunt' ? u.st.flagSrc || 0 : undefined });
           if (key === 'paintY' || key === 'paintB') popPaint(s, s.units[ctx.self], u, ev);
         }
+        return;
+      }
+      case 'karma': {
+        // 석가모니 탄지: 가장 강한 업보 하나가 깨어난다
+        const u = s.units[ctx.self],
+          foe = s.units[ctx.target.uid];
+        if (!u || !foe || !foe.karma || !foe.karma.length || s.phase === 'over') return;
+        const k = foe.karma.reduce((a, b) => (karmaPower(b) > karmaPower(a) ? b : a)),
+          power = karmaPower(k);
+        foe.karma = foe.karma.map(x => (x === k ? { ...x, f: x.f + 1 } : x));
+        const h = fireKarma(s, u, foe, k, power, ev, 0);
+        if (h) ctx.dealt = (ctx.dealt || 0) + h.dmg;
+        return;
+      }
+      case 'nirvana': {
+        // 석가모니 삼천대천세계: 모두 치고, 저마다 저지른 공격을 한꺼번에 돌려받는다
+        const u = s.units[ctx.self];
+        if (!u) return;
+        const foes = select(s, side, 'enemies', ctx).map(id => ({ uid: id, n: (s.units[id].karma || []).length }));
+        ev.push({ t: 'nirvana', uid: u.uid, foes });
+        for (const { uid, n } of foes) {
+          const foe = s.units[uid];
+          if (s.phase === 'over' || !s.units[u.uid]) return;
+          if (!foe) continue;
+          const list = foe.karma || [];
+          foe.karma = [];
+          foe.st.karma = 0;
+          const h = dealHit(s, u.uid, uid, effAtk(u) * fx[1] * (ctx.mul || 1) + ctx.bonus, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          if (h) ctx.dealt = (ctx.dealt || 0) + h.dmg;
+          list.forEach((k, i) => {
+            if (s.phase !== 'over' && s.units[uid] && s.units[u.uid]) fireKarma(s, u, foe, k, k.p * fx[2], ev, i);
+          });
+          const w = n >= RULES.KARMA_MAX && s.phase !== 'over' && s.units[uid] ? bearer(s, foe, ev) : null;
+          if (w && !CHAR[w.cid].passive && !w.st.stun && !w.st.shoulder && !shrug(s, w, ev)) {
+            w.st.stun = 1;
+            ev.push({ t: 'stun', uid: w.uid });
+          }
+        }
+        return;
+      }
+      case 'dream': {
+        const u = s.units[ctx.target.uid];
+        if (!u) return;
+        u.st.dream = fx[2];
+        if (u.uid === ctx.self) (ctx.fresh ||= {}).dream = true;
+        ev.push({ t: 'dream', uid: u.uid, n: fx[2] });
+        return;
+      }
+      case 'atone': {
+        const u = s.units[ctx.target.uid];
+        if (!u) return;
+        for (const w of aliveUnits(s, side))
+          if (w !== u && w.st.atoneSrc === ctx.self) {
+            w.st.atone = w.st.atoneSrc = 0;
+            ev.push({ t: 'atoneOff', uid: w.uid });
+          }
+        u.st.atone = fx[2];
+        u.st.atoneSrc = ctx.self;
+        ev.push({ t: 'atone', uid: u.uid, from: ctx.self, n: fx[2] });
+        return;
+      }
+      case 'shoulder': {
+        const u = s.units[ctx.self];
+        if (!u) return;
+        u.st.shoulder = fx[1];
+        ev.push({ t: 'shoulder', uid: u.uid, n: fx[1] });
+        return;
+      }
+      case 'heavens': {
+        // 아틀라스 천공의 붕괴
+        const u = s.units[ctx.self];
+        if (!u) return;
+        const load = u.st.load,
+          full = load >= RULES.LOAD_MAX,
+          raw = effAtk(u) * (fx[1] + fx[2] * load) * (ctx.mul || 1) + ctx.bonus,
+          foes = select(s, side, 'enemies', ctx);
+        ev.push({ t: 'heavens', uid: u.uid, load, foes });
+        u.st.load = u.st.strain = 0;
+        ev.push({ t: 'load', uid: u.uid, n: 0 });
+        for (const id of foes) {
+          const w = s.units[id];
+          if (s.phase === 'over' || !s.units[u.uid]) return;
+          if (!w) continue;
+          if ((w.shield > 0 || w.ward > 0) && !dreaming(w)) {
+            ev.push({ t: 'shieldOff', uid: id, amount: w.shield + (w.ward || 0), why: 'break' });
+            w.shield = w.ward = w.st.wardT = 0;
+          }
+          const h = dealHit(s, u.uid, id, raw, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus, pierce: full ? 0.7 : 0 });
+          if (h) ctx.dealt = (ctx.dealt || 0) + h.dmg;
+          const v = full && s.phase !== 'over' && s.units[id] ? bearer(s, w, ev) : null;
+          if (v && !CHAR[v.cid].passive && !v.st.stun && !v.st.shoulder && !shrug(s, v, ev)) {
+            v.st.stun = 1;
+            ev.push({ t: 'stun', uid: v.uid });
+          }
+        }
+        return;
+      }
+      case 'supper': {
+        // 예수 최후의 만찬: 자신은 쓰러지고 모두가 일어난다
+        const u = s.units[ctx.self],
+          sd = s.sides[side];
+        if (!u) return;
+        sd.supper = 1;
+        const fallen = sd.grave.filter(cid => !CHAR[cid].wide);
+        sd.grave = sd.grave.filter(cid => CHAR[cid].wide);
+        ev.push({ t: 'supper', uid: u.uid, side, fallen: fallen.slice() });
+        s.holdWin = true;
+        u.hp = 0;
+        killUnit(s, u, ev, null);
+        for (const cid of fallen.reverse()) {
+          const want = CHAR[cid].row === 'front' ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2],
+            slot = want.find(i => vacant(s, side, i));
+          if (slot != null) {
+            const w = spawnUnit(s, side, cid, slot, 'revive');
+            w.hp = Math.max(1, Math.ceil(w.maxhp * fx[1]));
+            ev.push({ t: 'summon', uid: w.uid, side, slot, cid, revive: true, hp: w.hp });
+            windShield(s, w, ev);
+            springTrap(s, w, ev);
+          } else if (sd.hand.length < RULES.HAND_MAX) {
+            const hp = Math.ceil(Math.round(CHAR[cid].hp * RULES.HP_MUL * (s.hpMul ? s.hpMul[side] : 1)) * fx[1]);
+            sd.bench = [...sd.bench, { cid, hp, form: 0 }];
+            sd.hand.push('u:' + cid);
+            ev.push({ t: 'handBack', side, cid, hp });
+          } else sd.grave.push(cid);
+        }
+        for (const w of aliveUnits(s, side)) {
+          if (CHAR[w.cid].passive) continue;
+          const n = CHAR[w.cid].noHeal || (w.st && ev.some(e => e.t === 'summon' && e.uid === w.uid && e.revive)) ? 0 : w.maxhp - w.hp;
+          if (n > 0) {
+            w.hp += n;
+            ev.push({ t: 'heal', uid: w.uid, amount: n, hp: w.hp });
+          }
+          if (CHAR[w.cid].summon) continue;
+          w.st.eternal = 1;
+          ev.push({ t: 'eternal', uid: w.uid, on: true });
+        }
+        s.holdWin = false;
+        checkWin(s, ev);
         return;
       }
       case 'extraTurn': {
@@ -5860,7 +6329,7 @@
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' || f[0] === 'origin' || f[0] === 'starry' ||
+        f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' || f[0] === 'origin' || f[0] === 'starry' || f[0] === 'nirvana' || f[0] === 'heavens' ||
         f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'crane' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
@@ -6004,7 +6473,7 @@
       mul,
       addMul,
       superMul: d.superMul || 1,
-      dragon:u.st.dragon, sunForm:u.st.form, volley: a.kind === 'ult' && u.cid!=='kael' && u.cid!=='phoenix' && u.cid!=='leviathan' && u.cid!=='atlas' ? VOLLEY_N : 0,
+      dragon:u.st.dragon, sunForm:u.st.form, volley: a.kind === 'ult' && u.cid!=='kael' && u.cid!=='phoenix' && u.cid!=='leviathan' && u.cid!=='atlas' && !CHAR[u.cid].huge ? VOLLEY_N : 0,
     };
     const quarry=s.units[ctx.target.uid];
     const held=u.st.prey;
@@ -6151,6 +6620,13 @@
       }
       if (u.st.vow > 0 && a.kind !== 'ult') u.st.vow--;
       if (u.st.share > 0 && a.kind !== 'skill' && !--u.st.share) ev.push({ t: 'shareOff', uid: u.uid, why: 'time' });
+      if (u.st.shoulder > 0 && a.kind !== 'skill' && !--u.st.shoulder) ev.push({ t: 'shoulderOff', uid: u.uid, why: 'time' });
+      if (u.st.dream > 0 && !ctx.fresh?.dream && !--u.st.dream) ev.push({ t: 'dreamOff', uid: u.uid, why: 'time' });
+      if (u.st.atone > 0 && !--u.st.atone) {
+        u.st.atoneSrc = 0;
+        ev.push({ t: 'atoneOff', uid: u.uid });
+      }
+      if (attack && u.st.calm) u.st.calm = 0;
       if (u.st.aim > 0 && attack) u.st.aim = 0;
       if (u.st.imbue > 0 && attack) {
         u.st.imbue--;
@@ -6291,6 +6767,7 @@
       if (side.discount) {
         side.discount = 0;
       }
+      if (ci.char.huge) makeRoom(s, sd, a.target.slot, ev);
       enterField(s, sd, ci.cid, a.target.slot, ev);
     } else {
       const twice = side.echo && eid !== 'echo';
@@ -6404,7 +6881,8 @@
       enemyRangedOff = 0,
       maxHit = 0;
     const plan = s.sides[sd].plan,
-      dread = s.board[1 - sd].some(x => x != null && s.units[x].cid === 'musashi');
+      dread = s.board[1 - sd].some(x => x != null && s.units[x].cid === 'musashi'),
+      watched = seesKarma(s, 1 - sd);
     for (const e of s.board[1 - sd])
       if (e != null && !CHAR[s.units[e].cid].passive) {
         const eu = s.units[e];
@@ -6457,6 +6935,12 @@
         st.dirge * 2.4 -
         (st.fear ? st.fear * 1.2 + (dread ? st.fear * st.fear * 1.6 : 0) : 0) - // 두려움: 무사시가 무대에 있으면 가득 찰수록 위태롭다
         st.grav * 1.6 -
+        (st.calm ? off * 0.5 : 0) -
+        (st.karma && watched ? u.karma.reduce((n, k) => n + k.p, 0) * 0.42 : 0) + // 업보: 석가모니가 되돌려 줄 몫
+        (st.dream ? 7 + maxHit * 0.4 : 0) + (st.eternal ? 11 : 0) +
+        (st.atone ? 7 + maxHit * 0.35 + (u.hp < u.maxhp * 0.45 ? 6 : 0) : 0) +
+        (st.shoulder ? (6 + 9 * Math.max(0, realUnits(s, sd).length - 1)) * (0.6 + 0.2 * st.shoulder) : 0) +
+        (st.load || 0) * 2.6 -
         (st.paintY + st.paintB) * 2.4 -
         (st.lift ? Math.min(u.hp, effAtk(s.units[st.lift]) * (CHAR.newton.skill.fall + CHAR.newton.skill.fallPer * st.grav) * (1 - u.def) * (fieldOn(s, sd, 'gravity') ? RULES.FIELD.GRAV_FALL : 1)) * 0.9 : 0) + // 중력 · 떨어질 때 받을 피해
         (st.stand ? realUnits(s, sd).reduce((n, w) => n + 1.2 + Math.max(0, 16 - w.hp) * 0.5, 0) : 0) + // 필사즉생
@@ -6550,7 +7034,13 @@
           ((st.double ? 1 : 0) + (st.empower ? 1 : 0) + (st.warcry ? 1 : 0) + (st.focus ? 0.6 : 0) + (st.aim ? 1 : 0) + (st.atkup ? 0.6 : 0)); // 빌드업: 궁극기 직전에 쌓은 강화
       sc += v;
     }
+    if (s.hasTomb)
+      for (const k in s.units) {
+        const m = s.units[k];
+        if (m.tomb && m.side === sd) sc += (CHAR.jesus.hp * RULES.HP_MUL + 20) * [0.34, 0.5, 0.7][Math.min(2, m.st.day)];
+      } // 무덤: 곧 돌아올 예수
     const side = s.sides[sd];
+    for (const b of side.bench) if (side.hand.includes('u:' + b.cid)) sc += 5 + b.hp * 0.45; // 손으로 돌아온 인물
     let need = 0,
       hv = 0;
     for (const c of side.hand) {
@@ -6652,6 +7142,13 @@
         return left<=0?-10:left<=25?6:['engineer','druid'].includes(t.cid)?3:0;
       }
       if(u?.cid==='atlas')return a.kind==='skill'?2:0;
+      if(u?.cid==='celestial')return a.kind==='ult'?(u.st.load-4)*1.5:0; // 하중을 모아 던진다
+      if(u?.cid==='shakyamuni'&&a.kind==='ult')return aliveUnits(s,1-u.side).reduce((n,w)=>n+(w.st.karma||0),0)*1.2-6;
+      if(u?.cid==='jesus'&&a.kind==='ult'){
+        // 만찬은 여럿이 쓰러졌거나 스스로 곧 쓰러질 때
+        const lost=s.sides[u.side].grave.length, others=realUnits(s,u.side).length-1;
+        return (u.hp<u.maxhp*.3?14:-26)+lost*9+(others?0:-40);
+      }
       if(u?.cid==='kael')return a.kind==='ult'?25:a.kind==='skill'?6:0;
       if(u?.cid==='elise' && a.kind==='skill')return u.hp>u.maxhp*.35?3:0;
       if(u?.cid==='duelist' && a.kind==='ult' && !u.st.vow)
@@ -6711,6 +7208,7 @@
     const sd = authorSide(s.current),
       side = s.sides[sd],
       ink = inkOf(s, sd) - cardInfo(a.card).cost;
+    if (a.type === 'card' && a.card.startsWith('u:') && CHAR[a.card.slice(2)].huge) return 14; // 신의 강림: 비켜선 아군은 곧 다시 나온다
     // 거인왕이 설 나란한 두 칸을 남겨 둔다
     if (a.target?.slot < 3 && a.card !== 'u:atlas' && (side.hand.includes('u:atlas') || side.deck.includes('u:atlas'))) {
       const open = widePlaces(s, sd);
@@ -7011,8 +7509,8 @@
   /** 선발 3명을 앞줄/뒷줄 추천 자리에 놓는다. 앞줄 가운데(1)부터. */
   function autoFormation(starters, giant) {
     const f = {},
-      front = giant ? [2, 0, 1] : [1, 0, 2],
-      back = [4, 3, 5];
+      front = giant === 'huge' ? [2, 1, 0] : giant ? [2, 0, 1] : [1, 0, 2],
+      back = giant === 'huge' ? [5, 4, 3] : [4, 3, 5]; // 신이 내려올 네 칸의 옆줄부터 채운다
     starters.forEach(cid => {
       const want = CHAR[cid].row === 'front' ? front : back,
         other = want === front ? back : front;
@@ -7426,6 +7924,30 @@
     chars:['knight','pyro','bard','gogh','priest','bannerman'],
     spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','ward','ward','double','chain'],
     plan:{core:['gogh'],setup:['manuscript','invite'],hold:['inspire','double']} },
+  { id:'bodhi', name:'보리수 아래', edition:'신규', desc:'석가모니가 내려오면 적은 때릴수록 업보가 쌓인다. 삼장이 오래 버티며 맞아 주는 동안 업보를 모으고, 업보가 가득 찬 적이 많을 때 삼천대천세계를 열자.',
+    chars:['monk','scribe','acrobat','shakyamuni','hexer','bladedancer'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','ward','ward','double','chain'],
+    plan:{core:['shakyamuni'],setup:['manuscript','invite'],hold:['inspire']} },
+  { id:'stillpond', name:'물 위의 달', edition:'신규', desc:'아군이 꿈속에서 한 대 맞을 때마다 업보가 두 개씩 쌓인다. 탄지로 가장 센 업보를 거듭 깨우고, 적이 한 번 크게 휘두르면 바로 돌려주자.',
+    chars:['acrobat','blacksmith','miko','shakyamuni','marshal','lumi'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','ward','ward','double','chain'],
+    plan:{core:['shakyamuni'],setup:['manuscript','invite'],hold:['inspire']} },
+  { id:'thirdday', name:'셋째 날 아침', edition:'신규', desc:'예수가 가장 아픈 아군의 고통을 대신 진다. 쓰러져도 무덤에서 사흘 동안 아군을 일으키니, 가웨인과 토르발로 버티며 나머지 아군을 살려 두자.',
+    chars:['knight','miko','bard','jesus','vampire','warrior'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','ward','ward','double','chain'],
+    plan:{core:['jesus'],setup:['manuscript','invite'],hold:['double']} },
+  { id:'upperroom', name:'다락방의 불빛', edition:'신규', desc:'공명과 포르투나로 몰아치다가, 쓰러진 아군이 둘 이상이면 만찬을 차려 모두를 일으킨다. 영생을 두른 아군이 무덤을 지키게 하자.',
+    chars:['strategist','acrobat','blacksmith','jesus','knight','gambler'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','ward','ward','double','chain'],
+    plan:{core:['jesus'],setup:['manuscript','invite'],hold:['double']} },
+  { id:'firmament', name:'하늘을 진 어깨', edition:'신규', desc:'천공의 아틀라스가 모두의 피해를 짊어지고 하중을 쌓는다. 하중이 3 · 6 · 9가 될 때마다 하늘이 출렁이고, 가득 차면 천공의 붕괴가 전장을 쓸어버린다.',
+    chars:['archer','bard','bannerman','celestial','knight','grail'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','ward','ward','double','chain'],
+    plan:{core:['celestial'],setup:['manuscript','invite'],hold:['inspire']} },
+  { id:'pleiades', name:'일곱 별의 딸들', edition:'신규', desc:'거인의 어깨로 약한 아군을 감싸고 그 사이에 몰아친다. 많이 맞을수록 하중이 빨리 차니, 세라의 회복으로 오래 버티게 하자.',
+    chars:['bannerman','bard','priest','celestial','lancer','stormgod'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','ward','delay','double','expose'],
+    plan:{core:['celestial'],setup:['manuscript','invite'],hold:['inspire']} },
   { id:'wheatfield', name:'까마귀 나는 밀밭', edition:'신규', desc:'광역 공격으로 온 무대를 물들이는 덱. 고흐가 적 모두에게 파랑을 칠해 두면 별이 빛나는 밤이 훨씬 아프다. 살로메와 멀린이 함께 몰아치고, 아서가 고흐의 차례를 늘린다.',
     chars:['alchemist','knight','pyro','gogh','marshal','mage'],
     spells:['invite','invite','haste','haste','manuscript','manuscript','fireball','fireball','inspire','inspire','double','ward','meteor','chain'],
@@ -7437,7 +7959,7 @@
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber', 'drumbeat']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr', 'noryang']],
-  ['주력 딜러덱', ['yellowhouse', 'wheatfield', 'beagle', 'descent', 'principia', 'heavysky', 'guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['주력 딜러덱', ['bodhi', 'stillpond', 'thirdday', 'upperroom', 'firmament', 'pleiades', 'yellowhouse', 'wheatfield', 'beagle', 'descent', 'principia', 'heavysky', 'guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw', 'scars']],
 ];
@@ -7480,6 +8002,11 @@
   /** 편성 규칙에 어긋난 까닭. 맞으면 '' — 전설은 한 명뿐이고, 전설이 있으면 영웅은 못 두고 희귀는 LEGEND_RARE 명까지 */
   function teamLimit(team) {
     const n = rar => team.filter(c => CHAR[c] && CHAR[c].rar === rar).length;
+    if (n('myth')) {
+      if (n('myth') > 1) return '신화는 편성에 1명까지';
+      if (n('legend') || n('epic')) return '신화는 영웅 · 전설과 함께 편성할 수 없음';
+      if (n('rare') > RULES.LEGEND_RARE) return RULES.LEGEND_RARE ? `신화가 있으면 희귀는 ${RULES.LEGEND_RARE}명까지` : '신화와 희귀는 함께 편성할 수 없음';
+    }
     if (n('legend') > 1) return '전설은 편성에 1명까지';
     if (n('legend') && n('epic')) return '전설과 영웅은 함께 편성할 수 없음';
     if (n('legend') && n('rare') > RULES.LEGEND_RARE) return RULES.LEGEND_RARE ? `전설이 있으면 희귀는 ${RULES.LEGEND_RARE}명까지` : '전설과 희귀는 함께 편성할 수 없음';
@@ -7509,7 +8036,7 @@
   function buildTeam(picks, spells) {
     // picks: 인물 id 6개, 앞 3개가 선발 (희귀 1명까지 · 영웅·전설 불가 → 후보로 내림)
     picks = normTeam(picks);
-    return { deck: picks.map(c => 'u:' + c).concat((spells || BASE_SPELLS).slice()), formation: autoFormation(picks.slice(0, 3), picks.some(c => CHAR[c]?.wide)) };
+    return { deck: picks.map(c => 'u:' + c).concat((spells || BASE_SPELLS).slice()), formation: autoFormation(picks.slice(0, 3), picks.some(c => CHAR[c]?.huge) ? 'huge' : picks.some(c => CHAR[c]?.wide)) };
   }
   /* ---------- 덱 추천 ----------
    무작위 편성끼리 수만 판을 붙여 잰 값 (단위: 승률 %p).
@@ -7840,6 +8367,9 @@
   {"id":"hero_lever","hp":1,"fields":[],"level":10,"ch":7,"foe":"원을 그리는 노인","name":"움직이는 지구","desc":"아르키메데스는 공격할 때마다 깨달음을 쌓고, 궁극기를 쓰면 쌓은 만큼 도형을 떨어뜨린다. 깨달음이 많이 쌓이기 전에 쓰러뜨리고, 지렛대에 앞뒤가 뒤집혀도 버틸 뒷줄을 세우자.","deck":"lever","face":"archimedes","boss":true},
   {"id":"hero_guernica","hp":1,"fields":[],"level":10,"ch":8,"foe":"세상을 조각내는 화가","name":"오려 붙인 비명","desc":"피카소는 때릴 때마다 공격력을 훔치고, 나쁜 효과가 여러 가지 걸린 아군을 크게 다치게 한다. 게르니카가 완성되기 전에 정화하거나 쓰러뜨리자.","deck":"guernica","face":"picasso","boss":true},
   {"id":"hero_yellowhouse","hp":1,"fields":[],"level":10,"ch":8,"foe":"별을 세는 화가","name":"노란 집","desc":"노랑과 파랑이 한 아군에게 모이면 터진다. 한 색이 칠해진 아군을 정화로 씻어 내고, 고흐가 네 번째로 행동하기 전에 쓰러뜨리거나 행동을 늦추자.","deck":"yellowhouse","face":"gogh","boss":true},
+  {"id":"hero_bodhi","hp":1,"fields":[],"level":10,"ch":8,"foe":"눈을 감은 자","name":"보리수 아래","desc":"석가모니 앞에서 휘두른 공격은 업보가 되어 돌아온다. 센 공격을 여러 번 나누지 말고, 한 인물에게 업보 4개가 쌓이기 전에 쓰러뜨리자.","deck":"bodhi","face":"shakyamuni","boss":true},
+  {"id":"hero_thirdday","hp":1,"fields":[],"level":10,"ch":8,"foe":"빈 무덤","name":"셋째 날 아침","desc":"예수를 쓰러뜨려도 셋째 날에 돌아온다. 무덤이 남아 있는 동안 나머지 적을 모두 쓰러뜨리면 그대로 이긴다.","deck":"thirdday","face":"jesus","boss":true},
+  {"id":"hero_firmament","hp":1,"fields":[],"level":10,"ch":8,"foe":"하늘을 진 자","name":"하늘을 진 어깨","desc":"천공의 아틀라스는 맞을수록 무거워지고 강해진다. 하중이 가득 차기 전에 몰아치고, 쓰러질 때 무너지는 하늘에 대비해 체력을 남겨 두자.","deck":"firmament","face":"celestial","boss":true},
   {"id":"hero_beagle","hp":1,"fields":[],"level":10,"ch":8,"foe":"핀치를 세는 항해자","name":"비글호의 항해","desc":"다윈은 맞을 때마다 그 속성에 익숙해져 점점 덜 아파한다. 한 속성으로만 때리지 말고 여러 속성을 섞거나, 사피엔스로 진화하기 전에 한꺼번에 몰아치자.","deck":"beagle","face":"darwin","boss":true},
   {"id":"hero_principia","hp":1,"fields":[],"level":10,"ch":8,"foe":"별의 무게를 재는 학자","name":"만유인력","desc":"공중에 뜬 아군은 맞을 때마다 무거워지고, 제 차례에 땅에 처박힌다. 띄워진 아군의 중력을 정화로 지우고, 뉴턴의 체력이 절반이 되면 펼쳐질 중력장에 대비하자.","deck":"principia","face":"newton","boss":true},
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
@@ -7867,7 +8397,7 @@
     'hero_lastbell hero_wildfire hero_sunrise',
     'p17 hero_prodigy hero_vault',
     'clock1 clock2 clock4 hero_titan hero_oneblade hero_twelveships hero_lever clock5',
-    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_beagle hero_yellowhouse hero_principia hero_guernica clock10',
+    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_beagle hero_yellowhouse hero_principia hero_guernica hero_bodhi hero_thirdday hero_firmament clock10',
     's15 p1 p2 p3 p4 p5',
     'p6 p7 p8 p9 p10 p11 p12 p13 p14',
     'clock3 clock6 clock7 clock9',
@@ -7947,8 +8477,9 @@
     const picks = commons.slice(0, 5).concat(rares.length && rand() < 0.75 ? [rares[0]] : [commons[5]]);
     // 선발에 앞줄 인물이 하나는 있게
     if (!picks.slice(0, 3).some(c => CHAR[c].row === 'front')) {
-      const k = picks.findIndex(c => CHAR[c].row === 'front');
+      const k = picks.findIndex(c => CHAR[c].row === 'front' && !isGrand(CHAR[c])); // 영웅 · 전설 · 신화는 선발로 서지 못한다
       if (k >= 3) [picks[0], picks[k]] = [picks[k], picks[0]];
+      else picks[0] = commons.find(c => CHAR[c].row === 'front') || picks[0];
     }
     return picks;
   }
@@ -8027,6 +8558,7 @@
     grav: '중력',
     paintY: '노랑',
     paintB: '파랑',
+    calm: '잠잠하라',
     bounty: '현상금 지속',
     empower: '강화 지속',
     focus: '집중 지속',
@@ -8043,6 +8575,12 @@
     guernica: [[1,'피해','pct',0,10],[2,'나쁜 효과 하나당 추가 피해','pct',0,3]],
     origin: [[1,'피해','pct',0,10],[2,'적응 하나당 추가 피해','pct',0,2]],
     starry: [[1,'피해','pct',0,10],[2,'색이 칠해진 적 추가 피해','pct',0,5]],
+    nirvana: [[1,'피해','pct',0,10],[2,'업보가 되돌아가는 위력','pct',0,3]],
+    heavens: [[1,'피해','pct',0,10],[2,'하중 하나당 추가 피해','pct',0,2]],
+    supper: [[1,'되살아날 때 체력','pct',0.05,1]],
+    dream: [[2,'꿈의 지속','act',1,9]],
+    atone: [[2,'대속의 지속','act',1,9]],
+    shoulder: [[1,'지속','act',1,9]],
     mirrors: [[2,'거울 하나당 피해','pct',0,5]],
     crush: [[1,'피해','pct',0,10],[2,'중력 하나당 추가 피해','pct',0,3],[3,'떠 있던 적 추가 피해','pct',0,5]],
     sunCost: [[1, '쓰는 체력', 'num', 1, 90]],
@@ -8158,6 +8696,8 @@
     ['잉크·증원', 'SUMMON_COST.epic.1', '영웅 증원 최대 비용', 'num', 0, 9],
     ['잉크·증원', 'SUMMON_COST.legend.0', '전설 증원 최소 비용', 'num', 0, 9],
     ['잉크·증원', 'SUMMON_COST.legend.1', '전설 증원 최대 비용', 'num', 0, 9],
+    ['잉크·증원', 'SUMMON_COST.myth.0', '신화 증원 최소 비용', 'num', 0, 9],
+    ['잉크·증원', 'SUMMON_COST.myth.1', '신화 증원 최대 비용', 'num', 0, 9],
     ['잉크·증원', 'LEGEND_RARE', '전설과 함께 둘 수 있는 희귀 수', 'num', 0, 3, ['kw.전설 인물', 'kw.희귀']],
     ['잉크·증원', 'REVIVE_HP', '되살아날 때 체력', 'pct', 0.01, 1, ['sp.revive', 'necromancer.ult']],
     ['잉크·증원', 'EXECUTE_HP', '처형 기준 체력', 'num', 1, 200, ['sp.execute']],
@@ -8248,6 +8788,24 @@
     ['인물 특성', 'EVO_MAX', '다윈: 궁극기가 세는 적응 최대', 'num', 1, 40, ['darwin.ult']],
     ['인물 특성', 'BRUSH_MAX', '고흐 특성: 발동까지 행동 수', 'num', 1, 9, ['gogh.trait']],
     ['인물 특성', 'PAINT_POP', '고흐: 두 색이 터지는 피해', 'pct', 0, 5, ['gogh.trait', 'kw.물감']],
+    ['인물 특성', 'KARMA_MAX', '석가모니: 업보 최대', 'num', 1, 9, ['shakyamuni.trait']],
+    ['인물 특성', 'KARMA_RATE', '석가모니: 업보가 되돌려 주는 비율', 'pct', 0, 3, ['shakyamuni.trait']],
+    ['인물 특성', 'KARMA_FADE', '석가모니: 깨울 때마다 약해지는 비율', 'pct', 0, 1, []],
+    ['인물 특성', 'KARMA_MIN', '석가모니: 업보의 최소 비율', 'pct', 0, 1, ['shakyamuni.basic']],
+    ['인물 특성', 'CALM', '예수 잠잠하라: 다음 공격 피해 감소', 'pct', 0, 1, ['jesus.basic']],
+    ['인물 특성', 'ATONE', '예수 대속: 대신 받는 비율', 'pct', 0, 1, ['jesus.skill', 'kw.대속']],
+    ['인물 특성', 'ATONE_HEAL', '예수 대속: 다른 아군 회복 비율', 'pct', 0, 2, ['jesus.skill']],
+    ['인물 특성', 'TOMB_HEAL', '예수 첫째 날 회복', 'pct', 0, 1, ['jesus.trait']],
+    ['인물 특성', 'TOMB_SHIELD', '예수 둘째 날 방어막', 'pct', 0, 2, ['jesus.trait']],
+    ['인물 특성', 'RISEN_ATK', '예수: 부활한 뒤 공격력 증가', 'pct', 0, 3, ['jesus.trait']],
+    ['인물 특성', 'SHOULDER', '천공의 아틀라스: 대신 받는 비율', 'pct', 0, 1, ['celestial.skill']],
+    ['인물 특성', 'SHOULDER_CUT', '천공의 아틀라스: 대신 받는 피해 감소', 'pct', 0, 1, ['celestial.skill']],
+    ['인물 특성', 'LOAD_HP', '천공의 아틀라스: 하중 하나가 쌓이는 피해', 'pct', 0.02, 1, ['celestial.trait', 'kw.하중']],
+    ['인물 특성', 'LOAD_DEF', '천공의 아틀라스: 하중 3 · 6 방어율 증가', 'pct', 0, 3, ['celestial.trait']],
+    ['인물 특성', 'LOAD_ATK', '천공의 아틀라스: 하중 6 공격력 증가', 'pct', 0, 3, ['celestial.trait']],
+    ['인물 특성', 'LOAD_CUT', '천공의 아틀라스: 하중 9 피해 감소', 'pct', 0, 0.9, ['celestial.trait']],
+    ['인물 특성', 'FU_MUL.rebound', '천공의 아틀라스: 반동 피해', 'pct', 0, 5, ['celestial.trait']],
+    ['인물 특성', 'SKYFALL', '천공의 아틀라스: 쓰러질 때 피해', 'pct', 0, 10, ['celestial.trait']],
     ['인물 특성', 'FU_MUL.gravity', '뉴턴 특성: 중력장을 펼칠 때 피해', 'pct', 0, 5, ['newton.trait']],
     ['인물 특성', 'PITCH_MUL', '모차르트 절대음감 피해', 'pct', 0, 5, ['mozart.trait']],
     ['인물 특성', 'FORTE_RATE', '모차르트 강한 음 확률 (음표마다)', 'pct', 0, 1, ['mozart.trait', 'kw.강한 음']],
@@ -8507,7 +9065,7 @@
     WEAK,
     unitWeakTo,elementOf,
     usesPip,
-    neighbors, occupant, cellsOf, widePlaces, QUAKES,
+    neighbors, occupant, cellsOf, widePlaces, hugeCells, hugeRoom, QUAKES,
     isHidden,
     BASE_DECK,
     BASE_SPELLS,

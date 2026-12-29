@@ -476,7 +476,7 @@ console.log('OK Asura');
  }
  assert.deepEqual(chars,new Set(heroes.map(x=>x.id)));
  assert.deepEqual(spells,new Set(E.SPELLS.map(x=>x.id)));
- assert.equal(debuts.size,22);
+ assert.equal(debuts.size,25);
  console.log('OK',main.length,'main stages,',stages.length-main.length,'bonus battles,',debuts.size,'debut decks');
 }
 
@@ -1015,4 +1015,123 @@ console.log('OK Asura');
   E.act((s.current=String(at(s,0,1).uid),s.phase='unit',s),{type:'unit',kind:'basic',target:{uid:foe.uid}});
   lit.st.paintY=0;assert.equal(lit.st.paintB,1);
   console.log('OK Gogh');
+}
+
+// 신화 세 인물: 네 칸 자리, 업보와 꿈, 대속과 사흘 만의 부활, 하중과 무너지는 하늘.
+// 신화: 네 칸 · 강림 · 석가모니 · 예수 · 천공의 아틀라스
+{
+  const R=E.RULES,C=E.CHAR;
+  const start=(mine,foes,seed=5)=>{const s=E.newGame({seed,formations:[mine,foes]});s.phase='ready';s.stats=null;return s;};
+  const at=(s,side,slot)=>s.units[s.board[side][slot]];
+  const use=(s,u,kind,target={})=>{s.current=String(u.uid);s.phase='unit';u.ult=kind==='ult'?E.ultMaxOf(u):0;s.sides[u.side].ink=5;return E.act(s,{type:'unit',kind,target});};
+  const turn=(s,u)=>{s.phase='ready';for(const k in s.tl)s.tl[k].av=String(k)===String(u.uid)?0:99;return E.advance(s);};
+  const hits=(ev,kind)=>ev.filter(e=>e.t==='hit'&&(!kind||e.kind===kind));
+  const fat=s=>{for(const x of Object.values(s.units)){x.hp=x.maxhp=5000;x.def=0;x.st.vigN=0;}return s;};
+  const aims=(s,u,kind)=>{const c=E.clone(s);c.current=String(u.uid);c.phase='unit';c.sides[u.side].ink=5;return E.unitActionAvailability(c)[kind].targets.map(t=>t.uid);};
+  const near=(a,b,d=.12)=>assert(Math.abs(a/b-1)<d,a+' ~ '+b);
+  let s,g,foe,ev;
+
+  // 네 칸: 한 몸이 네 칸을 차지하고, 광역 공격은 한 번만 맞는다
+  for(const c of ['shakyamuni','jesus','celestial']){
+    assert.equal(C[c].rar,'myth');assert(!E.canStart(c,[]));
+    s=start({0:c,2:'knight',5:'mage'},{1:'warrior',4:'archer'});g=at(s,0,0);
+    assert.deepEqual(E.cellsOf(g),[0,1,3,4]);
+    for(const i of [0,1,3,4])assert.equal(E.occupant(s,0,i),g.uid);
+    assert.equal(E.occupant(s,0,2),at(s,0,2).uid);assert.equal(E.occupant(s,0,5),at(s,0,5).uid);
+    fat(s);ev=use(s,at(s,1,4),'ult');{const n=x=>hits(ev,'ult').filter(h=>h.uid===x.uid).length;assert(n(g)>0);assert.equal(n(g),n(at(s,0,2)),c+' 광역은 한 번만');}
+  }
+  assert(E.rareOk(['shakyamuni','knight','mage','archer','priest','miko'].filter(x=>C[x].rar!=='rare')));
+  assert(!E.rareOk(['shakyamuni','jesus']));assert(!E.rareOk(['shakyamuni','kael']));assert(!E.rareOk(['jesus','gogh']));
+
+  // 강림: 자리가 차 있어도 내려온다. 아군은 옆줄로 비켜서고 남으면 체력 그대로 손으로
+  s=start({0:'knight',1:'warrior',3:'mage',4:'priest'},{1:'warrior',4:'archer'});
+  const four=[0,1,3,4].map(i=>at(s,0,i));four.forEach((u,i)=>u.hp=Math.round(u.maxhp*[.9,.3,.8,.5][i]));
+  s.sides[0].hand=['u:celestial'];s.sides[0].ink=9;s.current='A0';s.phase='author';
+  const drop=E.legalActions(s).filter(a=>a.type==='card'&&a.card==='u:celestial');
+  assert.deepEqual(drop.map(a=>a.target.slot).sort(),[0,1]);
+  const hp=four.map(u=>u.hp);ev=E.act(s,drop.find(a=>a.target.slot===0));
+  g=at(s,0,0);assert.equal(g.cid,'celestial');
+  assert.deepEqual([at(s,0,2).cid,at(s,0,5).cid].sort(),['knight','mage']);
+  assert.deepEqual(s.sides[0].hand.filter(c=>c.startsWith('u:')).sort(),['u:priest','u:warrior']);
+  for(const b of s.sides[0].bench)assert.equal(b.hp,hp[b.cid==='warrior'?1:3]);
+  assert.equal(ev.filter(e=>e.t==='yield').length,2);
+  // 손이 가득 차면 내려올 수 없다
+  s=start({0:'knight',1:'warrior',3:'mage',4:'priest'},{1:'warrior'});
+  s.sides[0].hand=['u:celestial',...Array(R.HAND_MAX-1).fill('fireball')];s.sides[0].ink=9;s.current='A0';s.phase='author';
+  assert.equal(E.legalActions(s).filter(a=>a.card==='u:celestial').length,0);
+
+  // 석가모니: 맞을 때마다 업보, 최대 4개
+  s=fat(start({0:'shakyamuni',2:'knight',5:'mage'},{1:'warrior',4:'archer'}));g=at(s,0,0);foe=at(s,1,1);const ally=at(s,0,2);
+  use(s,foe,'basic',{uid:ally.uid});assert.equal(foe.st.karma,1);
+  const mage=at(s,1,4);use(s,mage,'ult');assert.equal(mage.st.karma,1,'광역 공격도 업보는 하나');
+  for(let i=0;i<5;i++)use(s,foe,'basic',{uid:ally.uid});
+  assert.equal(foe.st.karma,R.KARMA_MAX);assert.equal(foe.karma.length,R.KARMA_MAX);
+  // 탄지: 60%로 되돌아가고 남아 있되 약해진다
+  foe.karma=[{p:100,k:'attack',t:ally.uid,f:0}];foe.st.karma=1;
+  const back=()=>hits(use(s,g,'basic',{uid:foe.uid}),'karma')[0].dmg,elem=back();
+  assert.equal(foe.st.karma,1);assert.equal(foe.karma[0].f,1);near(back()/elem,(R.KARMA_RATE-R.KARMA_FADE)/R.KARMA_RATE);
+  for(let i=0;i<4;i++)use(s,g,'basic',{uid:foe.uid});near(back()/elem,R.KARMA_MIN/R.KARMA_RATE);
+  // 일장춘몽: 피해와 해로운 효과가 없던 일이 되고 업보 2
+  foe.karma=[];foe.st.karma=0;use(s,g,'skill',{uid:ally.uid});assert.equal(ally.st.dream,2);
+  let was=ally.hp;use(s,foe,'basic',{uid:ally.uid});assert.equal(ally.hp,was);assert.equal(ally.st.dream,0);assert.equal(foe.st.karma,2);
+  use(s,foe,'basic',{uid:ally.uid});assert(ally.hp<was,'꿈은 한 번만 막는다');
+  // 삼천대천세계: 업보가 모두 돌아가고 사라지며, 네 개면 기절
+  foe.karma=[1,2,3,4].map(()=>({p:50,k:'attack',t:ally.uid,f:0}));foe.st.karma=4;mage.karma=[];mage.st.karma=0;
+  ev=use(s,g,'ult');assert.equal(hits(ev,'karma').length,4);assert.equal(foe.st.karma,0);assert.deepEqual(foe.karma,[]);
+  assert.equal(foe.st.stun,1);assert(!mage.st.stun);
+  // 복제한 판은 원래 판의 업보를 건드리지 않는다
+  foe.karma=[{p:9,k:'attack',t:ally.uid,f:0}];foe.st.karma=1;{const c=E.clone(s);use(c,c.units[g.uid],'basic',{uid:foe.uid});assert.equal(foe.karma[0].f,0);}
+
+  // 예수 대속: 70%와 해로운 효과를 대신 받고, 쓰러질 때 대신 쓰러진다
+  s=fat(start({0:'jesus',2:'knight',5:'mage'},{1:'warrior',4:'archer'}));g=at(s,0,0);foe=at(s,1,1);
+  const son=at(s,0,2),kid=at(s,0,5);kid.hp=100;
+  assert.deepEqual(aims(s,g,'skill'),[son.uid,kid.uid]);
+  use(s,g,'skill',{uid:son.uid});assert.equal(son.st.atoneSrc,g.uid);
+  ev=use(s,foe,'basic',{uid:son.uid});
+  {const own=hits(ev).find(h=>h.uid===son.uid),bear=hits(ev,'share').find(h=>h.uid===g.uid);assert.equal(bear.by,'atone');near(bear.dmg/(bear.dmg+own.dmg),R.ATONE);assert.equal(kid.hp,100+Math.round(bear.dmg*R.ATONE_HEAL));}
+  son.st.atone=2;son.st.atoneSrc=g.uid;son.hp=1;foe.atk=3000;g.st.stun=0;
+  ev=use(s,foe,'basic',{uid:son.uid});foe.atk=C.warrior.atk;
+  assert.equal(son.hp,son.maxhp);assert(!s.units[g.uid]);assert(ev.some(e=>e.t==='atoneFall'));
+
+  // 사흘 만의 부활: 네 칸이 비워지지 않고, 하루씩 지나 셋째 날에 돌아와 곧바로 행동한다
+  const tomb=Object.values(s.units).find(u=>u.cid==='tomb');assert(tomb&&tomb.tomb);
+  assert(!s.sides[0].grave.includes('jesus'));
+  assert(!aims(s,foe,'basic').includes(tomb.uid),'무덤은 때릴 수 없다');
+  {const c=E.clone(s);c.phase='author';c.current='A0';c.sides[0].hand=['u:rogue'];c.sides[0].ink=9;assert.equal(E.legalActions(c).filter(a=>a.type==='card').length,0,'무덤 자리는 비지 않는다');}
+  kid.hp=100;ev=turn(s,tomb);assert.equal(kid.hp,100+Math.round(kid.maxhp*R.TOMB_HEAL));
+  turn(s,tomb);assert.equal(kid.shield,Math.round(kid.maxhp*R.TOMB_SHIELD));
+  ev=turn(s,tomb);assert(ev.some(e=>e.t==='rise'));g=at(s,0,0);assert.equal(g.cid,'jesus');assert.equal(g.hp,g.maxhp);assert.equal(g.st.risen,1);
+  assert(!s.units[tomb.uid]);E.advance(s);assert.equal(s.current,String(g.uid));
+  // 두 번째로 쓰러지면 돌아오지 않는다
+  g.hp=1;use(s,foe,'basic',{uid:g.uid});assert(!Object.values(s.units).some(u=>u.cid==='tomb'));assert(s.sides[0].grave.includes('jesus'));
+  // 무덤만 남으면 진다
+  s=start({0:'jesus'},{1:'warrior'});at(s,0,0).hp=1;use(s,at(s,1,1),'basic',{uid:at(s,0,0).uid});assert.equal(s.phase,'over');assert.equal(s.winner,1);
+
+  // 최후의 만찬: 쓰러진 아군이 돌아오고 영생을 얻는다. 한 판에 한 번
+  s=start({0:'jesus',2:'knight'},{1:'warrior',4:'archer'});g=at(s,0,0);foe=at(s,1,1);const kn=at(s,0,2);kn.hp=5;
+  s.sides[0].grave=['mage','archer'];s.sides[0].hand=[];
+  ev=use(s,g,'ult');assert.equal(at(s,0,5).cid==='mage'||at(s,0,5).cid==='archer',true);
+  assert.equal(at(s,0,5).hp,Math.ceil(at(s,0,5).maxhp/2));assert.equal(kn.hp,kn.maxhp);assert.equal(s.sides[0].hand.length,1);assert.equal(s.sides[0].bench.length,1);
+  assert.equal(kn.st.eternal,1);assert.equal(at(s,0,5).st.eternal,1);assert(Object.values(s.units).some(u=>u.tomb));assert.equal(s.phase==='over',false);
+  kn.hp=3;foe.atk=3000;use(s,foe,'basic',{uid:kn.uid});assert.equal(kn.hp,1);assert.equal(kn.st.eternal,0);
+  use(s,foe,'basic',{uid:kn.uid});assert(!s.units[kn.uid]);
+  s=start({0:'jesus',2:'knight'},{1:'warrior'});s.sides[0].supper=1;g=at(s,0,0);g.ult=999;s.current=String(g.uid);s.phase='unit';assert.equal(E.unitActionAvailability(s).ult.ok,false);
+
+  // 천공의 아틀라스: 다친 만큼 하중, 3 · 6 · 9에서 반동
+  s=fat(start({0:'celestial',2:'knight',5:'mage'},{1:'warrior',4:'archer'}));g=at(s,0,0);foe=at(s,1,1);const kin=at(s,0,2);
+  use(s,g,'skill');assert.equal(g.st.shoulder,2);
+  g.maxhp=g.hp=5000;foe.atk=700;was=g.hp;
+  ev=use(s,foe,'basic',{uid:kin.uid});
+  {const own=hits(ev).find(h=>h.uid===kin.uid),sh=hits(ev,'share').find(h=>h.uid===g.uid);assert.equal(sh.by,'shoulder');near(sh.dmg/(1-R.SHOULDER_CUT)/(sh.dmg/(1-R.SHOULDER_CUT)+own.dmg),R.SHOULDER);
+   assert.equal(g.st.load,Math.floor(Math.round(sh.dmg/(1-R.SHOULDER_CUT))/500));}
+  g.st.shoulder=0;g.st.load=2;g.st.strain=0;foe.atk=300;g.hp=5000;
+  {g.st.strain=499;ev=use(s,foe,'basic',{uid:g.uid});assert.equal(g.st.load,3);assert(ev.some(e=>e.t==='followUp'&&e.kind==='rebound'));assert.equal(hits(ev).filter(h=>h.src===g.uid).length,2);}
+  assert(g.st.load<=R.LOAD_MAX);
+  // 천공의 붕괴: 하중만큼 세지고, 가득 차면 기절. 하중은 0
+  const crash=n=>{const c=E.clone(s),u=c.units[g.uid];u.st.load=n;for(const x of E.aliveUnits(c,1)){x.hp=x.maxhp=5000;x.shield=999;x.st.vigN=0;}const e=use(c,u,'ult');assert.equal(u.st.load,0);return{d:hits(e,'ult').filter(h=>!h.crit).map(h=>h.dmg)[0],stun:E.aliveUnits(c,1).filter(x=>x.st.stun).length,sh:Math.max(...E.aliveUnits(c,1).map(x=>x.shield))};};
+  {const a=crash(0),b=crash(5);if(a.d&&b.d)near(b.d/a.d,1.5);assert.equal(a.stun,0);assert.equal(a.sh,0);assert.equal(crash(10).stun,2);}
+  // 쓰러지면 하늘이 무너진다
+  g.hp=1;g.st.load=0;for(const x of E.aliveUnits(s,1))x.hp=x.maxhp=5000;ev=use(s,foe,'basic',{uid:g.uid});
+  assert(!s.units[g.uid]);assert.equal(hits(ev,'skyfall').length,2);
+  console.log('OK myth gods');
 }
