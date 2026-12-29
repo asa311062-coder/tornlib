@@ -907,3 +907,53 @@ console.log('OK Asura');
   }
   console.log('OK ensemble once a round, no endless turns');
 }
+
+// 뉴턴 · 다윈 · 고흐
+{
+  const start=(mine,foes,seed=5)=>{const s=E.newGame({seed,formations:[mine,foes]});s.phase='ready';s.stats=null;return s;};
+  const at=(s,side,slot)=>s.units[s.board[side][slot]];
+  const use=(s,u,kind,target={})=>{s.current=String(u.uid);s.phase='unit';u.ult=kind==='ult'?E.ultMaxOf(u):0;s.sides[u.side].ink=5;return E.act(s,{type:'unit',kind,target});};
+  const turn=(s,u)=>{for(const k in s.tl)s.tl[k].av=50;s.tl[u.uid].av=0;s.phase='ready';return E.advance(s);};
+  const hits=(ev,kind)=>ev.filter(e=>e.t==='hit'&&(!kind||e.kind===kind));
+
+  // 뉴턴: 띄운 적은 맞을수록 무거워지고 제 차례에 처박힌다
+  const N=E.CHAR.newton,R=E.RULES;
+  let s=start({4:'newton',1:'rogue',0:'knight'},{1:'knight',0:'warrior',2:'warrior'});
+  let n=at(s,0,4),foe=at(s,1,1),ev;
+  foe.hp=foe.maxhp=900;
+  use(s,n,'basic',{uid:foe.uid});assert.equal(foe.st.grav,1);
+  use(s,n,'skill',{uid:foe.uid});assert.equal(foe.st.grav,2);assert.equal(foe.st.lift,n.uid);
+  use(s,at(s,0,0),'basic',{uid:foe.uid});assert.equal(foe.st.grav,3,'떠 있는 동안 맞으면 중력 +1');
+  use(s,at(s,0,1),'ult',{uid:foe.uid});assert.equal(foe.st.grav,R.GRAV_MAX,'중력은 상한을 넘지 않는다');
+  const fall=field=>{const c=E.clone(s);c.evalMode=false;c.rng=1;if(field)c.sides[1].fields.gravity=3;const e=turn(c,c.units[foe.uid]);assert.equal(c.units[foe.uid].st.lift,0);assert.equal(c.phase,'unit','떨어진 뒤 그대로 행동한다');return hits(e,'fall')[0].dmg;};
+  const plain=fall(false),heavy=fall(true);
+  assert(plain>=Math.floor(N.atk*(N.skill.fall+N.skill.fallPer*5)*(1-foe.def)));
+  assert(Math.abs(heavy/plain-R.FIELD.GRAV_FALL)<.05,'중력장 위에서는 더 세게 떨어진다');
+
+  // 궁극기: 중력과 떠오름만큼 더 아프고, 끝나면 중력이 사라진다
+  const side=at(s,1,0),bare=at(s,1,2);side.hp=side.maxhp=bare.hp=bare.maxhp=900;side.st.grav=2;foe.st.vigN=0;
+  ev=use(s,n,'ult');
+  const got=uid=>hits(ev,'ult').find(h=>h.uid===uid).dmg,[a,b,c]=N.ult.fx[0].slice(1);
+  assert(Math.abs(got(side.uid)/got(bare.uid)-(a+2*b)/a)<.2);
+  assert(got(foe.uid)>got(side.uid));
+  for(const u of [foe,side,bare]){assert.equal(u.st.grav,0);assert.equal(u.st.lift,0);}
+
+  // 특성: 절반 이하에서 한 판에 한 번, 이미 깔린 필드를 덮어쓴다
+  s=start({4:'newton',1:'knight'},{1:'knight',4:'mage'});n=at(s,0,4);
+  s.sides[1].fields={moon:3,blaze:E.STAGE_FIELD};s.sides[0].fields={forest:3};
+  n.hp=Math.ceil(n.maxhp/2)+3;
+  ev=use(s,at(s,1,4),'skill',{uid:n.uid});
+  assert(ev.some(e=>e.t==='followUp'&&e.kind==='gravity'));
+  assert.deepEqual(s.sides[1].fields,{gravity:R.FIELD.GRAV_ROUNDS});assert.deepEqual(s.sides[0].fields,{forest:3});
+  assert.equal(at(s,1,1).st.grav,1);
+  n.hp=n.maxhp;s.sides[1].fields={};
+  n.hp=Math.ceil(n.maxhp/2)+3;ev=use(s,at(s,1,4),'skill',{uid:n.uid});
+  assert(!ev.some(e=>e.t==='followUp'),'한 판에 한 번');
+
+  // 뉴턴이 쓰러지면 떠 있던 적은 피해 없이 내려온다. 정화하면 중력과 함께 풀린다
+  s=start({4:'newton',1:'knight'},{1:'knight',4:'mage'});n=at(s,0,4);foe=at(s,1,1);
+  use(s,n,'skill',{uid:foe.uid});n.hp=1;n.shield=0;
+  ev=use(s,at(s,1,4),'skill',{uid:n.uid});
+  assert(ev.some(e=>e.t==='liftOff'&&e.uid===foe.uid));assert.equal(foe.st.lift,0);
+  console.log('OK Newton');
+}

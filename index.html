@@ -5302,6 +5302,47 @@ body.film :is(#timeline, #round, .panel, #hint, #bar) {
   opacity: 0 !important;
   transition: opacity 0.25s;
 }
+/* 뉴턴: 글자판도 무게를 잃고 떠오르거나, 떨어져 처박힌다 */
+body.afloat :is(#timeline, #round, .panel, #bar) {
+  translate: 0 -2.6vh;
+  rotate: 1.4deg;
+  transition: translate 2.2s ease-in-out, rotate 2.2s ease-in-out;
+}
+body.afloat #panel-op {
+  translate: -1vw -4vh;
+  rotate: -3deg;
+}
+body.afloat #panel-me {
+  translate: 1vw -7vh;
+  rotate: 2.6deg;
+}
+body.slammed :is(#timeline, #round, .panel, #bar) {
+  animation: slammed 0.5s ease-out;
+}
+@keyframes slammed {
+  0% { translate: 0 2.6vh; scale: 1.04 0.8; }
+  35% { translate: 0 -0.5vh; scale: 1; }
+  100% { translate: 0 0; }
+}
+body.sinking :is(#timeline, #round, .panel, #hint, #bar) {
+  opacity: 1 !important;
+  translate: 0 125vh;
+  transition: translate 0.62s cubic-bezier(0.6, 0, 1, 0.5), rotate 0.62s ease-in;
+}
+body.compact.sinking :is(#timeline, #round, .panel, #hint, #bar) {
+  translate: 0 240vh; /* 작은 화면에서는 글자판이 줄어 있어 그만큼 더 떨어뜨린다 */
+}
+body.sinking #timeline {
+  rotate: 5deg;
+  transition-delay: 0.1s;
+}
+body.sinking #panel-op {
+  rotate: -14deg;
+  transition-delay: 0.04s;
+}
+body.sinking #panel-me {
+  rotate: 9deg;
+}
 #filmbars {
   position: fixed;
   inset: 0;
@@ -8002,7 +8043,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     COUNTER: 1.0,
     VOW_COUNTER: 2,
     VOW_CUT: 0.3, // 결투가 반격 · 맞받아치기 중 반격 · 맞받아치기 받는 피해 감소
-    FU_MUL: { proof:.15, inferno:2.1, coins: 0.85, combo: 0.4, thirst: 1.3, salvo: 0.5 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
+    FU_MUL: { gravity: 0.7, proof:.15, inferno:2.1, coins: 0.85, combo: 0.4, thirst: 1.3, salvo: 0.5 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
     THIRST_MAX: 7,
     SALVO_MAX: 2, INSIGHT_MAX: 9, // 갈증 · 포탄 칸 수 · 아르키메데스 깨달음(궁극기 때 떨어지는 도형 수)
     FLAG_ULT: 5, // 깃발 기수: 깃발 아군이 맞을 때 궁극기 게이지
@@ -8028,6 +8069,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ARM_SPD: 25, // 투신 수라의 팔: 1번째 공격력 · 2번째 흡혈 · 3번째 속도
     PETAL_ACT: 2, // 검성: 팀의 디버프로 한 행동에 얻는 꽃잎 상한
     FEAR_MAX: 3, // 무사시: 궁극기가 즉사로 바뀌는 두려움
+    GRAV_MAX: 5, // 뉴턴: 한 적에게 쌓이는 중력
     PITCH_MUL: 0.5, // 모차르트 절대음감: 같은 마디의 다른 적에게 번지는 피해
     FORTE_RATE: 0.06, // 모차르트의 음표 하나가 강한 음이 될 확률
     FORTE_MUL: 0.6, // 강한 음 하나의 추가 피해 (공격력의 몇 배)
@@ -8041,7 +8083,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     VOLLEY_MUL: 1.0, // 광역 궁극기의 빈칸 몫 배율
     BOMB_DMG: 22,
     BOMB_NEAR: 11, // 시한폭탄: 본인 · 옆
-    FIELD: { STORM_P: 0.25, STORM_DMG: 12, BLAZE_DMG: 4, FOREST_HEAL: 5, MOON_CRIT: 0.25, MOON_CDMG: 0.4, CHILL_DMG: 2 }, // 필드
+    FIELD: { STORM_P: 0.25, STORM_DMG: 12, BLAZE_DMG: 4, FOREST_HEAL: 5, MOON_CRIT: 0.25, MOON_CDMG: 0.4, CHILL_DMG: 2, GRAV_ROUNDS: 5, GRAV_FALL: 1.5 }, // 필드
     CLIMAX_ROUND: 16,
     CLIMAX_STEP: 0.2, // 이야기의 절정: 16라운드부터 라운드마다 모든 피해 +20%, 회복은 그만큼 줄어듦 (16R ×1.2 → 20R ×2.0) — 판이 늘어지지 않고 끝을 향해 치닫는다
   };
@@ -8485,6 +8527,12 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     basic:{ name:'내 원을 밟지 마라', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
     skill:{ name:'불타는 거울', tgt:'enemyAny', fx:[['mirrors','T',0.4],['status','T','burn',2]], text:'아군마다 거울 하나씩 햇빛을 모아, 뒷줄 포함 적 1명에게 거울 하나당 공격력 40% 피해 + 화상 2' },
     ult:  { name:'지렛대', tgt:'none', fx:[['dmg','enemies',1.1],['lever']], text:'적 모두에게 공격력 110% 피해 + 적의 앞줄과 뒷줄을 통째로 뒤바꿈' } },
+  { id:'newton', name:'만유인력의 발견자', rar:'legend', row:'back', reach:'ranged', cost:5, hp:35, atk:14, def:0.10, spd:96, trait:'gravity',
+    full:'아이작 뉴턴', years:'1642 – 1727',
+    traitName:'거인의 어깨', traitText:'체력이 50% 이하가 되면 한 판에 한 번, 상대 편에 중력장을 5라운드 펼치고 적 모두에게 공격력 70% 피해 + 중력 1',
+    basic:{ name:'중력 구슬', tgt:'enemy', fx:[['dmg','T',1.0],['status','T','grav',1]], text:'적 1명에게 공격력 100% 피해 + 중력 1' },
+    skill:{ name:'떠오르는 사과', tgt:'enemy', ink:1, fx:[['levitate','T'],['status','T','grav',1]], text:'적 1명을 띄우고 중력 1 · 우리 편에게 맞을 때마다 중력 +1 · 그 적의 차례가 오면 땅에 처박혀 공격력 120% + 중력 1마다 40% 피해' },
+    ult:  { name:'달이 떨어진다', tgt:'none', req:'enemyAny', fx:[['crush',1.0,0.25,0.6]], text:'적 모두에게 공격력 100% 피해 · 중력 1마다 25% 더 · 떠 있던 적은 60% 더. 쓴 뒤 중력은 사라짐' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -8527,7 +8575,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   /** 인물별 [속성, 실드] — 앞줄·단단한 인물일수록 실드가 많다. 약점 공격 한 번에 10씩 깎인다 */
   // prettier-ignore
   const CHAR_EL = {
-  picasso:['earth',45], archimedes:['rock',60],
+  picasso:['earth',45], archimedes:['rock',60], newton:['earth',60],
   knight:['rock',60], warrior:['earth',45], rogue:['dark',30], archer:['light',30], mage:['fire',30], priest:['light',45],
   bard:['water',45], monk:['earth',60], alchemist:['poison',30], lancer:['thunder',45], scribe:['water',30], strategist:['wind',30],
   pyro:['fire',30], storm:['thunder',30], wind:['wind',30], duelist:['fire',45], bladedancer:['water',30], paladin:['light',60], vampire:['dark',45],
@@ -8557,7 +8605,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
    탱커·서포터·캐리는 15% (버티며 빌드업해야 하는 인물) · 몸으로 싸우는 근접 딜러 10% · 순수 공격수는 0% (빠르게 치고 빠지는 대신 몰리면 약함) */
   // prettier-ignore
   const VIGIL = {
-  picasso:.10, archimedes:.15,
+  picasso:.10, archimedes:.15, newton:.15,
   coppelia:.10, mortis:.10, elise:.10,
   knight:.25, paladin:.25, monk:.25, bannerman:.25, grail:.20, // 탱커: 여러 번 나눠 때리는 빠른 덱을 잘 버틴다
   warrior:.10, duelist:.10, vampire:.10,
@@ -8576,7 +8624,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { newton:'뉴턴', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -8586,6 +8634,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   const special = [
     ['picasso','trait','theft',1,'훔치는 공격력','num',0,10,v=>['공격력 '+v]],
     ['archimedes','trait','buoyancy',.15,'잃은 체력 회복','pct',0,1],
+    ['newton','skill','fall',1.2,'처박히는 피해','pct',0,5],
+    ['newton','skill','fallPer',.4,'처박힐 때 중력 하나당 피해','pct',0,3],
     ['coppelia','trait','wardPerAlly',1,'아군 1명당 방어막','num',0,10,v=>['방어막 '+v]],
     ['coppelia','ult','clockPower',0.2,'추가 행동 공격력 증가','pct',0,2],
     ['mortis','ult','perDirge',9,'장송 중첩당 고정 피해','num',1,30],
@@ -8674,9 +8724,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   }
 
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
-  const FLOWER_DEBUFF = { fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
+  const FLOWER_DEBUFF = { grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { newton:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -8709,13 +8759,14 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     burn: 4,
     dirge: 8,
     fear: 3,
+    grav: 5,
     poison: 12,
     warcry: 4,
     bounty: 3,
   };
   const VOLLEY_N = 6; // 광역 궁극기: 적 6칸 몫을 다 쏜다 — 빈칸 몫은 살아 있는 적에게 추가 공격 (체력 낮은 적부터 고르게)
   const FU_BRK = { proof: -0.5, combo: -0.5, thirst: 0, salvo: 0 }; // 연무는 여러 번 자주 나가므로 실드를 절반(5)만 깎는다
-  const FU_SEL = { proof: 'enemies', coins: 'lowest', salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
+  const FU_SEL = { gravity: 'enemies', proof: 'enemies', coins: 'lowest', salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
 
   /* ---------- 필드 ----------
    필드는 한쪽 편 전체에 걸리는 환경이다. s.sides[sd].fields = { 필드 id: 남은 라운드 } — 그 편 작가 차례마다 1씩 줄고, 0이면 걷힌다.
@@ -8728,6 +8779,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   forest:   { name:'숲',     good:true,  text:'이 편 작가의 차례마다 이 편 인물 모두 체력 5 회복' },
   blizzard: { name:'눈보라', good:false, text:'이 편 인물이 행동할 때마다 냉기 2 피해 + 서리 1 (5개면 빙결)' },
   moon:     { name:'핏빛 달', good:false, text:'이 필드 위의 인물을 공격하는 적은 치명타 확률 +25%p · 치명타 피해 +40%p' },
+  gravity:  { name:'중력장', good:false, text:'떠 있던 이 편 인물이 땅에 처박힐 때 피해 1.5배. 깔릴 때 이 편의 다른 필드를 모두 걷어 낸다' },
 };
   const STAGE_FIELD = 99;
   const fieldOn = (s, sd, k) => !!(s.sides[sd].fields && s.sides[sd].fields[k] > 0);
@@ -8870,7 +8922,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   '기세':'치명타 피해 +100%.',
   '여백':'서기관이 살아 있는 동안 잉크 최대치가 6이 된다.',
   '이월':'최대치를 넘친 잉크는 다음 작가 차례에 그 차례 동안만 쓰는 임시 잉크로 들어온다.',
-  '해제':'나쁜 효과(표식·약점·침묵·약화·부식·화상·독·서리·빙결·현상금·두려움)를 모두 지운다.',
+  '해제':'나쁜 효과(표식·약점·침묵·약화·부식·화상·독·서리·빙결·현상금·두려움·중력)를 모두 지운다.',
   '투명':'적이 골라서 공격할 수 없다 (광역은 맞음). 혼자 남으면 통하지 않는다.',
   '그림자':'암살자는 기본기·궁극기를 쓰거나, 광역 공격이나 필드 피해를 받으면 드러난다.',
   '서리':'5개가 쌓이면 빙결.',
@@ -8889,6 +8941,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   '영웅':'희귀보다 한 단계 높은 인물. 증원 비용이 높고(5~7) 덱에서만(증원으로) 나온다. 선발로 둘 수 없다.',
   '전설 인물':'가장 높은 등급의 인물. 한 편성에 1명만 둘 수 있고, 영웅과는 함께 둘 수 없으며 희귀는 1명까지만 둘 수 있다. 덱에서만(증원으로) 나온다.',
   '두려움':'3까지 쌓인다. 가득 찬 적은 무사시의 만리일공에 즉사한다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
+  '중력':'5까지 쌓인다. 많을수록 뉴턴의 기술에 크게 다친다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
+  '떠오름':'자기 차례가 오면 땅에 처박혀 피해를 받고, 그대로 행동한다. 떠 있는 동안 적에게 한 대 맞을 때마다 중력 +1. 뉴턴이 쓰러지면 피해 없이 내려온다.',
   '즉사':'남은 체력·방어막과 상관없이 쓰러진다. 방패 들기가 대신 맞으면 대신 맞은 인물로 따지고, 반사의 거울과 비눗방울에는 막힌다.',
   '질량':'그 인물의 최대 체력. 체력이 깎여 있어도 줄지 않는다.',
   '마디':'행동 순서에서 사이에 우리 편 차례가 끼지 않고 이어진 적들.',
@@ -8932,8 +8986,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   '되감기':'다음 행동을 마치면 곧바로 한 번 더 행동한다.',
   '덤 행동':'제 차례 말고 기술·카드로 더 얻은 행동.',
   '무대':'인물이 서는 내 쪽 6칸 — 앞줄 3칸, 뒷줄 3칸. 위아래로 같은 칸 두 개가 한 열이다.',
-  '필드':'한쪽 편 전체에 걸리는 환경 (안개·낙뢰·불길·숲·눈보라·핏빛 달). 그 편 작가 차례마다 1라운드씩 줄어든다. 모험 단계의 필드는 양쪽에 계속 걸려 있다.',
-  '안개':FIELDS.fog.text, '낙뢰':FIELDS.storm.text, '불길':FIELDS.blaze.text, '숲':FIELDS.forest.text, '눈보라':FIELDS.blizzard.text, '핏빛 달':FIELDS.moon.text,
+  '필드':'한쪽 편 전체에 걸리는 환경 (안개·낙뢰·불길·숲·눈보라·핏빛 달·중력장). 그 편 작가 차례마다 1라운드씩 줄어든다. 모험 단계의 필드는 양쪽에 계속 걸려 있다.',
+  '안개':FIELDS.fog.text, '낙뢰':FIELDS.storm.text, '불길':FIELDS.blaze.text, '숲':FIELDS.forest.text, '눈보라':FIELDS.blizzard.text, '핏빛 달':FIELDS.moon.text, '중력장':FIELDS.gravity.text,
   '전설':'가장 특이한 마법 카드 등급. 덱에 1장만 넣을 수 있다.',
   '재행동':'적을 쓰러뜨려 한 번 더 행동할 때마다 게이지 1칸을 쓴다 (기본 3칸, 평소 차례에 다시 참).',
   '질주':'돌격 기병이 자기보다 느린 적을 칠 때 피해 증가. 속도 차이 10마다 +10% (최대 +50%).',
@@ -9098,6 +9152,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         authorTurns: 0,
         engrave: [],
         fields: {},
+        gravUsed: 0, // 이 편의 뉴턴이 이미 중력장을 펼쳤다
         bench: [], // 바통 터치로 손에 돌아온 인물의 남은 체력
         plan: (opts.plans && opts.plans[i]) || null,
       })),
@@ -9262,6 +9317,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         adapt: 0,
         march: 0,
         fear: 0,
+        grav: 0,
+        lift: 0, // 띄운 뉴턴의 uid
       },
       xwEl: null,
       linkTo: null,
@@ -9542,6 +9599,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         authorTurns: x.authorTurns,
         engrave: (x.engrave || []).slice(),
         fields: Object.assign({}, x.fields || {}),
+        gravUsed: x.gravUsed,
         bench: x.bench.slice(),
         plan: x.plan || null,
       })),
@@ -9877,6 +9935,12 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         ev.push({ t: 'stealth', uid: u.uid, on: true });
       }
       if (s.clouds && s.clouds.length && boltStrike(s, u, ev)) {
+        ev.push({ t: 'endTurn', actor: id });
+        s.current = null;
+        if (s.phase !== 'over') s.phase = 'ready';
+        return ev;
+      }
+      if (u.st.lift && fallDown(s, u, ev)) {
         ev.push({ t: 'endTurn', actor: id });
         s.current = null;
         if (s.phase !== 'over') s.phase = 'ready';
@@ -10261,7 +10325,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         u.st.salvo = 0;
         ev.push({ t: 'salvo', uid: u.uid, n: 0, why: 'fire' });
       }
-      if (q.kind === 'proof') proofHits(s, u, tg, ev);
+      if (q.kind === 'gravity') openGravity(s, u, tg, ev);
+      else if (q.kind === 'proof') proofHits(s, u, tg, ev);
       else
       for (const t of tg) {
         if (s.phase === 'over' || !s.units[u.uid]) break;
@@ -10958,6 +11023,11 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       ev.push({ t: 'cloudOff', uid: u.uid, n: n - s.clouds.length });
     }
     dropBuffsFrom(s, u.uid, ev);
+    for (const w of Object.values(s.units))
+      if (w.st.lift === u.uid) {
+        w.st.lift = 0;
+        ev.push({ t: 'liftOff', uid: w.uid });
+      }
     // 터렛은 소환자가 없어도 원래 체력과 행동 순서를 유지한다.
     for (const m of summonsOf(s, u.uid)) {
       if(m.cid==='turret'){delete m.owner;continue;}
@@ -11018,6 +11088,38 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     t.hp += n;
     ev.push({ t: 'buoy', uid: u.uid, to: t.uid });
     ev.push({ t: 'heal', uid: t.uid, amount: n, hp: t.hp });
+  }
+  /** 중력(뉴턴) */
+  function addGrav(s, u, ev, from) {
+    if (u.st.grav >= RULES.GRAV_MAX || shrug(s, u, ev)) return;
+    u.st.grav++;
+    ev.push({ t: 'status', uid: u.uid, key: 'grav', n: 1, total: u.st.grav, from });
+  }
+  /** 떠 있던 인물이 제 차례에 땅에 처박힌다. 쓰러졌으면 true */
+  function fallDown(s, u, ev) {
+    const n = s.units[u.st.lift],
+      d = CHAR.newton.skill,
+      field = fieldOn(s, u.side, 'gravity');
+    u.st.lift = 0;
+    ev.push({ t: 'fall', uid: u.uid, from: n.uid, grav: u.st.grav, field });
+    dealHit(s, n.uid, u.uid, effAtk(n) * (d.fall + d.fallPer * u.st.grav) * (field ? RULES.FIELD.GRAV_FALL : 1), ev, { attack: true, kind: 'fall', sel: 'adjacent', counter: true });
+    resolveFU(s, ev);
+    return !s.units[u.uid];
+  }
+  /** 거인의 어깨(뉴턴): 절반 이하가 되면 한 판에 한 번 */
+  function wakeGravity(s, u) {
+    if (CHAR[u.cid].trait !== 'gravity' || s.sides[u.side].gravUsed || u.hp > u.maxhp / 2 || s.phase === 'over' || (s.fu || []).some(q => q.uid === u.uid && q.kind === 'gravity')) return;
+    queueFU(s, u.uid, 'gravity', u.uid);
+  }
+  function openGravity(s, u, foes, ev) {
+    s.sides[u.side].gravUsed = 1;
+    applyFx(s, u.side, ['field', 'enemy', 'gravity', RULES.FIELD.GRAV_ROUNDS], { self: u.uid }, ev);
+    for (const t of foes) {
+      if (s.phase === 'over' || !s.units[u.uid]) return;
+      if (!s.units[t]) continue;
+      dealHit(s, u.uid, t, effAtk(u) * RULES.FU_MUL.gravity, ev, { attack: true, kind: 'follow', sel: 'enemies', aoe: true, fu: 'gravity' });
+      if (s.units[t]) addGrav(s, s.units[t], ev, u.uid);
+    }
   }
   function addFear(s, u, ev, from) {
     if (u.st.fear >= RULES.FEAR_MAX || shrug(s, u, ev)) return;
@@ -11465,6 +11567,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     if (known) e.adapt = Math.round(known * 100);
     ev.push(e);
     fillCup(s,t,Math.min(hpLoss,hpBefore),ev);
+    if (t.st.lift && t.hp > 0 && opts.kind !== 'fall' && (opts.attack ? srcU && srcU.side !== t.side : opts.kind === 'spell')) addGrav(s, t, ev, srcUid);
+    if (hpLoss > 0 && t.hp > 0) wakeGravity(s, t);
     // 특성 추가 공격 예약: 흡혈귀 피의 갈증 (체력이 깎일 때마다 1칸) / 검무사 연무 (적 인물이 절반 아래로 떨어질 때)
     if (hpLoss > 0 && t.hp > 0 && !CHAR[t.cid].summon) {
       if (CHAR[t.cid].trait === 'thirst') {
@@ -12313,6 +12417,35 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         applyFx(s, side, ['dmg', fx[1], fx[2] * by.length], ctx, ev);
         return;
       }
+      case 'levitate': {
+        // 뉴턴: 적 1명을 띄운다. 제 차례가 오면 떨어진다 (fallDown)
+        const u = s.units[ctx.target.uid];
+        if (!u || shrug(s, u, ev)) return;
+        u.st.lift = ctx.self;
+        ev.push({ t: 'lift', uid: u.uid, from: ctx.self });
+        return;
+      }
+      case 'crush': {
+        // 뉴턴: 적 모두를 짓누른다. 중력이 많을수록, 떠 있던 적일수록 크게. 끝나면 중력은 사라진다
+        const src = s.units[ctx.self];
+        if (!src) return;
+        const foes = select(s, side, 'enemies', ctx).map(uid => {
+          const { st } = s.units[uid], up = !!st.lift;
+          st.lift = 0;
+          return { uid, grav: st.grav, up, mul: fx[1] + fx[2] * st.grav + (up ? fx[3] : 0) };
+        });
+        ev.push({ t: 'crush', uid: src.uid, foes });
+        for (const { uid, mul } of foes) {
+          if (s.phase === 'over' || !s.units[src.uid]) return;
+          if (!s.units[uid]) continue;
+          const he = dealHit(s, src.uid, uid, effAtk(src) * mul * (ctx.mul || 1) + ctx.bonus, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+        }
+        if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => effAtk(src) * fx[1] * RULES.VOLLEY_MUL * (ctx.mul || 1) + ctx.bonus, ev, ctx);
+        for (const { uid } of foes) if (s.units[uid]) s.units[uid].st.grav = 0;
+        ev.push({ t: 'gravOff', uids: foes.map(f => f.uid) });
+        return;
+      }
       case 'lever': {
         // 아르키메데스: 판을 들어 올려 적의 앞줄과 뒷줄을 뒤집는다
         const at = ev.length;
@@ -12578,9 +12711,11 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         // 필드 씌우기: self = 내 편, enemy = 상대 편
         const sd = fx[1] === 'enemy' ? 1 - side : side,
           F = s.sides[sd].fields || (s.sides[sd].fields = {});
-        const before = F[fx[2]] || 0;
+        const before = F[fx[2]] || 0,
+          over = fx[2] === 'gravity' ? Object.keys(F).filter(k => k !== 'gravity') : []; // 중력장은 이미 깔린 필드를 덮어쓴다
+        for (const k of over) delete F[k];
         F[fx[2]] = before >= STAGE_FIELD ? before : Math.max(before, fx[3]);
-        ev.push({ t: 'field', side: sd, key: fx[2], n: F[fx[2]], fresh: !before, by: side });
+        ev.push({ t: 'field', side: sd, key: fx[2], n: F[fx[2]], fresh: !before, by: side, over });
         return;
       }
       case 'clearField': {
@@ -13171,6 +13306,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
             (u.st.bomb || 0) +
             u.st.snare +
             u.st.stun +
+            u.st.grav +
+            u.st.lift +
             u.st.fear;
           const wasFrozen = u.st.frozen > 0;
           const hadX = u.st.xweak > 0;
@@ -13191,6 +13328,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
             u.st.bomb =
             u.st.snare =
             u.st.stun =
+            u.st.grav =
+            u.st.lift =
             u.st.fear =
               0;
           u.xwEl = null;
@@ -13542,7 +13681,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'guernica' || f[0] === 'mirrors' ||
+        f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' ||
         f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'crane' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
@@ -13755,6 +13894,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       u.st.thirstQ = 1;
       queueFU(s, u.uid, 'thirst', u.uid);
     }
+    if (s.units[u.uid]) wakeGravity(s, u); // 다운·빙결로 못 펼쳤던 중력장
     if (s.units[u.uid] && CHAR[u.cid].trait === 'salvo' && u.st.salvo >= RULES.SALVO_MAX && !u.st.salvoQ && s.phase !== 'over') {
       u.st.salvoQ = 1;
       queueFU(s, u.uid, 'salvo', u.uid);
@@ -14131,7 +14271,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         (st.fervor_n > 1 ? (st.fervor_n - 1) * off * 0.4 : 0) +
         (st.warcry_n > 1 ? (st.warcry_n - 1) * 2 : 0) -
         st.dirge * 2.4 -
-        (st.fear ? st.fear * 1.2 + (dread ? st.fear * st.fear * 1.6 : 0) : 0) + // 두려움: 무사시가 무대에 있으면 가득 찰수록 위태롭다
+        (st.fear ? st.fear * 1.2 + (dread ? st.fear * st.fear * 1.6 : 0) : 0) - // 두려움: 무사시가 무대에 있으면 가득 찰수록 위태롭다
+        st.grav * 1.6 -
+        (st.lift ? Math.min(u.hp, effAtk(s.units[st.lift]) * (CHAR.newton.skill.fall + CHAR.newton.skill.fallPer * st.grav) * (1 - u.def) * (fieldOn(s, sd, 'gravity') ? RULES.FIELD.GRAV_FALL : 1)) * 0.9 : 0) + // 중력 · 떨어질 때 받을 피해
         (st.stand ? realUnits(s, sd).reduce((n, w) => n + 1.2 + Math.max(0, 16 - w.hp) * 0.5, 0) : 0) + // 필사즉생
         st.resolve * 2.2 +
         (st.adapt ? 5 : 0) +
@@ -14274,6 +14416,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       if (F.blizzard) sc -= us.length * 3.0 * r('blizzard');
       if (F.moon) sc -= us.reduce((a, u) => a + 1.2 + u.hp * 0.05, 0) * r('moon');
       if (F.fog) sc += us.length * 0.9 * r('fog');
+      if (F.gravity) sc -= us.length * 0.8 * r('gravity');
     }
     if (side.engrave && side.engrave.length) {
       const dmgSp = side.hand.some(c => SPELL[c] && SPELL[c].fx.some(f => f[0] === 'fixed'));
@@ -15076,6 +15219,14 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     chars:['knight','bannerman','priest','archimedes','druid','pyro'],
     spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','double','warcry','bomb','meteor'],
     plan:{core:['archimedes','druid'],setup:['manuscript','invite'],hold:['inspire','double']} },
+  { id:'principia', name:'사과와 달', edition:'신규', desc:'한 적을 띄워 놓고 모두가 때리는 덱. 떠 있는 적은 맞을 때마다 중력이 쌓이니 살로메와 토르발의 광역, 다이달의 오연탄을 몰아주자. 지연과 안개로 그 적의 차례를 미루고 오르페로 우리 차례를 당기면 더 오래 때릴 수 있다. 중력이 차오르면 달을 떨어뜨리자.',
+    chars:['knight','pyro','bard','newton','engineer','warrior'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','delay','delay','inspire','fog','cinders','chain'],
+    plan:{core:['newton'],setup:['manuscript','invite'],hold:['inspire']} },
+  { id:'heavysky', name:'무거운 하늘', edition:'신규', desc:'뉴턴을 살려 두고 중력장을 펼치는 덱. 체력이 절반 밑으로 내려가도 가웨인과 롤랑이 막고 세라가 되살린다. 중력장이 깔리면 떠오른 적이 훨씬 세게 떨어지니, 그때부터 가장 단단한 적을 띄우자.',
+    chars:['knight','bannerman','priest','newton','pyro','bard'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','ward','ward','inspire','inspire','delay','chain'],
+    plan:{core:['newton'],setup:['manuscript','invite'],hold:['inspire','chain']} },
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
   // prettier-ignore
@@ -15083,7 +15234,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber', 'drumbeat']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr', 'noryang']],
-  ['주력 딜러덱', ['guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['주력 딜러덱', ['principia', 'heavysky', 'guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw', 'scars']],
 ];
@@ -15485,6 +15636,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
 
   {"id":"hero_lever","hp":1,"fields":[],"level":10,"ch":7,"foe":"원을 그리는 노인","name":"움직이는 지구","desc":"아르키메데스는 공격할 때마다 깨달음을 쌓고, 궁극기를 쓰면 쌓은 만큼 도형을 떨어뜨린다. 깨달음이 많이 쌓이기 전에 쓰러뜨리고, 지렛대에 앞뒤가 뒤집혀도 버틸 뒷줄을 세우자.","deck":"lever","face":"archimedes","boss":true},
   {"id":"hero_guernica","hp":1,"fields":[],"level":10,"ch":8,"foe":"세상을 조각내는 화가","name":"오려 붙인 비명","desc":"피카소는 때릴 때마다 공격력을 훔치고, 나쁜 효과가 여러 가지 걸린 아군을 크게 다치게 한다. 게르니카가 완성되기 전에 정화하거나 쓰러뜨리자.","deck":"guernica","face":"picasso","boss":true},
+  {"id":"hero_principia","hp":1,"fields":[],"level":10,"ch":8,"foe":"달을 헤아리는 학자","name":"사과와 달","desc":"공중에 뜬 아군은 맞을 때마다 무거워지고, 제 차례에 땅에 처박힌다. 띄워진 아군의 중력을 정화로 지우고, 뉴턴의 체력이 절반이 되면 펼쳐질 중력장에 대비하자.","deck":"principia","face":"newton","boss":true},
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
   {"id":"clock2","hp":1.01,"fields":["storm"],"level":9,"ch":7,"foe":"시계탑의 토끼","name":"열세 시의 추격전","desc":"거꾸로 움직이는 시곗바늘을 따라 루미의 기병대가 달려온다. 속도가 느린 아군에게 가속을 걸어 미샤의 추격을 끊자.","deck":"daybreak"},
   {"id":"clock3","hp":0.96,"fields":["moon"],"level":9,"ch":7,"foe":"목소리를 훔친 광대","name":"메아리 골목","desc":"골목 안쪽에서 같은 포성이 두 번 울린다. 에코가 마지막 전투 스킬을 따라 하니 강한 기술을 쓰기 전 에코의 다음 차례를 확인하자.","deck":"echoart"},
@@ -15510,7 +15662,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     'hero_lastbell hero_wildfire hero_sunrise',
     'p17 hero_prodigy hero_vault',
     'clock1 clock2 clock4 hero_titan hero_oneblade hero_twelveships hero_lever clock5',
-    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_guernica clock10',
+    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_principia hero_guernica clock10',
     's15 p1 p2 p3 p4 p5',
     'p6 p7 p8 p9 p10 p11 p12 p13 p14',
     'clock3 clock6 clock7 clock9',
@@ -15667,6 +15819,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     dirge: '장송',
     fear: '두려움',
     poison: '독',
+    grav: '중력',
     bounty: '현상금 지속',
     empower: '강화 지속',
     focus: '집중 지속',
@@ -15682,6 +15835,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   const FX_ARGS = {
     guernica: [[1,'피해','pct',0,10],[2,'나쁜 효과 하나당 추가 피해','pct',0,3]],
     mirrors: [[2,'거울 하나당 피해','pct',0,5]],
+    crush: [[1,'피해','pct',0,10],[2,'중력 하나당 추가 피해','pct',0,3],[3,'떠 있던 적 추가 피해','pct',0,5]],
     sunCost: [[1, '쓰는 체력', 'num', 1, 90]],
     steal: [[2,'훔칠 수 있는 코인','cnt',0,20]],
     ignite: [[2,'터지는 피해','pct',0,10]],
@@ -15879,6 +16033,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ['인물 특성', 'ARM_SPD', '투신 3번째 팔: 속도', 'num', 0, 150, ['asura.trait']],
     ['인물 특성', 'PETAL_ACT', '검성: 한 행동에 얻는 꽃잎 최대', 'cnt', 0, 6, ['bladesaint.trait', 'kw.꽃잎']],
     ['인물 특성', 'FEAR_MAX', '무사시 즉사까지 두려움', 'num', 1, 9, ['musashi.ult', 'kw.두려움']],
+    ['인물 특성', 'GRAV_MAX', '뉴턴: 중력 최대', 'num', 1, 9, ['kw.중력']],
+    ['인물 특성', 'FU_MUL.gravity', '뉴턴 특성: 중력장을 펼칠 때 피해', 'pct', 0, 5, ['newton.trait']],
     ['인물 특성', 'PITCH_MUL', '모차르트 절대음감 피해', 'pct', 0, 5, ['mozart.trait']],
     ['인물 특성', 'FORTE_RATE', '모차르트 강한 음 확률 (음표마다)', 'pct', 0, 1, ['mozart.trait', 'kw.강한 음']],
     ['인물 특성', 'FORTE_MUL', '모차르트 강한 음 추가 피해', 'pct', 0, 5, ['mozart.trait', 'kw.강한 음']],
@@ -15896,6 +16052,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ['필드·폭탄', 'FIELD.CHILL_DMG', '눈보라 피해', 'num', 0, 100, ['field.blizzard', 'kw.눈보라', 'sp.fieldBlizzard']],
     ['필드·폭탄', 'FIELD.MOON_CRIT', '핏빛 달: 치명타 확률', 'pct', 0, 1, ['field.moon', 'kw.핏빛 달', 'sp.fieldMoon']],
     ['필드·폭탄', 'FIELD.MOON_CDMG', '핏빛 달: 치명타 피해', 'pct', 0, 5, ['field.moon', 'kw.핏빛 달', 'sp.fieldMoon']],
+    ['필드·폭탄', 'FIELD.GRAV_ROUNDS', '중력장: 지속 라운드', 'cnt', 1, 20, ['newton.trait']],
+    ['필드·폭탄', 'FIELD.GRAV_FALL', '중력장: 처박히는 피해', 'mul', 1, 5, ['field.gravity', 'kw.중력장']],
     ['필드·폭탄', 'BOMB_DMG', '시한폭탄 피해', 'num', 0, 200, ['sp.bomb']],
     ['필드·폭탄', 'BOMB_NEAR', '시한폭탄 상하좌우 한 칸 피해', 'num', 0, 200, ['sp.bomb']],
   ];
@@ -16105,7 +16263,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         v = b && balanceValue(b, patch[path]);
       if (v !== undefined && b) on[path] = b.o[b.k] = v;
     }
-    Object.assign(STATUS_CAP, CAP0, { fear: RULES.FEAR_MAX }); // 지속을 늘렸으면 그 효과의 상한도 함께 올린다
+    Object.assign(STATUS_CAP, CAP0, { fear: RULES.FEAR_MAX, grav: RULES.GRAV_MAX }); // 지속을 늘렸으면 그 효과의 상한도 함께 올린다
     const cap = fx =>
       fx.forEach(f => {
         if (f[0] === 'status' && STATUS_CAP[f[2]]) STATUS_CAP[f[2]] = Math.max(STATUS_CAP[f[2]], f[3]);
@@ -16366,6 +16524,7 @@ const SHORT_DESC = {
   'yisunsin.trait':'열세 1마다 아군 방어율 +6% · 효과 저항 +15% · 아군이 떠나면 결의 +1','yisunsin.basic':'적 1명 100%','yisunsin.skill':'적 모두 15%를 우리 인물 수만큼 되풀이 · 열세 1마다 한 번에 +5% · 적응','yisunsin.ult':'적 모두 60% · 아군 모두 체력 1로 버팀 · 결의를 써서 방어막과 차례 당김',
   'picasso.trait':'맞은 적마다 공격력 1씩 훔침','picasso.basic':'적 1명 100% (뒷줄 가능)','picasso.skill':'적 1명 110% (뒷줄 가능) · 약점 노출 1 · 나쁜 효과를 다른 적에게도 붙임','picasso.ult':'적 모두 90% · 나쁜 효과 한 종류마다 +25%',
   'archimedes.trait':'공격할 때마다 깨달음 +1 · 궁극기에 모두 써서 1마다 적 모두 추가 공격 (15%→30%→45% 되풀이) · 내 차례마다 가장 다친 아군이 잃은 체력 15% 회복','archimedes.basic':'적 1명 100% (뒷줄 가능)','archimedes.skill':'적 1명 · 아군 수 × 40% (뒷줄 가능) · 화상 2','archimedes.ult':'적 모두 110% + 앞줄과 뒷줄 뒤바꿈',
+  'newton.trait':'체력 50% 이하가 되면 한 판에 한 번 중력장 + 적 모두 70% · 중력 1','newton.basic':'적 1명 100% · 중력 1','newton.skill':'적 1명 띄움 · 중력 1 · 맞을 때마다 중력 +1 · 그 적 차례에 처박혀 120% + 중력마다 40%','newton.ult':'적 모두 100% · 중력마다 +25% · 떠 있던 적 +60% · 중력은 사라짐',
   'alice.basic':'적 1명 100%','alice.skill':'카드 병정 소환 · 3번 행동하면 하얀 기사','alice.ult':'적 1명 180% + 병정·기사마다 70%',
   'sp.trap':'상대 칸에 덫 · 새로 들어온 적은 다음 차례 쉼','sp.baton':'내 인물 1명과 손의 인물 1명을 교대',
   'sp.bubble':'아군 1명 · 모든 피해 1회 차단', 'sp.iceTag':'적 1명 빙결 · 다음 차례 쉼',
@@ -34471,6 +34630,11 @@ const SIGIL = {
   whiteknight: ['#20283a', '#8fa6c8', c => {
     c.fill(new Path2D('M30 88H72V80H66Q70 52 58 34Q54 22 40 16L42 26Q30 34 24 52L32 60L46 50Q46 62 36 80H30Z'));
   }],
+  newton: ['#0d1420', '#5d7391', c => {
+    c.beginPath(); c.ellipse(50, 56, 26, 25, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(50, 34); c.quadraticCurveTo(50, 22, 57, 14); c.stroke();
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(50, 56, 34 + i * 9, 33 + i * 9, 0, 0, 7); c.stroke(); }
+  }],
   musashi: ['#14110f', '#8d8478', c => {
     c.beginPath(); c.arc(62, 34, 21, 0, 7); c.fill();
     c.fill(new Path2D('M10 88L78 16L84 12L82 19L18 94ZM24 70L38 84L33 88L19 74ZM90 90L30 30L26 26L33 28L96 84Z'));
@@ -35030,6 +35194,18 @@ function drawIcon(ctx, name, x, y, s, col) {
       ctx.arc(0, -8, 6, 0, 7);
       ctx.fill();
       ctx.fill(new Path2D('M-4 -3H4L7 9H-7ZM-10 10H10V15H-10Z'));
+      break;
+    case 'grav':
+      // 아래로 짓눌린 화살
+      ctx.fill(new Path2D('M-4 -15H4V1H11L0 11L-11 1H-4Z'));
+      ctx.fillRect(-13, 12, 26, 3.4);
+      break;
+    case 'lift':
+      ctx.fill(new Path2D('M0 -14L10 -4H4V5H-4V-4H-10Z'));
+      ctx.globalAlpha *= 0.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 11, 3, 0, 0, 7);
+      ctx.fill();
       break;
     case 'fear':
       // 엇갈린 칼자국
@@ -39168,6 +39344,8 @@ class UnitView {
       ['quake', v => Colossus.zone(v)],
       ['snare', v => Tale.snare(v)],
       ['stun', v => Legend.dazed(v)],
+      ['grav', v => Giants.weight(v)],
+      ['lift', v => Giants.afloat(v)],
       ['fear', v => Legend.dread(v)],
     ]) {
       const key = k + 'Fx';
@@ -39347,6 +39525,8 @@ class UnitView {
       'snareFx',
       'stunFx',
       'fearFx',
+      'gravFx',
+      'liftFx',
     ])
       if (this[k]) {
         this[k].stop(instant);
@@ -39408,6 +39588,8 @@ class UnitView {
     if (st.stand) list.push(['stand', '', '#ff9a4a']);
     if (st.resolve) list.push(['resolve', st.resolve, '#ff7a4a']);
     if (st.adapt) list.push(['adapt', '', '#7fd6cf']);
+    if (st.grav) list.push(['grav', st.grav, st.grav >= E.RULES.GRAV_MAX ? '#ff8a6a' : '#c9b48a']);
+    if (st.lift) list.push(['lift', '', '#b8e0ff']);
     if (st.fear) list.push(['fear', st.fear >= E.RULES.FEAR_MAX ? '즉사' : String(st.fear), st.fear >= E.RULES.FEAR_MAX ? '#ff4a4a' : '#e8e2da']);
     if (st.frozen) list.push(['frozen', '', '#9ae0ff']);
     else if (st.frost) list.push(['frost', st.frost, '#bfe8ff']);
@@ -39772,6 +39954,7 @@ class UnitView {
     // 위치
     if (!this.dragOverride) {
       const tp = this.home.clone().add(this.offset).add(this.knock);
+      if (this.liftFx) tp.y += this.liftFx.y;
       this.root.position.x = damp(this.root.position.x, tp.x, this.moveLambda || 30, dt);
       this.root.position.y = damp(this.root.position.y, tp.y, this.moveLambda || 30, dt);
       this.root.position.z = damp(this.root.position.z, tp.z, this.moveLambda || 30, dt);
@@ -41834,7 +42017,7 @@ function unitKeywordHTML(c) {
       mimic: ['되받은 소리'],
       bolt: ['번개 구슬'],
       lone: ['외톨이'],
-    }[c.trait] || { musashi: ['두려움', '즉사'], einstein: ['질량'], mozart: ['마디', '강한 음', '기절'], yisunsin: ['열세', '효과 저항', '결의', '적응', '버팀'], igniter: ['점화'], alice: ['카드 병정', '하얀 기사'] }[c.id] || []
+    }[c.trait] || { newton: ['중력', '떠오름', '중력장'], musashi: ['두려움', '즉사'], einstein: ['질량'], mozart: ['마디', '강한 음', '기절'], yisunsin: ['열세', '효과 저항', '결의', '적응', '버팀'], igniter: ['점화'], alice: ['카드 병정', '하얀 기사'] }[c.id] || []
   )
     .map(k => `<div class="tt-kw gl" style="color:#ffe6b0">${k}: ${E.KEYWORDS[k]}</div>`)
     .join('');
@@ -42032,6 +42215,9 @@ function unitEffects(u) {
   if (study) add(good, '적응', Object.entries(study.learn || {}).map(([k, n]) => [E.CHAR[k.split(':')[0]][k.split(':')[1]].name, Math.min(E.RULES.ADAPT_MAX, n * E.RULES.ADAPT_CUT)]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, c]) => `${w} -${Math.round(c * 100)}%`).join(' · ') || K['적응'], '이순신이 무대에 있는 동안', '', '#7fd6cf');
   if (u.st.stole) add(good, `훔친 공격력 +${u.st.stole}`, '피카소가 때린 적에게서 훔친 공격력. 그 판 끝까지 남는다', '', '', '#ffb060');
   if (u.st.robbed) add(bad, `빼앗긴 공격력 −${u.st.robbed}`, '피카소에게 빼앗긴 공격력. 돌아오지 않는다', '', '', '#c9a184');
+  if (u.st.grav) add(bad, `중력 ${u.st.grav}/${E.RULES.GRAV_MAX}`, K['중력'], '', '', '#d8c49a');
+  if (u.st.lift) add(bad, '떠오름', K['떠오름'], '다음 차례에 떨어짐', who(u.st.lift), '#b8e0ff');
+  if (c.trait === 'gravity') add(info, s.sides[u.side].gravUsed ? '중력장 · 이미 펼침' : `중력장 · 체력 ${Math.floor(u.maxhp / 2)} 이하가 되면 발동`, K['중력장'], '한 판에 한 번', '', '#d8c49a');
   if (u.st.fear) add(bad, `두려움 ${u.st.fear}/${E.RULES.FEAR_MAX}`, K['두려움'], '', '', '#e8e2da');
   if (aliveCid('mozart', 1 - u.side)) {
     const n = E.barOf(G.state, 1 - u.side, u.uid).length;
@@ -42310,6 +42496,8 @@ function unitTipHTML0(uid) {
   if (u.st.stand) st.push(`<b style="color:#ff9a4a">필사즉생</b>: 다음 차례까지 아군 모두 체력 1로 버팀`);
   if (u.st.resolve) st.push(`<b style="color:#ff7a4a">결의 ${u.st.resolve}</b>: 필사즉생의 방어막과 차례 당김이 커짐`);
   if (u.st.adapt) st.push(`<b style="color:#7fd6cf">적응</b>: 적이 되풀이하는 기술에 아군 모두 덜 맞음`);
+  if (u.st.grav) st.push(`<b style="color:#d8c49a">중력 ${u.st.grav}/${E.RULES.GRAV_MAX}</b>`);
+  if (u.st.lift) st.push('<b style="color:#b8e0ff">떠오름</b>: 다음 차례에 땅에 처박힘');
   if (u.st.fear) st.push(`<b style="color:#f0e8dc">두려움 ${u.st.fear}/${E.RULES.FEAR_MAX}</b>: ${u.st.fear >= E.RULES.FEAR_MAX ? '무사시의 만리일공에 즉사' : '가득 차면 무사시의 만리일공에 즉사'}`);
   if (u.cid === 'pawn') st.push(`<b style="color:#ffe2a0">승급 ${u.st.march}/${E.CHAR.alice.skill.march}</b>: 다 채우면 하얀 기사`);
   if (aliveCid('hunter', 1 - u.side) && !c.passive && E.isAlone(G.state, u)) st.push('<b style="color:#9cc4ff">외톨이</b>: 오리온에게 두 배로 맞음');
@@ -43236,6 +43424,8 @@ function predictText(s0, s1, t, a) {
     for(const [k,d] of Object.entries(giftInfo))if(u1.st[k]>u0.st[k])lines.push(label+' '+d[1]);
     if (u1.st.coins !== u0.st.coins) lines.push(label + '코인 '+u0.st.coins+' → '+u1.st.coins);
     if(u1.st.flame!==u0.st.flame)lines.push(label+' 화염 '+(u0.st.flame||0)+' → '+(u1.st.flame||0));
+    if (u1.st.grav !== u0.st.grav) lines.push(label + `중력 ${u0.st.grav} → <b>${u1.st.grav}</b>`);
+    if (u1.st.lift && !u0.st.lift) lines.push(label + '떠오름 · 다음 차례에 땅에 처박힘');
     if (u1.st.fear > u0.st.fear) lines.push(label + `두려움 ${u0.st.fear} → <b>${u1.st.fear}</b>`);
     if(u1.st.dirge!==u0.st.dirge)lines.push(label+' 장송 '+u0.st.dirge+' → '+u1.st.dirge);
     if (u1.st.atkup > u0.st.atkup) lines.push(label + '공격력 +'+Math.round(E.attackBoost(u1)*100)+'% · '+u1.st.atkup+'행동');
@@ -44982,7 +45172,7 @@ function randomSpells(pool) {
 }
 /* ---------- 편성 ---------- */
 const DEFAULT_TEAM = ['knight', 'rogue', 'archer', 'warrior', 'mage', 'priest'];
-const NEW_CHARS = ['picasso','archimedes','yisunsin','mozart','musashi','einstein','alice','igniter','hunter','atlas','kael','coppelia','mortis','elise','billy','leviathan','faust','gilgamesh','phoenix','heimdall','lumi','orthros','morgana','engineer', 'conductor', 'cutpurse', 'stormgod', 'mimic', 'asura', 'grail', 'bannerman', 'blacksmith', 'catapult', 'necromancer', 'prophet', 'gambler'];
+const NEW_CHARS = ['newton','picasso','archimedes','yisunsin','mozart','musashi','einstein','alice','igniter','hunter','atlas','kael','coppelia','mortis','elise','billy','leviathan','faust','gilgamesh','phoenix','heimdall','lumi','orthros','morgana','engineer', 'conductor', 'cutpurse', 'stormgod', 'mimic', 'asura', 'grail', 'bannerman', 'blacksmith', 'catapult', 'necromancer', 'prophet', 'gambler'];
 if (!Array.isArray(SETTINGS.team)) SETTINGS.team = DEFAULT_TEAM.slice();
 SETTINGS.team = SETTINGS.team.filter(id => E.CHAR[id] && !E.CHAR[id].summon);
 /* 선발(starters)과 후보를 따로 기억한다 — 선발을 빼면 그 자리는 빈 채로 남고, 후보가 저절로 올라오지 않는다 */
@@ -45873,6 +46063,7 @@ const FIELD_BOTH = {
   forest: `작가 차례마다 그 편 인물 모두 체력 ${RU.FIELD.FOREST_HEAL} 회복`,
   blizzard: `인물이 행동할 때마다 ${RU.FIELD.CHILL_DMG} 피해와 서리 1 (${RU.FROST_MAX}개면 빙결)`,
   moon: `양쪽 모두 상대를 공격할 때 치명타 확률 +${pct(RU.FIELD.MOON_CRIT)}p, 치명타 피해 +${pct(RU.FIELD.MOON_CDMG)}p`,
+  gravity: `떠 있던 인물이 땅에 처박힐 때 피해 ${RU.FIELD.GRAV_FALL}배`,
 };
 /** 가린 자리 표시 */
 const UNK = '<div class="unk">?</div>';
@@ -46356,6 +46547,14 @@ async function present(evs, action) {
         i = j + 1;
         break;
       }
+      case 'fall': {
+        // 떠 있던 인물이 떨어진다: 뒤따르는 피해(와 격파)까지 한 묶음
+        let j = i + 1;
+        while (j < evs.length && !['followUp', 'endTurn', 'recover', 'vigil'].includes(evs[j].t)) j++;
+        await Giants.plunge(ev, evs.slice(i + 1, j));
+        i = j;
+        break;
+      }
       case 'followUp': {
         let j = i;
         while (j < evs.length && evs[j].t !== 'followDone') j++;
@@ -46766,6 +46965,7 @@ function statusShort(k) {
       resolve: '필사즉생의 방어막과 차례 당김이 커짐',
       adapt: '적이 되풀이하는 기술에 아군 모두 덜 맞음',
       fear: `${E.RULES.FEAR_MAX}이면 만리일공에 즉사`,
+      grav: '많을수록 뉴턴의 기술에 크게 다침',
       bounty: '받는 모든 피해 2배 (3번 행동하는 동안)',
       mirror: '다음 공격 1번을 되돌림',
       aim: '다음 공격 확정 치명타',
@@ -46822,6 +47022,7 @@ function statusName(k) {
       stand: '필사즉생',
       resolve: '결의',
       adapt: '적응',
+      grav: '중력',
       fear: '두려움',
       poison: '독',
       bounty: '현상금',
@@ -47379,6 +47580,7 @@ async function applyGeneric(ev, o) {
     case 'releaseHit':
       break;
     case 'field': {
+      for (const k of ev.over || []) delete VF[ev.side][k];
       VF[ev.side][ev.key] = ev.n;
       const fl = E.FIELDS[ev.key];
       banner(
@@ -47614,6 +47816,11 @@ async function applyGeneric(ev, o) {
           break;
         }
         const bad = ['mark', 'expose', 'silence', 'weaken', 'corrode', 'burn', 'frost', 'poison', 'bounty', 'grudge'].includes(ev.key);
+        if (ev.key === 'grav') {
+          Giants.heavier(v, ev);
+          await wait(60);
+          break;
+        }
         if (ev.key === 'fear') {
           Legend.fearUp(v, ev);
           await wait(90);
@@ -47680,7 +47887,9 @@ async function applyGeneric(ev, o) {
         v.v.st.flame=0;
         v.v.st.dirge=0;
         v.v.st.frozen = 0;
+        v.v.st.grav = v.v.st.lift = 0;
         v.drawStatus();
+        v.syncMarks();
         burst(v.chest, { count: 16, speed: 1.2, color: [C(3, 3, 3)], size: 0.06, life: 0.6, up: 0.8 });
         popLabel(v.worldTop, '나쁜 효과 모두 지움', 'buff');
       }
@@ -47735,6 +47944,27 @@ async function applyGeneric(ev, o) {
     case 'collage':
     case 'guernica':
     case 'mirrors':
+      break;
+    case 'crush':
+      break;
+    case 'lift':
+      if (v) Giants.raise(v, ev);
+      break;
+    case 'liftOff':
+      if (v) {
+        v.v.st.lift = 0;
+        v.drawStatus();
+        v.syncMarks();
+        popLabel(v.worldTop, '내려옴', 'buff');
+      }
+      break;
+    case 'gravOff':
+      for (const uid of ev.uids)
+        if (units[uid]) {
+          units[uid].v.st.grav = units[uid].v.st.lift = 0;
+          units[uid].drawStatus();
+          units[uid].syncMarks();
+        }
       break;
     case 'artTheft':
       await Muses.theft(ev);
@@ -67677,8 +67907,8 @@ CHOREO.spellblade = {
    VF: 화면에 보이는 필드 (이벤트를 재생할 때 바뀐다 — 엔진 상태는 미리 바뀌어 있으므로 따로 둔다)
    ===================================================================== */
 const VF = [{}, {}];
-const FIELD_COL = { fog: '#b8c0d8', storm: '#ffe27a', blaze: '#ff7a2a', forest: '#7ae86a', blizzard: '#cff4ff', moon: '#ff3a4a' };
-const FIELD_ICON = { fog: '☁', storm: 'ϟ', blaze: '🔥', forest: '❦', blizzard: '❄', moon: '☾' };
+const FIELD_COL = { fog: '#b8c0d8', storm: '#ffe27a', blaze: '#ff7a2a', forest: '#7ae86a', blizzard: '#cff4ff', moon: '#ff3a4a', gravity: '#d8c49a' };
+const FIELD_ICON = { fog: '☁', storm: 'ϟ', blaze: '🔥', forest: '❦', blizzard: '❄', moon: '☾', gravity: '⤓' };
 function fieldRegion(sd) {
   return { c: V3(0, 0, sd === 0 ? 2.2 : -2.2), hx: 2.9, hz: 1.75, out: sd === 0 ? 1 : -1 };
 }
@@ -83511,6 +83741,7 @@ function renderBench() {
   }
   if (c.id === 'hunter') extra.push(['skill', 'alone', '덤불 매복 · 외톨이', '상하좌우에 아군이 없는 적에게 피해 2배']);
   if (c.id === 'alice') extra.push(['ult', 'court', '체크메이트 · 병정과 기사', c.ult.text], ['basic', 'crown', '승급 · 하얀 기사', '카드 병정이 세 번째로 행동해 하얀 기사가 되는 장면']);
+  if (c.trait === 'gravity') extra.push(['basic', 'gravity', '중력장', '체력이 절반 이하인 채로 행동 → 중력장이 펼쳐짐'], ['ult', 'heavy', '달이 떨어진다 · 중력 5', '떠 있고 중력이 가득 찬 적들에게 궁극기']);
   if (c.trait === 'eureka') extra.push(['ult', 'proof', '지렛대 · 깨달음 6', '깨달음 5를 쌓은 채 궁극기 → 6이 되어 원뿔 · 구 · 원기둥이 두 번씩 떨어짐']);
   if (c.trait === 'salvo') extra.push(['basic', 'salvo', '일제 포격', '포탄 4개를 채운 채 기본기 → 곧바로 일제 포격']);
   if (c.trait === 'luck') {
@@ -83694,6 +83925,22 @@ async function benchUnit(side, slot, kind, preferUid) {
           B.graveSave = s.sides[side].grave.slice();
           s.sides[side].grave.length = 0;
         } else if (!s.sides[side].grave.length) s.sides[side].grave.push('warrior');
+      }
+      if (tr === 'gravity') {
+        s.sides[side].gravUsed = mode === 'gravity' ? 0 : 1;
+        if (mode === 'gravity') {
+          u.hp = Math.floor(u.maxhp / 2);
+          vv.setHP(u.hp);
+        }
+        if (mode === 'heavy')
+          for (const w of E.aliveUnits(s, 1 - side)) {
+            w.st.grav = E.RULES.GRAV_MAX;
+            w.st.lift = u.uid;
+            if (units[w.uid]) {
+              units[w.uid].setStatus(w.st);
+              units[w.uid].syncMarks();
+            }
+          }
       }
       if (tr === 'eureka') u.st.insight = mode === 'proof' ? 5 : 0;
       if (tr === 'salvo' && mode === 'salvo') {
@@ -99698,7 +99945,873 @@ const Muses = (() => {
   CHOREO.picasso = { basic: lightBull, skill: collage, ult: guernica };
   CHOREO.archimedes = { basic: myCircle, skill: burningMirrors, ult: moveTheEarth };
   FOLLOW.proof = proof;
-  return { theft, buoy, insight, gauge, ready };
+  return { theft, buoy, insight, gauge, ready, kit: { PREP, Screen, Snd, once, stageGroup, scrap, bare, clearTable, film, snapCam, landed, settle, fxMat, flat, mesh, fxQuad, veil, sheet, wire, spline, rack, brew, director, PLAIN, COVER, LUM, quad, weak, few } };
+})();
+
+/* =====================================================================
+   거인 — 뉴턴 · 다윈 · 고흐의 연출
+   · 뉴턴: 화면 자체가 무게를 얻는다. 글자판이 떨어지고, 내려앉는 달 밑에서 게임 화면이 납작하게 눌린다
+   ===================================================================== */
+const Giants = (() => {
+  const T = THREE,
+    TAU = Math.PI * 2,
+    { cam, NOISE, noiseTex } = GrandStage.kit,
+    { PREP, Screen, Snd, once, stageGroup, clearTable, film, snapCam, landed, settle, fxMat, flat, mesh, fxQuad, rack, brew, COVER, LUM, quad, weak, few } = Muses.kit,
+    play = RareStage.play,
+    sat = x => clamp(x, 0, 1),
+    smooth = x => ((x = sat(x)), x * x * (3 - 2 * x)),
+    phase = (t, a, b) => sat((t - a) / (b - a)),
+    mix = (a, b, k) => a + (b - a) * k,
+    pulse = (t, at, w) => Math.exp(-(((t - at) / w) ** 2)),
+    up = (p, y) => p.clone().setY(y),
+    V2 = (x, y) => new T.Vector2(x, y),
+    F = x => ({ value: x }),
+    foesOf = c => c.shotViews().filter((v, i, a) => a.indexOf(v) === i),
+    middle = views => views.reduce((m, v) => m.add(v.home), V3()).divideScalar(Math.max(1, views.length)).setY(0);
+  /** 화면에 뜬 글자판(행동 순서 · 작가 · 버튼)에 잠시 표정을 준다 */
+  const dress = cls => (document.body.classList.add(cls), once(() => document.body.classList.remove(cls)));
+
+  /* #####################################################################
+     뉴턴 — 무게
+     ##################################################################### */
+  const marks = {}, // 화면 다른 곳에서 부르는 함수들
+    BRASS = C(2.2, 1.7, 0.9);
+  /** 뉴턴의 고리: 볼록한 유리와 평평한 유리 사이의 얇은 틈이 빛을 겹쳐 만드는 무지개 고리. r2: 가운데에서 떨어진 거리의 제곱 */
+  const RINGS = `vec3 newtonRings(float r2){ vec3 h=r2*vec3(1.,1.21,1.45); vec3 s=sin(h*3.1416); return s*s*exp(-r2*.085); }`;
+
+  /** 사과: 돌려 깎은 몸에 꼭지와 잎 */
+  const apple = (() => {
+    let geo = null,
+      skin = null;
+    return () => {
+      if (!geo) {
+        const P = Array.from({ length: 40 }, (_, i) => {
+          const a = (i / 39) * Math.PI,
+            x = Math.sin(a) * (0.5 - 0.055 * (1 - Math.cos(a)));
+          return V2(Math.max(0.0001, x), Math.cos(a) * 0.45 - Math.sign(Math.cos(a)) * (a < 1.6 ? 0.2 : 0.09) * Math.exp(-((x / 0.17) ** 2)));
+        }).reverse();
+        geo = new T.LatheGeometry(P, 48);
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 256;
+        const c = cv.getContext('2d'),
+          R = prng(1666),
+          g = c.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, '#d9a53a');
+        g.addColorStop(0.16, '#c23a22');
+        g.addColorStop(0.55, '#a3130f');
+        g.addColorStop(1, '#6d0a0c');
+        c.fillStyle = g;
+        c.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 260; i++) {
+          c.fillStyle = `rgba(${R() < 0.5 ? '255,190,90' : '90,4,8'},${0.05 + 0.13 * R()})`;
+          c.fillRect(R() * 256, R() * 150, 0.6 + R() * 2.2, 30 + R() * 120);
+        }
+        for (let i = 0; i < 160; i++) {
+          c.fillStyle = 'rgba(255,225,170,.5)';
+          c.fillRect(R() * 256, 60 + R() * 180, 1.2, 1.2);
+        }
+        const map = new T.CanvasTexture(cv);
+        map.colorSpace = T.SRGBColorSpace;
+        map.wrapS = T.RepeatWrapping;
+        skin = [
+          new T.MeshPhysicalMaterial({ map, roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.18, envMapIntensity: 1.1 }),
+          new T.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.9 }),
+          new T.MeshStandardMaterial({ color: 0x3f6a22, roughness: 0.6, side: T.DoubleSide }),
+        ];
+        skin.forEach(m => (m.keep = true));
+      }
+      const g = new T.Group(),
+        body = new T.Mesh(geo, skin[0]),
+        stem = new T.Mesh(new T.CylinderGeometry(0.018, 0.026, 0.3, 7), skin[1]),
+        leaf = new T.Mesh(new T.SphereGeometry(0.16, 12, 6), skin[2]);
+      body.castShadow = true;
+      stem.position.set(0.02, 0.38, 0);
+      stem.rotation.z = -0.2;
+      leaf.scale.set(1, 0.09, 0.45);
+      leaf.position.set(0.16, 0.46, 0);
+      leaf.rotation.set(0.2, 0.3, 0.35);
+      g.add(body, stem, leaf);
+      return g;
+    };
+  })();
+  /** 함께 쓰는 모양과 재질은 남기고 치운다 */
+  const drop = g => {
+    g.traverse(o => o.geometry && o.geometry.type !== 'LatheGeometry' && o.geometry.dispose());
+    if (g.parent) g.parent.remove(g);
+  };
+
+  /** 탁자에 비친 무지개 고리 */
+  const ringPlate = (size, order = 3) => {
+    const m = fxQuad(
+      fxMat({ k: F(0), n: F(9), z: F(0) }, `uniform float k,n,z; ${RINGS} void main(){ vec2 p=v*2.-1.; float r2=dot(p,p); vec3 c=newtonRings(r2*n+z)*smoothstep(1.,.35,r2); gl_FragColor=vec4(c*k*a,1.); }`),
+      order,
+      size,
+      size,
+    );
+    m.rotation.x = -Math.PI / 2;
+    return m;
+  };
+  function ringFlash(p, size, ms = 900, gain = 1.1) {
+    const m = ringPlate(size);
+    m.position.copy(up(p, 0.03));
+    return play(stageGroup().add(m), ms, e => {
+      m.u.k.value = gain * (1 - e) ** 1.5;
+      m.u.n.value = mix(26, 7, ease.outCubic(e));
+      m.u.z.value = 1.6 * (1 - ease.outCubic(e));
+    });
+  }
+
+  /* ---------- 표식: 중력은 발밑으로 말려드는 고리의 수, 떠오름은 실제로 떠 있는 카드 ---------- */
+  marks.weight = v =>
+    markLoop(v, () => {
+      const m = fxQuad(
+        fxMat(
+          { n: F(0) },
+          `uniform float n; void main(){ vec2 p=(v*2.-1.)*vec2(1.,1.28); float r=length(p), w=0.; if(r>1.05) discard;
+            for(int i=0;i<5;i++){ float on=clamp(n-float(i),0.,1.); if(on<=0.) break; float R=.94-.085*float(i)-.05*fract(t*.35+float(i)*.2); w+=on*smoothstep(.016,.004,abs(r-R))*(.65+.35*sin(atan(p.y,p.x)*2.+t*(1.+float(i)*.4)+float(i)*2.)); }
+            float dark=smoothstep(1.,.45,r)*.5*n/5.; gl_FragColor=vec4(vec3(1.5,1.2,.72)*w*(1.+.5*step(4.5,n)),max(w,dark)*a); }`,
+          { add: false },
+        ),
+        2,
+        v.wide ? 4.4 : 2.7,
+        2.7,
+      );
+      m.rotation.x = -Math.PI / 2;
+      fxGroup.add(m);
+      return {
+        tick(t, a) {
+          m.position.set(v.root.position.x, 0.028, v.root.position.z);
+          m.u.t.value = t;
+          m.u.a.value = a;
+          m.u.n.value = damp(m.u.n.value, v.v.st.grav || 0, 8, 1 / 60);
+        },
+        dispose() {
+          disposeTree(m);
+        },
+      };
+    });
+  marks.afloat = v => {
+    const seed = v.uid * 1.7,
+      loop = markLoop(v, () => ({
+        tick(t, a) {
+          fx.y = a * (1.02 + 0.1 * Math.sin(t * 1.5 + seed));
+          if (fx.still) return;
+          v.extraRot.y += (0.09 * Math.sin(t * 0.9 + seed) * a - v.extraRot.y) * 0.1;
+          v.extraRot.z += (0.12 * Math.sin(t * 1.2 + seed) * a - v.extraRot.z) * 0.1;
+          if (Math.random() < 0.22) PA.emit({ pos: up(v.root.position, 0.05).add(V3((Math.random() - 0.5) * 1.3, 0, (Math.random() - 0.5) * 1.6)), vel: V3(0, 0.55, 0), age: 0, life: 1.3, c1: C(1.1, 1.3, 1.6), size: 0.022, fadeIn: 0.3 });
+        },
+        dispose() {},
+      })),
+      fx = { y: 0, still: false, stop: loop.stop };
+    return fx;
+  };
+  marks.heavier = (v, ev) => {
+    const full = ev.total >= E.RULES.GRAV_MAX;
+    v.v.st.grav = ev.total;
+    v.drawStatus();
+    v.syncMarks();
+    if (v.fogged) return;
+    popLabel(v.worldTop.clone().add(V3(0, 0.15, 0)), full ? '중력 가득' : `중력 ${ev.total}/${E.RULES.GRAV_MAX}`, full ? 'kill' : 'debuff');
+    log(`${nameOfView(v)} 중력 ${ev.total}/${E.RULES.GRAV_MAX}`);
+    Snd.tone([[0, 84 - ev.total * 6], [1, 34]], 0.4, 0.3);
+  };
+  marks.raise = (v, ev) => {
+    v.v.st.lift = ev.from;
+    v.drawStatus();
+    v.syncMarks();
+    popLabel(v.worldTop, '떠오름 — 다음 차례에 떨어짐', 'debuff');
+    log(`${nameOfView(v)} 땅에서 <b>떠오름</b> — 자기 차례에 처박힌다`);
+  };
+  /** 떠 있던 인물이 제 차례에 처박힌다 */
+  marks.plunge = async (ev, seg) => {
+    const v = units[ev.uid],
+      uv = units[ev.from];
+    if (!v || !uv) return;
+    const c = makeCtx(uv, { kind: 'follow', uid: uv.uid, target: {} }, seg, v),
+      n = ev.grav,
+      Y = v.liftFx ? v.liftFx.y : 0.9,
+      AIR = 330,
+      HIT = AIR + 120;
+    if (v.liftFx) v.liftFx.still = true;
+    log(`${nameOfView(v)} 땅에 <b>처박힘</b> (중력 ${n}${ev.field ? ' · 중력장' : ''})`);
+    cam(v.home, 0, 5.4, 5.4, { y: 0.35 }, 42, 5);
+    Snd.hiss(2400, 300, 0.4, 0.22, { a: 0.02, q: 0.8 });
+    const beams = Array.from({ length: 5 }, (_, i) => {
+      const m = fxQuad(fxMat({}, 'void main(){ float x=abs(v.x*2.-1.); gl_FragColor=vec4(vec3(1.5,1.3,1.)*exp(-x*x*9.)*v.y*smoothstep(1.,.7,v.y)*a,1.); }'), 24, 0.05 + 0.03 * (i % 3), 3.4);
+      m.position.set(v.home.x + (i - 2) * 0.26, 1.7, v.home.z + (i % 2 ? 0.25 : -0.1));
+      return m;
+    });
+    await play(stageGroup().add(...beams), HIT + 420, (_, t, cue) => {
+      const f = phase(t, AIR, HIT);
+      v.offset.y = t < HIT ? 0.55 * ease.outCubic(phase(t, 0, AIR)) - (Y + 0.55) * f * f : -Y * (v.liftFx ? 1 : 0);
+      v.extraRot.x = t < HIT ? -0.12 * phase(t, 0, AIR) + 0.12 * f : 0;
+      for (const m of beams) m.u.a.value = 0.9 * pulse(t, HIT - 20, 90);
+      cue(HIT, () => {
+        v.v.st.lift = 0;
+        v.syncMarks();
+        v.offset.y = 0;
+        v.drawStatus();
+        const k = n / E.RULES.GRAV_MAX;
+        Sfx.quake(0.7 + 0.5 * k);
+        Snd.drum(1.1 + 0.8 * k);
+        Snd.stone(0.8 + 0.6 * k);
+        crack(v.home, 1.9 + 1.7 * k);
+        dust(v.home, few(26 + 34 * k), 0.6 + 0.4 * k);
+        ringBurst(up(v.home, 0.06), V3(0, 1, 0), BRASS, 2 + 1.8 * k, 380);
+        if (ev.field) (ringFlash(v.home, 5.2), Snd.bronze(196, 0.14));
+        popLabel(v.worldTop.clone().add(V3(0, 0.3, 0)), ev.field ? '중력장 ×' + E.RULES.FIELD.GRAV_FALL : '처박힘!', 'critl');
+        c.impact(null, { hitstop: 80 + 70 * k, shake: 0.4 + 0.5 * k, knock: 0, heavy: true, sparks: false, crit: k > 0.7 });
+      });
+    });
+    settle(v);
+    await c.rest();
+    await flushDeaths();
+    CamRig.reset(2.6);
+  };
+
+  /* ---------- 기본기 「중력 구슬」: 놋쇠 구슬이 1 · 3 · 5 · 7 칸씩 빨라지며 떨어진다 ---------- */
+  const bead = () => {
+    const m = new T.Mesh(new T.SphereGeometry(0.34, 40, 24), new T.MeshStandardMaterial({ color: 0x3a3128, metalness: 1, roughness: 0.22, envMapIntensity: 1.6 })),
+      belt = new T.Mesh(new T.TorusGeometry(0.345, 0.018, 10, 64), new T.MeshStandardMaterial({ color: 0xc79a4a, metalness: 1, roughness: 0.25, emissive: 0x3a2408 })),
+      belt2 = belt.clone(),
+      g = new T.Group();
+    belt.rotation.x = Math.PI / 2;
+    m.castShadow = true;
+    g.add(m, belt, belt2);
+    return g;
+  };
+  async function fallingBead(c) {
+    const { uv, tv } = c;
+    if (!tv) return;
+    const b = bead(),
+      from = uv.home.clone().setY(1.1),
+      top = up(tv.home, 4.7),
+      floor = 0.45,
+      GO = 460,
+      HANG = GO + 130,
+      HIT = HANG + 330,
+      ticks = [1, 4, 9, 16].map(n => {
+        const m = fxQuad(fxMat({}, 'void main(){ float r=length(v*2.-1.); gl_FragColor=vec4(vec3(1.9,1.45,.75)*(smoothstep(.035,.0,abs(r-.86))+.25*smoothstep(.02,.0,abs(r-.74)))*a,1.); }'), 21, 1.5, 1.5);
+        m.rotation.x = -Math.PI / 2;
+        m.position.copy(up(tv.home, mix(top.y, floor, n / 16)));
+        m.at = Math.sqrt(n / 16);
+        return m;
+      });
+    Snd.bronze(220, 0.1);
+    cam(tv.home, 0, 6, 5.8, { y: 0.9 }, 42, 4);
+    uv.extraRot.x = -0.14;
+    await play(stageGroup().add(b, ...ticks), HIT + 380, (_, t, cue) => {
+      const k = ease.inOutCubic(phase(t, 0, GO)),
+        f = phase(t, HANG, HIT);
+      b.position.lerpVectors(from, top, k);
+      b.position.y += Math.sin(k * Math.PI) * 0.8;
+      if (t > GO) b.position.y = mix(top.y, floor, f * f);
+      b.scale.setScalar(0.25 + 0.75 * ease.outBack(phase(t, 0, 260)));
+      b.rotation.set(t * 0.002, t * 0.003, 0.4);
+      b.visible = t < HIT + 130;
+      ticks.forEach((m, i) => (m.u.a.value = f >= m.at ? 0.95 * (1 - phase(t, HANG + (HIT - HANG) * m.at, HANG + (HIT - HANG) * m.at + 420)) : 0));
+      [0, 1, 2, 3].forEach(i => cue(HANG + (HIT - HANG) * ticks[i].at, () => Snd.pluck([294, 392, 494, 659][i], 0.09)));
+      cue(HANG, () => (uv.extraRot.x = 0.1));
+      cue(HIT, () => {
+        Snd.drum(1.3);
+        Snd.stone(0.7);
+        crack(tv.home, 1.7);
+        dust(tv.home, few(18), 0.5);
+        ringBurst(up(tv.home, 0.07), V3(0, 1, 0), BRASS, 2, 360);
+        ringFlash(tv.home, 3, 620, 0.7);
+        tv.offset.y = -0.05;
+        c.impact(null, { hitstop: 85, shake: 0.34, knock: 0, sparkColor: [C(3, 2.2, 1), C(2, 1.4, 0.7)], nsparks: 10 });
+      });
+      if (t > HIT) uv.extraRot.x = 0.1 * (1 - phase(t, HIT, HIT + 240));
+    });
+    await c.applyType(['status']);
+    await returnHome(uv, 200);
+  }
+
+  /* ---------- 전투 스킬 「떠오르는 사과」: 사과가 위로 떨어진다. 카드가 그 뒤를 따른다 ---------- */
+  async function fallingUp(c) {
+    const { uv, tv } = c,
+      foe = tv || units[c.a.target.uid];
+    if (!foe) return;
+    const a = apple(),
+      at = foe.home.clone().add(V3(0.78, 0, 0.55)),
+      RISE = 620,
+      LIFT = RISE + 230,
+      END = LIFT + 760;
+    a.scale.setScalar(0.62);
+    cam(foe.home, 0, 4.6, 5.2, { y: 0.7 }, 42, 4);
+    Snd.tone([[0, 520], [1, 180]], 0.5, 0.05, { a: 0.02 });
+    await play(
+      stageGroup().add(a),
+      END,
+      (_, t, cue) => {
+        const f = phase(t, 0, 260),
+          r = phase(t, RISE, END);
+        // 땅에 떨어져 멎었다가, 떨린 뒤, 거꾸로 떨어진다
+        a.position.copy(up(at, t < 260 ? mix(3.4, 0.27, f * f) : t < 340 ? 0.27 + 0.16 * Math.sin(phase(t, 260, 340) * Math.PI) : 0.27 + 5.4 * r * r));
+        const j = 0.018 * smooth(phase(t, 380, RISE)) * (t < RISE ? 1 : 0);
+        a.position.x += Math.sin(t * 0.21) * j;
+        a.position.z += Math.cos(t * 0.27) * j;
+        a.rotation.set(0.12 + r * 3, 0.5 + t * 0.0006, 0.16);
+        cue(258, () => (Snd.stone(0.25), Snd.tone([[0, 190], [1, 90]], 0.12, 0.3)));
+        cue(RISE, () => {
+          Snd.tone([[0, 70], [1, 420]], 0.8, 0.16, { a: 0.1 });
+          Snd.hiss(300, 2200, 0.7, 0.22, { a: 0.3, q: 0.8 });
+          dust(at, 10, 0.3);
+        });
+        cue(LIFT, () => {
+          for (const e of c.seg) if (e.t === 'lift') (c.mark(e), marks.raise(foe, e));
+          dust(foe.home, few(22), 0.6);
+          ringBurst(up(foe.home, 0.05), V3(0, 1, 0), C(1, 1.3, 1.7), 2.4, 520);
+          CamRig.shake(0.12);
+        });
+        uv.extraRot.x = -0.2 * Math.sin(Math.PI * phase(t, RISE - 120, RISE + 420));
+      },
+      () => drop(a),
+    );
+    await c.applyType(['status', 'resist']);
+    await returnHome(uv, 200);
+    CamRig.reset(2.4);
+  }
+
+  /* ---------- 빛: 덧문의 구멍 하나, 프리즘, 일곱 빛깔 ---------- */
+  const OPTICS = `
+    vec3 hueOf(float x){ vec3 k=vec3(exp(-sq((x-.10)/.20))+.42*exp(-sq((x-1.)/.13)), .86*exp(-sq((x-.40)/.19)), 1.05*exp(-sq((x-.76)/.20))); return mix(k,vec3(dot(k,vec3(.34))),.16); }
+    // 길쭉한 유리 막대. x: 테두리까지 (안이면 음수) · y: 세 면이 만나는 모서리의 빛
+    vec2 bar(vec2 p,float an,float L){ float c=cos(an), s=sin(an); p=mat2(c,-s,s,c)*p; vec2 q=abs(p)-vec2(L,L*.23); float e=length(max(q,0.))+min(max(q.x,q.y),0.); float cap=smoothstep(.006,.001,abs(abs(p.x)-L+abs(p.y+L*.05)*.5)), rid=smoothstep(.006,.001,abs(p.y+L*.05)); return vec2(e,max(rid,cap)*step(e,0.)); }
+    float beam(vec2 p,vec2 a0,vec2 b0,float w){ vec2 d=b0-a0; float l=max(.0001,length(d)); d/=l; vec2 q=p-a0; float s=dot(q,d), e=abs(dot(q,vec2(-d.y,d.x))); return exp(-e*e/(w*w))*smoothstep(-.01,.02,s)*smoothstep(l+.01,l-.02,s); }
+    // P 에서 dir 쪽으로 hw 만큼 벌어지는 무지개. k: 뻗어 나간 길이
+    vec3 fan(vec2 p,vec2 P,float dir,float hw,float k){ vec2 q=p-P; float r=length(q), an=atan(q.y,q.x)-dir; an=atan(sin(an),cos(an)); float x=an/hw*.5+.5; float on=smoothstep(-.02,.06,x)*smoothstep(1.02,.94,x)*smoothstep(k,k-.12,r)*smoothstep(.02,.10,r); return hueOf(x)*on; }`;
+  /** 방 안을 떠도는 먼지: 빛이 닿을 때만 보인다 */
+  const MOTES = 'float motes(vec2 p,float t){ float s=0.; for(int i=0;i<2;i++){ float f=float(i); vec2 q=p*(13.+9.*f)+vec2(t*.3,-t*(.22+.1*f))+f*17.; vec4 h=rnd(floor(q)+f*31.); vec2 e=fract(q)-.25-.5*h.xy; s+=step(.72,h.z)*exp(-dot(e,e)*160.)*(.5+.5*sin(t*2.+h.w*40.)); } return s; }';
+
+  /* ---------- 등장: 1666년, 덧문을 닫은 방. 구멍 하나로 든 햇빛이 일곱 빛깔로 갈라졌다가 다시 흰빛이 된다 ---------- */
+  const shutterMat = () =>
+    flat(
+      { m: Screen.now, dark: F(0), hole: F(0), ray: F(0), spread: F(0), join: F(0), white: F(0), at: F(V2(0, 0)) },
+      `uniform sampler2D m; uniform float asp,dark,hole,ray,spread,join,white; uniform vec2 at; ${OPTICS}${MOTES}
+      void main(){
+        vec2 p=v*vec2(asp,1.); float W=min(1.,asp/1.5); vec3 c=texture2D(m,v*.5+.5).rgb;
+        vec2 H=vec2(asp*.60,1.06), P=vec2(.10*W,.36); float R=.20*W+.05;
+        vec3 room=c*vec3(.15,.13,.12)+vec3(.010,.008,.007); room*=1.+hole*2.2*exp(-length(p-P)*1.6); // 덧문을 닫은 방. 눈이 어둠에 익는다
+        float dust=.55+.9*fb(p*3.+vec2(t*.10,-t*.05))+3.*motes(p,t);
+        // 들어온 빛
+        vec2 tip=mix(H,P,max(.001,ray)); float b=beam(p,H,tip,.018), wide=beam(p,H,tip,.075);
+        vec3 L=vec3(1.,.95,.84)*(b*.75+wide*.24*dust)*step(.001,ray);
+        // 갈라진 빛 → 카드가 놓일 자리로 모인다
+        vec2 d=at-P; float dir=atan(d.y,d.x), hw=mix(.62,.02,smoothstep(0.,1.,join)), fr=length(p-P), st=.62+.75*ns(vec2(atan(p.y-P.y,p.x-P.x)*40.,fr*1.6-t*.6)); vec3 s=fan(p,P,dir,hw,spread*mix(2.4,length(d),join)+.05);
+        L+=s*(.16+.62*dust*st)*(.38+.8*exp(-fr*1.2))*mix(1.,2.4,join); L+=vec3(1.)*exp(-length(p-at)*mix(26.,6.,white))*join*(.7+2.*white);
+        // 프리즘
+        vec2 bb=bar(p-P,.18,R); float e=bb.x; vec3 g=texture2D(m,(v*.5+.5)+vec2(.03,.06)).rgb*.35+vec3(.05,.06,.07)+.45*L+hueOf(fract((p.x-P.x)/R*.9+.5))*.22*ray; float edge=max(smoothstep(.007,.002,abs(e)),bb.y*.7);
+        vec3 o=room+L; o=mix(o,g,smoothstep(.004,-.004,e)*smoothstep(0.,.3,hole)); o+=vec3(.75,.85,1.)*edge*(.16+.55*ray)*hole;
+        o=mix(c,o,dark); o+=vec3(1.05,1.02,.95)*white*exp(-length(p-at)*1.7); gl_FragColor=vec4(o,1.); }`,
+      { vert: COVER },
+    );
+  async function shutters(nv, dest) {
+    const L = Screen.open(),
+      bars = film(),
+      show = clearTable(),
+      q = fxQuad(shutterMat(), 1),
+      RAY = 640,
+      SPLIT = 1020,
+      JOIN = 2250,
+      LAND = 3080,
+      END = 3760;
+    L.g.add(q);
+    nv.root.position.copy(nv.home);
+    nv.root.visible = false;
+    cam(dest, 0, 5.4, 5.6, { y: 0.4 }, 42, 5);
+    Snd.creak(0.35);
+    Snd.stone(0.5, 0.32);
+    await play(
+      L.g,
+      END,
+      (_, t, cue) => {
+        const { u } = q;
+        u.t.value = t / 1000;
+        u.dark.value = ease.outCubic(phase(t, 0, 420)) * (1 - smooth(phase(t, LAND, LAND + 380)));
+        u.hole.value = smooth(phase(t, 420, 560));
+        u.ray.value = ease.outCubic(phase(t, RAY, RAY + 330));
+        u.spread.value = ease.outCubic(phase(t, SPLIT, SPLIT + 620));
+        u.join.value = ease.inOutCubic(phase(t, JOIN, LAND - 60));
+        u.white.value = 0.95 * pulse(t, LAND, 95);
+        u.at.value.copy(Screen.at(dest.clone().setY(0.3)));
+        cue(430, () => (Snd.stone(0.3), Snd.hiss(3000, 5000, 0.2, 0.06)));
+        cue(RAY, () => Snd.tone([[0, 392], [1, 784]], 0.5, 0.05, { a: 0.1 }));
+        [262, 294, 330, 349, 392, 440, 494].forEach((f, i) => cue(SPLIT + i * 75, () => (Snd.tone(f * 2, 1.9, 0.045, { a: 0.02 }), Snd.tone(f, 1.6, 0.05, { type: 'triangle', a: 0.02 }))));
+        cue(JOIN, () => Snd.hiss(700, 4200, 0.8, 0.2, { a: 0.6, q: 0.8 }));
+        cue(LAND, () => {
+          show();
+          nv.root.visible = true;
+          Snd.bronze(392, 0.16);
+          Snd.drum(1.4);
+          Snd.strum([196, 262, 330, 392, 523], 0.12, 0.03);
+          hitstop(60);
+          CamRig.shake(0.5);
+          crack(dest, 2);
+          dust(dest, 24, 0.6);
+          ringFlash(dest, 6, 1300, 1.2);
+          landed(nv);
+        });
+        if (t >= LAND) nv.scale = 1 + 0.18 * (1 - ease.outBack(phase(t, LAND, LAND + 380)));
+      },
+      () => {
+        L.free();
+        show();
+        settle(nv);
+      },
+    );
+    bars();
+    updatePanels();
+    CamRig.reset(2.4);
+  }
+
+  /* ---------- 특성 「거인의 어깨」: 무게가 사라져 모두 떠오른다. 빛이 갈라진다. 그리고 몇 곱절이 되어 돌아온다 ---------- */
+  const DROPS = 9;
+  const floatMat = () =>
+    flat(
+      { m: Screen.now, cold: F(0), P: F(V2(0, 0)), E: F(V2(0, 0)), ray: F(0), spread: F(0), fold: F(0), glass: F(0), wave: F(9), ring: F(0), slam: F(0), D: F(Array.from({ length: DROPS }, () => new T.Vector4(0, -9, 0.05, 0))) },
+      `uniform sampler2D m; uniform float asp,cold,ray,spread,fold,glass,wave,ring,slam; uniform vec2 P,E; uniform vec4 D[${DROPS}]; ${OPTICS}${MOTES}${RINGS}${LUM}
+      void main(){
+        vec2 p=v*vec2(asp,1.), u=p; float r=length((p-E)*vec2(1.,1.35));
+        // 바닥이 꺼지며 화면이 그 자리로 출렁인다
+        float w=(r-wave)/.10, f=exp(-w*w); u-=normalize(p-E+1e-4)*f*.075*slam; u.y+=slam*.05*exp(-r*2.2);
+        vec3 c=texture2D(m,u/vec2(asp,1.)*.5+.5).rgb; float l=lum(c); vec3 o=mix(c,vec3(.62,.80,1.02)*l*.86+vec3(.004,.010,.020),cold);
+        o+=vec3(.55,.68,.85)*motes(p+vec2(0.,-t*.05),t)*.35*cold;
+        // 햇빛 한 줄기 → 프리즘 → 무지개
+        vec2 from=vec2(asp*.75,1.1); float b=beam(p,from,mix(from,P,ray),.016)+.18*beam(p,from,mix(from,P,ray),.06);
+        vec2 d=E-P; float dir=atan(d.y,d.x), hw=mix(.62,.10,fold); vec3 s=fan(p,P,dir,hw,spread*2.6);
+        float dust=.6+.8*fb(p*3.4-vec2(0.,t*.12)); float fr=length(p-P), st=.62+.75*ns(vec2(atan(p.y-P.y,p.x-P.x)*46.,fr*1.3-t*.5)); vec3 L=vec3(1.,.96,.88)*b*step(.001,ray)+s*(.20+.55*dust*st)*(.42+.75*exp(-fr*1.1))*(1.+1.2*fold);
+        o=o*(1.-.18*spread*(1.-slam))+L*(1.-o*.45)*glass;
+        vec2 bb=bar(p-P,-.14,.15); float e=bb.x; vec3 g=texture2D(m,(u+vec2(e*.9,.05))/vec2(asp,1.)*.5+.5).rgb*.6+vec3(.10,.13,.17)+L*.4; o=mix(o,g,smoothstep(.004,-.004,e)*glass); o+=vec3(.8,.9,1.)*max(smoothstep(.007,.002,abs(e)),bb.y*.7)*glass*.7;
+        // 떠오른 잉크 방울: 뒤의 판이 거꾸로 비친다
+        for(int i=0;i<${DROPS};i++){ vec4 k=D[i]; vec2 q=(p-k.xy)/k.z; float a0=1.+.06*sin(atan(q.y,q.x)*2.+t*3.+k.w*6.); float z2=a0-dot(q,q); if(z2<=0.) continue; float z=sqrt(z2); vec3 n=vec3(q,z);
+          vec3 re=texture2D(m,((p-q*k.z*(1.6+.8*z))/vec2(asp,1.))*.5+.5).rgb; float fr=pow(1.-z,2.4); vec3 ink=mix(vec3(.012,.020,.055),re*vec3(.42,.55,.9),.42+.3*z); ink+=vec3(.50,.66,.95)*fr*.55+vec3(1.)*pow(max(0.,dot(n,normalize(vec3(-.45,.62,.64)))),46.)*1.1+s*fr; o=mix(o,ink,smoothstep(0.,.10,z2)); }
+        // 뉴턴의 고리
+        float r2=r*r*(5.+26.*exp(-ring*3.2)); vec3 nr=newtonRings(r2+1.2*(1.-ring)); nr=mix(nr,vec3(dot(nr,vec3(.33))),.22); float en=smoothstep(wave+.05,wave-.12,r)*slam*exp(-r*r*.9); o=mix(o,o*(.45+.9*nr)+nr*(.16+.34*l),en);
+        o+=vec3(1.,.95,.86)*exp(-w*w*26.)*slam*.8*exp(-wave*.9); float va=length(v*vec2(.8,1.)); o*=1.-.35*max(cold*.6,slam)*smoothstep(.6,1.5,va);
+        gl_FragColor=vec4(o,1.); }`,
+      { vert: COVER },
+    );
+  async function weightless(c) {
+    const { uv } = c,
+      foes = foesOf(c),
+      fe = c.seg.find(e => e.t === 'field'),
+      side = 1 - uv.side,
+      region = fieldRegion(side).c,
+      L = Screen.open(),
+      q = fxQuad(floatMat(), 1),
+      R = prng(uv.uid * 31 + 5),
+      A = camera.aspect,
+      all = Object.values(units).filter(v => v.alive && v.root.visible),
+      base = new Map(all.map(v => [v, [R() * TAU, 0.6 + 0.75 * R(), R() - 0.5, R() - 0.5]])),
+      ink = Array.from({ length: weak() ? 6 : DROPS }, (_, i) => ({ x: ((i + 0.5) / DROPS + (R() - 0.5) * 0.08) * 2 * A - A, y: -0.75 + 1.1 * R(), s: 0.035 + 0.1 * R() ** 2, k: R() })),
+      BEAM = 760,
+      SPLIT = 1080,
+      SLAM = 2480,
+      HIT = SLAM + 130,
+      END = SLAM + 1500;
+    if (fe) c.mark(fe);
+    L.g.add(q);
+    const light = dress('afloat');
+    let heavy = null;
+    const show = clearTable();
+    cam(V3(0, 0, 0), 0, 8.2, 8.2, { y: 0.3, z: 0.2 }, 44, 2);
+    popLabel(uv.worldTop, E.CHAR.newton.traitName, 'critl');
+    // 소리가 빨려 나가듯 사라진다
+    Snd.tone([[0, 240], [1, 40]], 0.7, 0.2);
+    Snd.hiss(2600, 160, 0.7, 0.3, { a: 0.02, q: 0.6 });
+    Snd.room(0.8);
+    await play(
+      L.g,
+      END,
+      (_, t, cue) => {
+        const { u } = q,
+          fall = phase(t, SLAM - 110, SLAM),
+          rise = smooth(phase(t, 60, 1500)) * (1 - fall * fall),
+          after = Math.max(0, t - SLAM) / 1000;
+        u.t.value = t / 1000;
+        u.cold.value = smooth(phase(t, 0, 600)) * (1 - phase(t, SLAM, SLAM + 260));
+        for (const [v, [a, h, rx, rz]] of base) {
+          if (v.alive === false) continue;
+          v.offset.y = h * rise * (1 + 0.12 * Math.sin(t * 0.0021 + a));
+          v.extraRot.set(rx * 0.6 * rise, rz * 0.7 * rise + 0.05 * rise * Math.sin(t * 0.0016 + a), rx * 0.7 * rise);
+          if (t > SLAM) v.offset.y = 0.11 * Math.abs(Math.sin(after * 26)) * Math.exp(-after * 9);
+        }
+        ink.forEach((k, i) => {
+          const g = ease.outBack(phase(t, 160 + 60 * i, 900 + 60 * i));
+          u.D.value[i].set(k.x + 0.02 * Math.sin(t * 0.0011 + i), k.y + 0.3 * smooth(phase(t, 160 + 60 * i, SLAM)) + 0.012 * Math.sin(t * 0.0019 + i * 2) - 3.4 * fall * fall, Math.max(0.0001, k.s * g), k.k);
+        });
+        u.P.value.copy(Screen.at(up(uv.root.position, 1.5)));
+        u.E.value.copy(Screen.at(region));
+        u.glass.value = smooth(phase(t, BEAM - 260, BEAM)) * (1 - phase(t, SLAM - 30, SLAM + 30));
+        u.ray.value = ease.outCubic(phase(t, BEAM, SPLIT));
+        u.spread.value = ease.outCubic(phase(t, SPLIT, SPLIT + 620));
+        u.fold.value = ease.inCubic(phase(t, SLAM - 420, SLAM));
+        u.slam.value = t < SLAM ? 0 : 1 - smooth(phase(t, SLAM + 620, END - 60));
+        u.wave.value = t < SLAM ? 9 : 0.05 + 2.6 * ease.outCubic(phase(t, SLAM, SLAM + 760));
+        u.ring.value = ease.outCubic(phase(t, SLAM, SLAM + 900));
+        if (t < SLAM) uv.ringState.cur = Math.max(uv.ringState.cur, 0.5);
+        cue(BEAM, () => Snd.tone([[0, 660], [1, 1320]], 0.5, 0.045, { a: 0.1 }));
+        [330, 392, 440, 494, 587, 659, 784].forEach((f, i) => cue(SPLIT + i * 60, () => Snd.tone(f, 1.3, 0.05, { type: 'triangle', a: 0.02 })));
+        cue(SLAM - 420, () => {
+          Snd.tone([[0, 420], [1, 36]], 0.44, 0.3, { type: 'sawtooth', lp: 900, a: 0.02 });
+          Snd.hiss(400, 4200, 0.42, 0.5, { a: 0.36, q: 0.6 });
+        });
+        cue(SLAM, () => {
+          light();
+          show();
+          heavy = dress('slammed');
+          Snd.room(0);
+          Sfx.quake(1.6);
+          Snd.drum(2.1);
+          Snd.stone(1.6);
+          Snd.glass(0.02);
+          Snd.bronze(147, 0.2);
+          CamRig.shake(1.1);
+          impactFrame(40);
+          crack(region, 5.4);
+          foes.forEach(v => dust(v.home, few(16), 0.6));
+          for (const v of all) if (v.alive) crack(v.home, 1.5);
+        });
+        cue(HIT, () => {
+          c.impact(null, { hitstop: 120, shake: 0.7, knock: 0, heavy: true, sparks: false });
+          if (fe) {
+            for (const k of fe.over || []) delete VF[side][k];
+            VF[side].gravity = fe.n;
+            syncFieldFx();
+            banner(`${sideTitle(side)} 편에 필드 · 중력장<small>떠오른 인물이 ${E.RULES.FIELD.GRAV_FALL}배로 처박힌다 (${fe.n}라운드)</small>`, side === viewSide() ? 'red' : 'blue', 1700);
+            log(`<b style="color:${FIELD_COL.gravity}">필드 · 중력장</b> → ${sideTitle(side)} 편`);
+          }
+        });
+      },
+      () => {
+        light();
+        show();
+        if (heavy) heavy();
+        Snd.room(0);
+        L.free();
+        for (const v of all) if (v.alive) settle(v);
+      },
+    );
+    await c.applyType(['status', 'resist'], null, 40);
+    CamRig.reset(2.4);
+  }
+
+  /* ---------- 궁극기 「달이 떨어진다」: 사과가 떨어진다. 그렇다면 달도 떨어진다. 보는 사람 위로 ---------- */
+  /** 운석 구덩이가 이어 붙는 달 거죽 (기울기 x · y, 밝기, 높이) */
+  const lunar = (() => {
+    let tex = null;
+    return () => {
+      if (tex) return tex;
+      const n = 512,
+        H = new Float32Array(n * n),
+        B = new Float32Array(n * n).fill(0.62),
+        R = prng(1687);
+      for (let i = 0; i < 1500; i++) {
+        const r = Math.min(74, 2.1 / Math.pow(R() * 0.97 + 0.004, 0.62)),
+          cx = R() * n,
+          cy = R() * n,
+          w = Math.ceil(r * 1.9),
+          fresh = R() ** 5,
+          deep = r * (0.16 + 0.1 * R()) * (r > 40 ? 0.55 : 1),
+          wob = R() * TAU;
+        for (let y = -w; y <= w; y++)
+          for (let x = -w; x <= w; x++) {
+            const an = Math.atan2(y, x),
+              d = Math.hypot(x, y) / (r * (1 + 0.06 * Math.sin(an * 3 + wob) + 0.04 * Math.sin(an * 7 + wob * 3)));
+            if (d > 1.9) continue;
+            const k = (((cy + y + n) | 0) % n) * n + (((cx + x + n) | 0) % n),
+              inn = d < 1 ? 1 - d ** 6 : 0,
+              shape = d < 1 ? -1 + 1.36 * d ** 3.2 + (r > 22 ? 0.42 * Math.exp(-d * d * 34) : 0) : 0.36 * Math.exp(-(d - 1) * 5.5);
+            H[k] = H[k] * (1 - 0.82 * inn) + shape * deep;
+            B[k] += (d < 1 ? -0.03 : 0.05 * (1.9 - d)) * (0.4 + 3 * fresh);
+          }
+      }
+      const px = new Uint8Array(n * n * 4);
+      for (let y = 0; y < n; y++)
+        for (let x = 0; x < n; x++) {
+          const k = y * n + x,
+            sx = H[y * n + ((x + 1) % n)] - H[y * n + ((x + n - 1) % n)],
+            sy = H[((y + 1) % n) * n + x] - H[((y + n - 1) % n) * n + x];
+          px[k * 4] = clamp(128 + sx * 46, 0, 255);
+          px[k * 4 + 1] = clamp(128 + sy * 46, 0, 255);
+          px[k * 4 + 2] = clamp((B[k] + (R() - 0.5) * 0.05) * 255, 0, 255);
+          px[k * 4 + 3] = clamp(128 + H[k] * 9, 0, 255);
+        }
+      tex = new T.DataTexture(px, n, n, T.RGBAFormat);
+      tex.wrapS = tex.wrapT = T.RepeatWrapping;
+      tex.magFilter = T.LinearFilter;
+      tex.minFilter = T.LinearMipmapLinearFilter;
+      tex.generateMipmaps = true;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    };
+  })();
+  const LID = 'float limbAt(float x){ float s=R*R-x*x; return s>0. ? lid+R-sqrt(s) : 9.; }';
+  const moonMat = () =>
+    flat(
+      { m: Screen.now, cr: F(null), lid: F(1.4), R: F(2), roll: F(0), press: F(0), grey: F(0), tun: F(0), beat: F(0), dirt: F(0), black: F(0), flash: F(0), spring: F(1), wave: F(9), shade: F(0), jolt: F(V2(0, 0)), red: F(V3(0, 0, 0)), warm: F(0) },
+      `uniform sampler2D m,cr; uniform float asp,lid,R,roll,press,grey,tun,beat,dirt,black,flash,spring,wave,shade,warm; uniform vec2 jolt; uniform vec3 red; ${LUM}${LID}
+      vec3 moon(vec2 q){
+        float z=sqrt(max(0.,1.-dot(q,q))); vec3 n=vec3(q,z); float la=asin(clamp(q.x,-1.,1.)), lo=atan(q.y,max(.0001,z)); vec2 u=vec2(la,lo+roll);
+        vec4 a0=texture2D(cr,u*.42+.13), a1=texture2D(cr,u.yx*1.07+.37), a2=texture2D(cr,u*3.1+.71), a3=texture2D(cr,u.yx*8.7+.2);
+        float near=smoothstep(1.6,4.6,R); vec2 g=(a0.xy-.5)*1.25+(a1.yx-.5)*1.05+(a2.xy-.5)*mix(.35,.85,near)+(a3.yx-.5)*.75*near;
+        float sl=sin(lo), cl=cos(lo); vec3 X=vec3(cos(la),-sin(la)*sl,-sin(la)*cl), Y=vec3(0.,cl,-sl); vec3 b=normalize(n-(X*g.x+Y*g.y)*1.15);
+        float al=(.35+.55*a0.z+.35*a1.z+.25*a2.z)*mix(.60,1.08,smoothstep(.34,.62,fb(u*2.3+4.)));
+        float key=max(0.,dot(b,normalize(vec3(-.55,.02,.62)))), rim=pow(1.-z,3.);
+        float belly=max(0.,dot(b,normalize(vec3(.05,-.93,.36))));
+        vec3 c=vec3(.95,.97,1.)*al*(key*1.22+.022)+vec3(1.,.60,.30)*al*belly*belly*warm*.40*smoothstep(-.35,-1.,q.y)+vec3(.30,.38,.52)*rim*.28*smoothstep(-.6,.6,-q.x+q.y*.4);
+        return c*(.86+.28*ns(u*260.)*near); }
+      vec3 view(vec2 u){ return texture2D(m,clamp(u*.5+.5,.002,.998)).rgb; }
+      void main(){
+        vec2 p=v*vec2(asp,1.)+jolt; float limb=limbAt(p.x), top=mix(1.,min(1.,limb),press);
+        // 판: 달과 바닥 사이에 남은 틈으로 화면이 통째로 구겨 넣어진다
+        float s=(p.y+1.)/max(.03,top+1.); s=mix(s,pow(max(s,0.),1.+.55*press),.8); vec2 u=vec2(p.x/asp*(1.-.34*press*smoothstep(0.,1.,s)),(s*spring)*2.-1.);
+        float rr=length(p-vec2(0.,-.1)), w=(rr-wave)/.12, f=exp(-w*w); u-=normalize(p+vec2(0.,.1)+1e-4)*f*.10;
+        float far=smoothstep(.35,1.35,length(p*vec2(.85/max(.6,asp*.62),1.)-vec2(0.,-.15)));
+        vec3 c=view(u); vec2 bl=vec2(0.,.030)*tun*far+vec2(0.,.05)*press*press; float jt=ns(gl_FragCoord.xy*1.7+t*60.); for(int i=0;i<5;i++) c+=view(u+bl*((float(i)+jt)*.4-1.)); c/=6.;
+        float l=lum(c), keep=smoothstep(red.z*1.25,red.z*.9,length(p-red.xy)); c=mix(c,vec3(l*.88,l*.95,l*1.05),grey*(1.-keep));
+        c*=1.-shade*smoothstep(.05,.9,1.-length((p-vec2(0.,.1))*vec2(.62,1.)));
+        // 달에 가까울수록 어두워지고, 틈으로 따뜻한 빛이 샌다
+        float gap=limb-p.y; c*=1.-.92*press*exp(-max(0.,gap)*7.5); c+=vec3(1.,.62,.30)*warm*.10*exp(-max(0.,gap)*3.);
+        vec2 q=(p-vec2(0.,lid+R))/R; float on=smoothstep(1.+.004/R,1.-.004/R,length(q));
+        if(on>0.) c=mix(c,moon(q),on);
+        // 거죽에서 흘러내리는 흙먼지
+        float st=fb(vec2(p.x*5.+1.6*fb(vec2(p.x*3.,gap*2.+t)),gap*2.2+t*2.2))*.75+ns(vec2(p.x*60.,gap*22.+t*30.))*.38; c=mix(c,vec3(.42,.41,.40)*(.4+st*.8),dirt*smoothstep(.0,.03,gap)*exp(-max(0.,gap)*3.2)*smoothstep(.40,.98,st)*.8*(1.-on));
+        // 피가 쏠려 눈앞이 좁아진다
+        float edge=smoothstep(.95-.62*tun-.10*beat*tun,1.62-.42*tun,length(v*vec2(.86,1.)+vec2(0.,.06))); c*=1.-edge*min(1.,tun*1.6)*mix(1.,.72,on); c=mix(c,vec3(lum(c)),.6*tun*edge); c*=1.-.16*beat*tun;
+        c+=vec3(1.,.95,.86)*exp(-w*w*30.)*.55*step(wave,8.)*exp(-wave*.7); c=mix(c,vec3(0.),black); c=mix(c,vec3(1.,.98,.94),flash);
+        gl_FragColor=vec4(c,1.); }`,
+      { vert: COVER },
+    );
+  /** 달에서 떨어져 나오는 돌 (한 번에 그린다) */
+  function rocks(n) {
+    const g = new T.InstancedBufferGeometry(),
+      base = new T.IcosahedronGeometry(1, 0),
+      R = prng(33);
+    for (const k of ['position', 'normal']) g.setAttribute(k, base.attributes[k]);
+    g.instanceCount = n;
+    g.setAttribute('aS', new T.InstancedBufferAttribute(new Float32Array(Array.from({ length: n * 4 }, R)), 4));
+    return mesh(
+      g,
+      flat(
+        { lid: F(1.4), R: F(2), k: F(0), warm: F(0) },
+        'varying vec3 n; uniform float k,warm; void main(){ vec3 b=normalize(n); float d=.10+.72*max(0.,dot(b,normalize(vec3(-.6,.55,.5)))); gl_FragColor=vec4(vec3(.62,.62,.64)*d+vec3(.9,.5,.25)*max(0.,-b.y)*warm*.5,k); }',
+        {
+          depth: true,
+          write: true,
+          vert: `attribute vec4 aS; varying vec2 v; varying vec3 n; uniform float lid,R,asp,t,k; ${LID}
+            void main(){ v=uv; float T0=1.5+aS.w, h=fract(t/T0+aS.y), x=(aS.x*2.-1.)*asp*1.15; float a=t*(1.+3.*aS.z)+aS.w*30., b=a*.7; mat3 M=mat3(cos(a),0.,sin(a),0.,1.,0.,-sin(a),0.,cos(a))*mat3(1.,0.,0.,0.,cos(b),-sin(b),0.,sin(b),cos(b));
+              float s=(.008+.034*aS.z*aS.z*aS.z)*(.6+.8*k); vec3 q=normalize(position)*(.7+.5*fract(dot(position,vec3(3.1,7.7,5.3)))); n=M*normal;
+              vec3 p=M*q*s+vec3(x+(aS.w-.5)*.5*h,limbAt(x)-.02-3.2*h*h,.25+1.1*aS.z); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+        },
+      ),
+      5,
+    );
+  }
+  PREP.newton = async () => {
+    lunar();
+    await brew(rack([moonMat(), floatMat(), shutterMat(), rocks(1)]), camera, null);
+  };
+  async function moonfall(c) {
+    const { uv } = c,
+      foes = foesOf(c),
+      note = c.seg.find(e => e.t === 'crush') || { foes: [] },
+      mid = middle(foes.length ? foes : [uv]),
+      L = Screen.open(),
+      q = fxQuad(moonMat(), 1),
+      deb = rocks(few(90)),
+      fruit = apple(),
+      show = clearTable(),
+      sink = dress('sinking'),
+      APPLE = 620, // 사과가 놓인다
+      THUD = APPLE + 520,
+      MOON = THUD + 420,
+      PRESS = MOON + 1650,
+      // 심장이 뛸 때마다 한 뼘씩 내려앉는다
+      BEATS = [0, 430, 800, 1100, 1340, 1530].map(x => PRESS + x),
+      LIDS = [0.34, 0.12, -0.1, -0.31, -0.5, -0.66, -0.78],
+      LAST = BEATS[5] + 260,
+      DARK = LAST + 330,
+      HIT = DARK + 360,
+      END = HIT + 1350;
+    let bars = null;
+    L.g.add(q, deb);
+    q.u.cr.value = lunar();
+    fxGroup.add(fruit);
+    fruit.scale.setScalar(0.95);
+    fruit.visible = false;
+    const freeFruit = once(() => drop(fruit));
+    cam(mid, 0, 4.3, 7.4, { y: 0.7, z: 0.6 }, 46, 2.4);
+    Snd.tone([[0, 180], [1, 32]], 0.9, 0.4, { a: 0.02 });
+    Snd.hiss(1800, 90, 0.8, 0.35, { a: 0.02, q: 0.5 });
+    Snd.room(0.9);
+    await play(
+      L.g,
+      END,
+      (_, t, cue) => {
+        const { u } = q,
+          T1 = t / 1000;
+        u.t.value = deb.u.t.value = T1;
+        // ── 사과
+        fruit.visible = t > 260 && t < DARK;
+        const fall = phase(t, APPLE, THUD),
+          y = t < THUD ? mix(3.5, 0.42, fall * fall) + 0.05 * Math.sin(t * 0.004) * (1 - fall) : 0.42;
+        fruit.position.set(mid.x, y, mid.z + 1.25);
+        fruit.rotation.set(0.1, 0.4 + t * 0.0004, 0.1);
+        fruit.scale.set(0.95, 0.95 * (t > THUD ? 1 - 0.16 * pulse(t, THUD + 40, 40) : 1), 0.95).multiplyScalar(ease.outBack(phase(t, 260, 520)) || 0.001);
+        const a = Screen.at(fruit.position);
+        u.red.value.set(a.x, a.y, 0.26);
+        // ── 달
+        const near = smooth(phase(t, MOON, PRESS)),
+          step = BEATS.filter(b => t >= b).length,
+          from = step ? LIDS[step - 1] : 0,
+          creep = step ? mix(from, LIDS[step], ease.outExpo ? ease.outExpo(phase(t, BEATS[step - 1], BEATS[step - 1] + 240)) : ease.outCubic(phase(t, BEATS[step - 1], BEATS[step - 1] + 200))) : mix(1.5, LIDS[0], 1 - (1 - phase(t, MOON, PRESS)) ** 2.1),
+          last = phase(t, LAST, DARK - 60) ** 2;
+        u.lid.value = deb.u.lid.value = t < MOON ? 1.6 : mix(creep, -1.12, last);
+        u.R.value = deb.u.R.value = mix(mix(1.7, 3.1, near), 6.4, phase(t, PRESS, DARK));
+        u.roll.value = 0.9 - 0.32 * phase(t, MOON, DARK);
+        u.press.value = smooth(phase(t, MOON + 900, PRESS + 300));
+        u.warm.value = 0.75 * smooth(phase(t, PRESS - 500, BEATS[4]));
+        deb.u.warm.value = u.warm.value;
+        deb.visible = t > MOON + 500 && t < DARK;
+        deb.u.k.value = smooth(phase(t, MOON + 500, PRESS));
+        u.dirt.value = smooth(phase(t, MOON + 700, BEATS[2]));
+        // ── 몸
+        u.grey.value = t < HIT ? smooth(phase(t, 60, 700)) : 0.55 * (1 - smooth(phase(t, HIT + 200, END)));
+        u.shade.value = 0.85 * smooth(phase(t, THUD + 40, MOON + 700)) * (t < DARK ? 1 : 0);
+        u.tun.value = t < DARK ? smooth(phase(t, PRESS - 300, LAST)) : 0;
+        u.beat.value = BEATS.reduce((s, b) => s + pulse(t, b + 30, 70) + 0.6 * pulse(t, b + 190, 60), 0);
+        const sh = t < DARK ? 0.0035 * phase(t, MOON, PRESS) + 0.007 * phase(t, PRESS, LAST) + 0.03 * BEATS.reduce((s, b) => s + (t >= b ? Math.exp(-(t - b) / 90) : 0), 0) : 0;
+        u.jolt.value.set(Math.sin(t * 0.13) * sh, Math.cos(t * 0.17) * sh);
+        // ── 어둠, 그리고 되튐
+        u.black.value = t >= DARK && t < HIT ? 1 : 0;
+        const w = Math.max(0, t - HIT) / 1000;
+        if (t >= HIT) (u.press.value = 0), (u.lid.value = 3);
+        u.spring.value = t < HIT ? 1 : 1 / (1 + 0.55 * Math.exp(-w * 7) * Math.cos(w * 26) - 0.9 * Math.exp(-w * 30));
+        u.wave.value = t < HIT ? 9 : 0.02 + 3 * ease.outCubic(phase(t, HIT, HIT + 700));
+        u.flash.value = 0.8 * pulse(t, HIT, 22);
+        // ── 소리
+        cue(APPLE - 340, () => Snd.tone(1318, 0.7, 0.03, { a: 0.02 }));
+        cue(420, () => (bars = film()));
+        cue(APPLE, () => Snd.tone([[0, 900], [1, 320]], 0.5, 0.05, { a: 0.02 }));
+        cue(THUD, () => {
+          Snd.stone(0.4);
+          Snd.tone([[0, 170], [1, 60]], 0.18, 0.5);
+          dust(up(fruit.position, 0), 12, 0.3);
+          for (const v of Object.values(units)) if (v.alive) v.offset.y = 0.12;
+          CamRig.shake(0.1);
+        });
+        cue(THUD + 160, () => Snd.tone([[0, 58], [1, 38]], 0.3, 0.6));
+        cue(MOON, () => {
+          Snd.tone([[0, 27], [0.5, 34], [1, 46]], 4.2, 0.9, { a: 1.6 });
+          Snd.tone([[0, 41], [1, 62]], 3.8, 0.34, { type: 'sawtooth', lp: 190, a: 2 });
+          Snd.hiss(60, 260, 3.9, 0.7, { type: 'lowpass', a: 2.4, q: 0.5 });
+          for (const f of [98, 147, 196, 294]) Snd.tone([[0, f], [1, f * 0.94]], 2.6, 0.05, { type: 'triangle', a: 0.9 });
+        });
+        BEATS.forEach((b, i) =>
+          cue(b, () => {
+            Snd.tone([[0, 66], [1, 36]], 0.16, 1);
+            Snd.tone([[0, 56], [1, 32]], 0.18, 0.8, { at: 0.16 });
+            Snd.stone(0.5 + 0.16 * i);
+            Snd.creak(0.24);
+            if (i < 3) crack(mid.clone().add(V3((i - 1) * 1.9, 0, 1.2)), 2.4);
+            for (const v of Object.values(units)) if (v.alive) v.extraRot.x = 0.05 * (i % 2 ? 1 : -1);
+          }),
+        );
+        cue(LAST, () => (Snd.tone([[0, 60], [1, 240]], 0.34, 0.5, { type: 'sawtooth', lp: 700, a: 0.2 }), Snd.hiss(300, 3200, 0.32, 0.8, { a: 0.28, q: 0.5 })));
+        cue(DARK, () => Snd.room(0));
+        cue(HIT - 150, () => {
+          cam(mid, 0, 6.4, 5.4, { y: 0.1, z: 0.2 }, 44, 9);
+          snapCam();
+          freeFruit();
+        });
+        cue(HIT, () => {
+          show();
+          Sfx.quake(2);
+          Sfx.explode();
+          Snd.drum(2.4);
+          Snd.stone(2);
+          Snd.tone([[0, 52], [1, 20]], 1.8, 1, { a: 0.004 });
+          Snd.hiss(900, 60, 1.6, 0.9, { type: 'lowpass', a: 0.005 });
+          CamRig.shake(1.6);
+          crack(mid, 5.4);
+          for (let i = 0; i < 3; i++) wait(i * 90).then(() => ringBurst(up(mid, 0.05), V3(0, 1, 0), C(2.4 - i * 0.5, 2.1 - i * 0.4, 1.7 - i * 0.2), 5 + i * 2.6, 620));
+          for (let i = 0; i < few(26); i++) {
+            const an = (i / few(26)) * TAU;
+            dust(up(mid, 0).add(V3(Math.cos(an) * 1.7, 0, Math.sin(an) * 1.7)), 5, 0.7);
+          }
+          burst(up(mid, 0.2), { count: few(90), speed: 7, up: 1, color: [C(0.5, 0.48, 0.46), C(1.6, 1.4, 1.1)], size: 0.05, life: 1.1, gravity: 9, stretch: 0.03, jitter: 1.4 });
+          for (const f of note.foes) {
+            const v = units[f.uid];
+            if (!v) continue;
+            crack(v.home, 2 + 0.3 * f.grav);
+            dust(v.home, few(20 + 5 * f.grav), 0.8);
+            if (f.grav) ringFlash(v.home, 2.6 + 0.5 * f.grav, 1100);
+            if (f.grav || f.up) popLabel(v.worldTop.clone().add(V3(0, 0.45, 0)), [f.grav ? `중력 ×${f.grav}` : '', f.up ? '추락!' : ''].filter(Boolean).join(' · '), 'critl');
+            if (v.liftFx) (v.v.st.lift = 0), v.syncMarks();
+          }
+        });
+        cue(HIT + 60, () => c.impact(null, { hitstop: 170, shake: 1.2, knock: 0, heavy: true, crit: true, sparks: false }));
+        c.extras.forEach((h, i) =>
+          cue(HIT + 300 + i * 95, () => {
+            const v = units[h.uid];
+            if (v) (dust(v.home, 10, 0.5), Snd.stone(0.6));
+            c.impact([h], { hitstop: 30, shake: 0.3, knock: 0 });
+          }),
+        );
+        cue(HIT + 620, () => {
+          sink();
+          if (bars) bars();
+        });
+      },
+      () => {
+        freeFruit();
+        sink();
+        Snd.room(0);
+        L.free();
+        show();
+      },
+    );
+    if (bars) bars();
+    await returnHome(uv, 200);
+    CamRig.reset(2.2);
+  }
+
+  AMBIENT.gravity = sd =>
+    ambientLoop(() => {
+      const R0 = fieldRegion(sd),
+        m = ringPlate(7.4, 1);
+      m.position.copy(R0.c).setY(0.021);
+      fxGroup.add(m);
+      return {
+        tick(t, a, dr) {
+          m.u.k.value = a * (0.16 + 0.03 * Math.sin(t * 0.9));
+          m.u.n.value = 11 + 0.5 * Math.sin(t * 0.35);
+          m.u.z.value = 0.35 * Math.sin(t * 0.5);
+          // 먼지가 쏟아지듯 곧게 떨어진다
+          if (Math.random() < dr * 26 * a) PA.emit({ pos: regionPoint(sd, 1.4 + Math.random() * 1.2), vel: V3(0, -3.2, 0), age: 0, life: 0.42, c1: C(1.3, 1.1, 0.8), size: 0.018, stretch: 0.09 });
+        },
+        dispose() {
+          disposeTree(m);
+        },
+      };
+    });
+  FIELD_ARRIVE.gravity = async sd => {
+    const { c } = fieldRegion(sd);
+    Sfx.quake(1);
+    Snd.stone(1);
+    crack(c, 4.6);
+    ringFlash(c, 8, 1200, 1.2);
+    await wait(500);
+  };
+  RareStage.arrivals.newton = shutters;
+  CHOREO.newton = { basic: fallingBead, skill: fallingUp, ult: moonfall };
+  FOLLOW.gravity = weightless;
+
+  return { ...marks };
 })();
 
 /* ---------- 결과 ---------- */
@@ -102301,6 +103414,7 @@ function stateHash(C) {
     mix(u.st.dirge);mix(Math.round(u.st.windAV??-1));
     mix(u.st.frozen);
     mix(u.st.snare * 2 + u.st.march * 4 + u.st.fear * 64 + u.st.stun * 512 + u.st.stand * 1024 + u.st.resolve * 2048 + u.st.adapt * 32768);
+    if (u.st.grav || u.st.lift) mix(u.st.grav * 97 + u.st.lift);
     mix(u.st.purse);
     mix(u.st.coins);for(const k of [...Object.keys(giftInfo),"blue","blood"])mix(Math.round((u.st[k]||0)*10));
     if(u.cid==='faust'){

@@ -91,7 +91,7 @@
     COUNTER: 1.0,
     VOW_COUNTER: 2,
     VOW_CUT: 0.3, // 결투가 반격 · 맞받아치기 중 반격 · 맞받아치기 받는 피해 감소
-    FU_MUL: { proof:.15, inferno:2.1, coins: 0.85, combo: 0.4, thirst: 1.3, salvo: 0.5 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
+    FU_MUL: { gravity: 0.7, proof:.15, inferno:2.1, coins: 0.85, combo: 0.4, thirst: 1.3, salvo: 0.5 }, // 추가 공격 배율: 검무사 연무 · 흡혈귀 피의 갈증 · 투석병 일제 포격
     THIRST_MAX: 7,
     SALVO_MAX: 2, INSIGHT_MAX: 9, // 갈증 · 포탄 칸 수 · 아르키메데스 깨달음(궁극기 때 떨어지는 도형 수)
     FLAG_ULT: 5, // 깃발 기수: 깃발 아군이 맞을 때 궁극기 게이지
@@ -117,6 +117,7 @@
     ARM_SPD: 25, // 투신 수라의 팔: 1번째 공격력 · 2번째 흡혈 · 3번째 속도
     PETAL_ACT: 2, // 검성: 팀의 디버프로 한 행동에 얻는 꽃잎 상한
     FEAR_MAX: 3, // 무사시: 궁극기가 즉사로 바뀌는 두려움
+    GRAV_MAX: 5, // 뉴턴: 한 적에게 쌓이는 중력
     PITCH_MUL: 0.5, // 모차르트 절대음감: 같은 마디의 다른 적에게 번지는 피해
     FORTE_RATE: 0.06, // 모차르트의 음표 하나가 강한 음이 될 확률
     FORTE_MUL: 0.6, // 강한 음 하나의 추가 피해 (공격력의 몇 배)
@@ -130,7 +131,7 @@
     VOLLEY_MUL: 1.0, // 광역 궁극기의 빈칸 몫 배율
     BOMB_DMG: 22,
     BOMB_NEAR: 11, // 시한폭탄: 본인 · 옆
-    FIELD: { STORM_P: 0.25, STORM_DMG: 12, BLAZE_DMG: 4, FOREST_HEAL: 5, MOON_CRIT: 0.25, MOON_CDMG: 0.4, CHILL_DMG: 2 }, // 필드
+    FIELD: { STORM_P: 0.25, STORM_DMG: 12, BLAZE_DMG: 4, FOREST_HEAL: 5, MOON_CRIT: 0.25, MOON_CDMG: 0.4, CHILL_DMG: 2, GRAV_ROUNDS: 5, GRAV_FALL: 1.5 }, // 필드
     CLIMAX_ROUND: 16,
     CLIMAX_STEP: 0.2, // 이야기의 절정: 16라운드부터 라운드마다 모든 피해 +20%, 회복은 그만큼 줄어듦 (16R ×1.2 → 20R ×2.0) — 판이 늘어지지 않고 끝을 향해 치닫는다
   };
@@ -574,6 +575,12 @@
     basic:{ name:'내 원을 밟지 마라', tgt:'enemyAny', fx:[['dmg','T',1.0]], text:'뒷줄 포함 적 1명에게 공격력 100% 피해' },
     skill:{ name:'불타는 거울', tgt:'enemyAny', fx:[['mirrors','T',0.4],['status','T','burn',2]], text:'아군마다 거울 하나씩 햇빛을 모아, 뒷줄 포함 적 1명에게 거울 하나당 공격력 40% 피해 + 화상 2' },
     ult:  { name:'지렛대', tgt:'none', fx:[['dmg','enemies',1.1],['lever']], text:'적 모두에게 공격력 110% 피해 + 적의 앞줄과 뒷줄을 통째로 뒤바꿈' } },
+  { id:'newton', name:'만유인력의 발견자', rar:'legend', row:'back', reach:'ranged', cost:5, hp:35, atk:14, def:0.10, spd:96, trait:'gravity',
+    full:'아이작 뉴턴', years:'1642 – 1727',
+    traitName:'거인의 어깨', traitText:'체력이 50% 이하가 되면 한 판에 한 번, 상대 편에 중력장을 5라운드 펼치고 적 모두에게 공격력 70% 피해 + 중력 1',
+    basic:{ name:'중력 구슬', tgt:'enemy', fx:[['dmg','T',1.0],['status','T','grav',1]], text:'적 1명에게 공격력 100% 피해 + 중력 1' },
+    skill:{ name:'떠오르는 사과', tgt:'enemy', ink:1, fx:[['levitate','T'],['status','T','grav',1]], text:'적 1명을 띄우고 중력 1 · 우리 편에게 맞을 때마다 중력 +1 · 그 적의 차례가 오면 땅에 처박혀 공격력 120% + 중력 1마다 40% 피해' },
+    ult:  { name:'달이 떨어진다', tgt:'none', req:'enemyAny', fx:[['crush',1.0,0.25,0.6]], text:'적 모두에게 공격력 100% 피해 · 중력 1마다 25% 더 · 떠 있던 적은 60% 더. 쓴 뒤 중력은 사라짐' } },
   { id:'dummy', name:'허수아비', summon:true, passive:true, trait:'scarecrow', noHeal:true, row:'front', reach:'melee', cost:0, hp:12, atk:0, def:0.0, spd:1,
     traitName:'허수아비', traitText:'공격하지 않고 행동 순서에도 들어가지 않음. 칸을 막아 근거리 공격이 뒷줄로 가지 못하게 함 (승패에는 세지 않음)',
     basic:{ name:'—', tgt:'none', fx:[], text:'없음' }, skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
@@ -616,7 +623,7 @@
   /** 인물별 [속성, 실드] — 앞줄·단단한 인물일수록 실드가 많다. 약점 공격 한 번에 10씩 깎인다 */
   // prettier-ignore
   const CHAR_EL = {
-  picasso:['earth',45], archimedes:['rock',60],
+  picasso:['earth',45], archimedes:['rock',60], newton:['earth',60],
   knight:['rock',60], warrior:['earth',45], rogue:['dark',30], archer:['light',30], mage:['fire',30], priest:['light',45],
   bard:['water',45], monk:['earth',60], alchemist:['poison',30], lancer:['thunder',45], scribe:['water',30], strategist:['wind',30],
   pyro:['fire',30], storm:['thunder',30], wind:['wind',30], duelist:['fire',45], bladedancer:['water',30], paladin:['light',60], vampire:['dark',45],
@@ -646,7 +653,7 @@
    탱커·서포터·캐리는 15% (버티며 빌드업해야 하는 인물) · 몸으로 싸우는 근접 딜러 10% · 순수 공격수는 0% (빠르게 치고 빠지는 대신 몰리면 약함) */
   // prettier-ignore
   const VIGIL = {
-  picasso:.10, archimedes:.15,
+  picasso:.10, archimedes:.15, newton:.15,
   coppelia:.10, mortis:.10, elise:.10,
   knight:.25, paladin:.25, monk:.25, bannerman:.25, grail:.20, // 탱커: 여러 번 나눠 때리는 빠른 덱을 잘 버틴다
   warrior:.10, duelist:.10, vampire:.10,
@@ -665,7 +672,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { newton:'뉴턴', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -675,6 +682,8 @@
   const special = [
     ['picasso','trait','theft',1,'훔치는 공격력','num',0,10,v=>['공격력 '+v]],
     ['archimedes','trait','buoyancy',.15,'잃은 체력 회복','pct',0,1],
+    ['newton','skill','fall',1.2,'처박히는 피해','pct',0,5],
+    ['newton','skill','fallPer',.4,'처박힐 때 중력 하나당 피해','pct',0,3],
     ['coppelia','trait','wardPerAlly',1,'아군 1명당 방어막','num',0,10,v=>['방어막 '+v]],
     ['coppelia','ult','clockPower',0.2,'추가 행동 공격력 증가','pct',0,2],
     ['mortis','ult','perDirge',9,'장송 중첩당 고정 피해','num',1,30],
@@ -763,9 +772,9 @@
   }
 
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
-  const FLOWER_DEBUFF = { fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
+  const FLOWER_DEBUFF = { grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { newton:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -798,13 +807,14 @@
     burn: 4,
     dirge: 8,
     fear: 3,
+    grav: 5,
     poison: 12,
     warcry: 4,
     bounty: 3,
   };
   const VOLLEY_N = 6; // 광역 궁극기: 적 6칸 몫을 다 쏜다 — 빈칸 몫은 살아 있는 적에게 추가 공격 (체력 낮은 적부터 고르게)
   const FU_BRK = { proof: -0.5, combo: -0.5, thirst: 0, salvo: 0 }; // 연무는 여러 번 자주 나가므로 실드를 절반(5)만 깎는다
-  const FU_SEL = { proof: 'enemies', coins: 'lowest', salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
+  const FU_SEL = { gravity: 'enemies', proof: 'enemies', coins: 'lowest', salvo: 'low3' }; // 추가 공격 대상: 투석병 일제 포격은 체력 낮은 적 3명 (나머지는 근거리로 닿는 적 3명)
 
   /* ---------- 필드 ----------
    필드는 한쪽 편 전체에 걸리는 환경이다. s.sides[sd].fields = { 필드 id: 남은 라운드 } — 그 편 작가 차례마다 1씩 줄고, 0이면 걷힌다.
@@ -817,6 +827,7 @@
   forest:   { name:'숲',     good:true,  text:'이 편 작가의 차례마다 이 편 인물 모두 체력 5 회복' },
   blizzard: { name:'눈보라', good:false, text:'이 편 인물이 행동할 때마다 냉기 2 피해 + 서리 1 (5개면 빙결)' },
   moon:     { name:'핏빛 달', good:false, text:'이 필드 위의 인물을 공격하는 적은 치명타 확률 +25%p · 치명타 피해 +40%p' },
+  gravity:  { name:'중력장', good:false, text:'떠 있던 이 편 인물이 땅에 처박힐 때 피해 1.5배. 깔릴 때 이 편의 다른 필드를 모두 걷어 낸다' },
 };
   const STAGE_FIELD = 99;
   const fieldOn = (s, sd, k) => !!(s.sides[sd].fields && s.sides[sd].fields[k] > 0);
@@ -959,7 +970,7 @@
   '기세':'치명타 피해 +100%.',
   '여백':'서기관이 살아 있는 동안 잉크 최대치가 6이 된다.',
   '이월':'최대치를 넘친 잉크는 다음 작가 차례에 그 차례 동안만 쓰는 임시 잉크로 들어온다.',
-  '해제':'나쁜 효과(표식·약점·침묵·약화·부식·화상·독·서리·빙결·현상금·두려움)를 모두 지운다.',
+  '해제':'나쁜 효과(표식·약점·침묵·약화·부식·화상·독·서리·빙결·현상금·두려움·중력)를 모두 지운다.',
   '투명':'적이 골라서 공격할 수 없다 (광역은 맞음). 혼자 남으면 통하지 않는다.',
   '그림자':'암살자는 기본기·궁극기를 쓰거나, 광역 공격이나 필드 피해를 받으면 드러난다.',
   '서리':'5개가 쌓이면 빙결.',
@@ -978,6 +989,8 @@
   '영웅':'희귀보다 한 단계 높은 인물. 증원 비용이 높고(5~7) 덱에서만(증원으로) 나온다. 선발로 둘 수 없다.',
   '전설 인물':'가장 높은 등급의 인물. 한 편성에 1명만 둘 수 있고, 영웅과는 함께 둘 수 없으며 희귀는 1명까지만 둘 수 있다. 덱에서만(증원으로) 나온다.',
   '두려움':'3까지 쌓인다. 가득 찬 적은 무사시의 만리일공에 즉사한다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
+  '중력':'5까지 쌓인다. 많을수록 뉴턴의 기술에 크게 다친다. 시간이 지나도 사라지지 않고, 해제하면 지워진다.',
+  '떠오름':'자기 차례가 오면 땅에 처박혀 피해를 받고, 그대로 행동한다. 떠 있는 동안 적에게 한 대 맞을 때마다 중력 +1. 뉴턴이 쓰러지면 피해 없이 내려온다.',
   '즉사':'남은 체력·방어막과 상관없이 쓰러진다. 방패 들기가 대신 맞으면 대신 맞은 인물로 따지고, 반사의 거울과 비눗방울에는 막힌다.',
   '질량':'그 인물의 최대 체력. 체력이 깎여 있어도 줄지 않는다.',
   '마디':'행동 순서에서 사이에 우리 편 차례가 끼지 않고 이어진 적들.',
@@ -1021,8 +1034,8 @@
   '되감기':'다음 행동을 마치면 곧바로 한 번 더 행동한다.',
   '덤 행동':'제 차례 말고 기술·카드로 더 얻은 행동.',
   '무대':'인물이 서는 내 쪽 6칸 — 앞줄 3칸, 뒷줄 3칸. 위아래로 같은 칸 두 개가 한 열이다.',
-  '필드':'한쪽 편 전체에 걸리는 환경 (안개·낙뢰·불길·숲·눈보라·핏빛 달). 그 편 작가 차례마다 1라운드씩 줄어든다. 모험 단계의 필드는 양쪽에 계속 걸려 있다.',
-  '안개':FIELDS.fog.text, '낙뢰':FIELDS.storm.text, '불길':FIELDS.blaze.text, '숲':FIELDS.forest.text, '눈보라':FIELDS.blizzard.text, '핏빛 달':FIELDS.moon.text,
+  '필드':'한쪽 편 전체에 걸리는 환경 (안개·낙뢰·불길·숲·눈보라·핏빛 달·중력장). 그 편 작가 차례마다 1라운드씩 줄어든다. 모험 단계의 필드는 양쪽에 계속 걸려 있다.',
+  '안개':FIELDS.fog.text, '낙뢰':FIELDS.storm.text, '불길':FIELDS.blaze.text, '숲':FIELDS.forest.text, '눈보라':FIELDS.blizzard.text, '핏빛 달':FIELDS.moon.text, '중력장':FIELDS.gravity.text,
   '전설':'가장 특이한 마법 카드 등급. 덱에 1장만 넣을 수 있다.',
   '재행동':'적을 쓰러뜨려 한 번 더 행동할 때마다 게이지 1칸을 쓴다 (기본 3칸, 평소 차례에 다시 참).',
   '질주':'돌격 기병이 자기보다 느린 적을 칠 때 피해 증가. 속도 차이 10마다 +10% (최대 +50%).',
@@ -1187,6 +1200,7 @@
         authorTurns: 0,
         engrave: [],
         fields: {},
+        gravUsed: 0, // 이 편의 뉴턴이 이미 중력장을 펼쳤다
         bench: [], // 바통 터치로 손에 돌아온 인물의 남은 체력
         plan: (opts.plans && opts.plans[i]) || null,
       })),
@@ -1351,6 +1365,8 @@
         adapt: 0,
         march: 0,
         fear: 0,
+        grav: 0,
+        lift: 0, // 띄운 뉴턴의 uid
       },
       xwEl: null,
       linkTo: null,
@@ -1631,6 +1647,7 @@
         authorTurns: x.authorTurns,
         engrave: (x.engrave || []).slice(),
         fields: Object.assign({}, x.fields || {}),
+        gravUsed: x.gravUsed,
         bench: x.bench.slice(),
         plan: x.plan || null,
       })),
@@ -1966,6 +1983,12 @@
         ev.push({ t: 'stealth', uid: u.uid, on: true });
       }
       if (s.clouds && s.clouds.length && boltStrike(s, u, ev)) {
+        ev.push({ t: 'endTurn', actor: id });
+        s.current = null;
+        if (s.phase !== 'over') s.phase = 'ready';
+        return ev;
+      }
+      if (u.st.lift && fallDown(s, u, ev)) {
         ev.push({ t: 'endTurn', actor: id });
         s.current = null;
         if (s.phase !== 'over') s.phase = 'ready';
@@ -2350,7 +2373,8 @@
         u.st.salvo = 0;
         ev.push({ t: 'salvo', uid: u.uid, n: 0, why: 'fire' });
       }
-      if (q.kind === 'proof') proofHits(s, u, tg, ev);
+      if (q.kind === 'gravity') openGravity(s, u, tg, ev);
+      else if (q.kind === 'proof') proofHits(s, u, tg, ev);
       else
       for (const t of tg) {
         if (s.phase === 'over' || !s.units[u.uid]) break;
@@ -3047,6 +3071,11 @@
       ev.push({ t: 'cloudOff', uid: u.uid, n: n - s.clouds.length });
     }
     dropBuffsFrom(s, u.uid, ev);
+    for (const w of Object.values(s.units))
+      if (w.st.lift === u.uid) {
+        w.st.lift = 0;
+        ev.push({ t: 'liftOff', uid: w.uid });
+      }
     // 터렛은 소환자가 없어도 원래 체력과 행동 순서를 유지한다.
     for (const m of summonsOf(s, u.uid)) {
       if(m.cid==='turret'){delete m.owner;continue;}
@@ -3107,6 +3136,38 @@
     t.hp += n;
     ev.push({ t: 'buoy', uid: u.uid, to: t.uid });
     ev.push({ t: 'heal', uid: t.uid, amount: n, hp: t.hp });
+  }
+  /** 중력(뉴턴) */
+  function addGrav(s, u, ev, from) {
+    if (u.st.grav >= RULES.GRAV_MAX || shrug(s, u, ev)) return;
+    u.st.grav++;
+    ev.push({ t: 'status', uid: u.uid, key: 'grav', n: 1, total: u.st.grav, from });
+  }
+  /** 떠 있던 인물이 제 차례에 땅에 처박힌다. 쓰러졌으면 true */
+  function fallDown(s, u, ev) {
+    const n = s.units[u.st.lift],
+      d = CHAR.newton.skill,
+      field = fieldOn(s, u.side, 'gravity');
+    u.st.lift = 0;
+    ev.push({ t: 'fall', uid: u.uid, from: n.uid, grav: u.st.grav, field });
+    dealHit(s, n.uid, u.uid, effAtk(n) * (d.fall + d.fallPer * u.st.grav) * (field ? RULES.FIELD.GRAV_FALL : 1), ev, { attack: true, kind: 'fall', sel: 'adjacent', counter: true });
+    resolveFU(s, ev);
+    return !s.units[u.uid];
+  }
+  /** 거인의 어깨(뉴턴): 절반 이하가 되면 한 판에 한 번 */
+  function wakeGravity(s, u) {
+    if (CHAR[u.cid].trait !== 'gravity' || s.sides[u.side].gravUsed || u.hp > u.maxhp / 2 || s.phase === 'over' || (s.fu || []).some(q => q.uid === u.uid && q.kind === 'gravity')) return;
+    queueFU(s, u.uid, 'gravity', u.uid);
+  }
+  function openGravity(s, u, foes, ev) {
+    s.sides[u.side].gravUsed = 1;
+    applyFx(s, u.side, ['field', 'enemy', 'gravity', RULES.FIELD.GRAV_ROUNDS], { self: u.uid }, ev);
+    for (const t of foes) {
+      if (s.phase === 'over' || !s.units[u.uid]) return;
+      if (!s.units[t]) continue;
+      dealHit(s, u.uid, t, effAtk(u) * RULES.FU_MUL.gravity, ev, { attack: true, kind: 'follow', sel: 'enemies', aoe: true, fu: 'gravity' });
+      if (s.units[t]) addGrav(s, s.units[t], ev, u.uid);
+    }
   }
   function addFear(s, u, ev, from) {
     if (u.st.fear >= RULES.FEAR_MAX || shrug(s, u, ev)) return;
@@ -3554,6 +3615,8 @@
     if (known) e.adapt = Math.round(known * 100);
     ev.push(e);
     fillCup(s,t,Math.min(hpLoss,hpBefore),ev);
+    if (t.st.lift && t.hp > 0 && opts.kind !== 'fall' && (opts.attack ? srcU && srcU.side !== t.side : opts.kind === 'spell')) addGrav(s, t, ev, srcUid);
+    if (hpLoss > 0 && t.hp > 0) wakeGravity(s, t);
     // 특성 추가 공격 예약: 흡혈귀 피의 갈증 (체력이 깎일 때마다 1칸) / 검무사 연무 (적 인물이 절반 아래로 떨어질 때)
     if (hpLoss > 0 && t.hp > 0 && !CHAR[t.cid].summon) {
       if (CHAR[t.cid].trait === 'thirst') {
@@ -4402,6 +4465,35 @@
         applyFx(s, side, ['dmg', fx[1], fx[2] * by.length], ctx, ev);
         return;
       }
+      case 'levitate': {
+        // 뉴턴: 적 1명을 띄운다. 제 차례가 오면 떨어진다 (fallDown)
+        const u = s.units[ctx.target.uid];
+        if (!u || shrug(s, u, ev)) return;
+        u.st.lift = ctx.self;
+        ev.push({ t: 'lift', uid: u.uid, from: ctx.self });
+        return;
+      }
+      case 'crush': {
+        // 뉴턴: 적 모두를 짓누른다. 중력이 많을수록, 떠 있던 적일수록 크게. 끝나면 중력은 사라진다
+        const src = s.units[ctx.self];
+        if (!src) return;
+        const foes = select(s, side, 'enemies', ctx).map(uid => {
+          const { st } = s.units[uid], up = !!st.lift;
+          st.lift = 0;
+          return { uid, grav: st.grav, up, mul: fx[1] + fx[2] * st.grav + (up ? fx[3] : 0) };
+        });
+        ev.push({ t: 'crush', uid: src.uid, foes });
+        for (const { uid, mul } of foes) {
+          if (s.phase === 'over' || !s.units[src.uid]) return;
+          if (!s.units[uid]) continue;
+          const he = dealHit(s, src.uid, uid, effAtk(src) * mul * (ctx.mul || 1) + ctx.bonus, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          if (he) ctx.dealt = (ctx.dealt || 0) + he.dmg;
+        }
+        if (s.phase !== 'over' && s.units[src.uid]) volleyExtra(s, src, foes.length, () => effAtk(src) * fx[1] * RULES.VOLLEY_MUL * (ctx.mul || 1) + ctx.bonus, ev, ctx);
+        for (const { uid } of foes) if (s.units[uid]) s.units[uid].st.grav = 0;
+        ev.push({ t: 'gravOff', uids: foes.map(f => f.uid) });
+        return;
+      }
       case 'lever': {
         // 아르키메데스: 판을 들어 올려 적의 앞줄과 뒷줄을 뒤집는다
         const at = ev.length;
@@ -4667,9 +4759,11 @@
         // 필드 씌우기: self = 내 편, enemy = 상대 편
         const sd = fx[1] === 'enemy' ? 1 - side : side,
           F = s.sides[sd].fields || (s.sides[sd].fields = {});
-        const before = F[fx[2]] || 0;
+        const before = F[fx[2]] || 0,
+          over = fx[2] === 'gravity' ? Object.keys(F).filter(k => k !== 'gravity') : []; // 중력장은 이미 깔린 필드를 덮어쓴다
+        for (const k of over) delete F[k];
         F[fx[2]] = before >= STAGE_FIELD ? before : Math.max(before, fx[3]);
-        ev.push({ t: 'field', side: sd, key: fx[2], n: F[fx[2]], fresh: !before, by: side });
+        ev.push({ t: 'field', side: sd, key: fx[2], n: F[fx[2]], fresh: !before, by: side, over });
         return;
       }
       case 'clearField': {
@@ -5260,6 +5354,8 @@
             (u.st.bomb || 0) +
             u.st.snare +
             u.st.stun +
+            u.st.grav +
+            u.st.lift +
             u.st.fear;
           const wasFrozen = u.st.frozen > 0;
           const hadX = u.st.xweak > 0;
@@ -5280,6 +5376,8 @@
             u.st.bomb =
             u.st.snare =
             u.st.stun =
+            u.st.grav =
+            u.st.lift =
             u.st.fear =
               0;
           u.xwEl = null;
@@ -5631,7 +5729,7 @@
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'guernica' || f[0] === 'mirrors' ||
+        f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' ||
         f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'crane' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
@@ -5844,6 +5942,7 @@
       u.st.thirstQ = 1;
       queueFU(s, u.uid, 'thirst', u.uid);
     }
+    if (s.units[u.uid]) wakeGravity(s, u); // 다운·빙결로 못 펼쳤던 중력장
     if (s.units[u.uid] && CHAR[u.cid].trait === 'salvo' && u.st.salvo >= RULES.SALVO_MAX && !u.st.salvoQ && s.phase !== 'over') {
       u.st.salvoQ = 1;
       queueFU(s, u.uid, 'salvo', u.uid);
@@ -6220,7 +6319,9 @@
         (st.fervor_n > 1 ? (st.fervor_n - 1) * off * 0.4 : 0) +
         (st.warcry_n > 1 ? (st.warcry_n - 1) * 2 : 0) -
         st.dirge * 2.4 -
-        (st.fear ? st.fear * 1.2 + (dread ? st.fear * st.fear * 1.6 : 0) : 0) + // 두려움: 무사시가 무대에 있으면 가득 찰수록 위태롭다
+        (st.fear ? st.fear * 1.2 + (dread ? st.fear * st.fear * 1.6 : 0) : 0) - // 두려움: 무사시가 무대에 있으면 가득 찰수록 위태롭다
+        st.grav * 1.6 -
+        (st.lift ? Math.min(u.hp, effAtk(s.units[st.lift]) * (CHAR.newton.skill.fall + CHAR.newton.skill.fallPer * st.grav) * (1 - u.def) * (fieldOn(s, sd, 'gravity') ? RULES.FIELD.GRAV_FALL : 1)) * 0.9 : 0) + // 중력 · 떨어질 때 받을 피해
         (st.stand ? realUnits(s, sd).reduce((n, w) => n + 1.2 + Math.max(0, 16 - w.hp) * 0.5, 0) : 0) + // 필사즉생
         st.resolve * 2.2 +
         (st.adapt ? 5 : 0) +
@@ -6363,6 +6464,7 @@
       if (F.blizzard) sc -= us.length * 3.0 * r('blizzard');
       if (F.moon) sc -= us.reduce((a, u) => a + 1.2 + u.hp * 0.05, 0) * r('moon');
       if (F.fog) sc += us.length * 0.9 * r('fog');
+      if (F.gravity) sc -= us.length * 0.8 * r('gravity');
     }
     if (side.engrave && side.engrave.length) {
       const dmgSp = side.hand.some(c => SPELL[c] && SPELL[c].fx.some(f => f[0] === 'fixed'));
@@ -7165,6 +7267,14 @@
     chars:['knight','bannerman','priest','archimedes','druid','pyro'],
     spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','inspire','inspire','double','warcry','bomb','meteor'],
     plan:{core:['archimedes','druid'],setup:['manuscript','invite'],hold:['inspire','double']} },
+  { id:'principia', name:'사과와 달', edition:'신규', desc:'한 적을 띄워 놓고 모두가 때리는 덱. 떠 있는 적은 맞을 때마다 중력이 쌓이니 살로메와 토르발의 광역, 다이달의 오연탄을 몰아주자. 지연과 안개로 그 적의 차례를 미루고 오르페로 우리 차례를 당기면 더 오래 때릴 수 있다. 중력이 차오르면 달을 떨어뜨리자.',
+    chars:['knight','pyro','bard','newton','engineer','warrior'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','delay','delay','inspire','fog','cinders','chain'],
+    plan:{core:['newton'],setup:['manuscript','invite'],hold:['inspire']} },
+  { id:'heavysky', name:'무거운 하늘', edition:'신규', desc:'뉴턴을 살려 두고 중력장을 펼치는 덱. 체력이 절반 밑으로 내려가도 가웨인과 롤랑이 막고 세라가 되살린다. 중력장이 깔리면 떠오른 적이 훨씬 세게 떨어지니, 그때부터 가장 단단한 적을 띄우자.',
+    chars:['knight','bannerman','priest','newton','pyro','bard'],
+    spells:['invite','invite','haste','haste','fireball','fireball','manuscript','manuscript','ward','ward','inspire','inspire','delay','chain'],
+    plan:{core:['newton'],setup:['manuscript','invite'],hold:['inspire','chain']} },
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
   // prettier-ignore
@@ -7172,7 +7282,7 @@
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
   ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber', 'drumbeat']],
   ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr', 'noryang']],
-  ['주력 딜러덱', ['guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['주력 딜러덱', ['principia', 'heavysky', 'guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw', 'scars']],
 ];
@@ -7574,6 +7684,7 @@
 
   {"id":"hero_lever","hp":1,"fields":[],"level":10,"ch":7,"foe":"원을 그리는 노인","name":"움직이는 지구","desc":"아르키메데스는 공격할 때마다 깨달음을 쌓고, 궁극기를 쓰면 쌓은 만큼 도형을 떨어뜨린다. 깨달음이 많이 쌓이기 전에 쓰러뜨리고, 지렛대에 앞뒤가 뒤집혀도 버틸 뒷줄을 세우자.","deck":"lever","face":"archimedes","boss":true},
   {"id":"hero_guernica","hp":1,"fields":[],"level":10,"ch":8,"foe":"세상을 조각내는 화가","name":"오려 붙인 비명","desc":"피카소는 때릴 때마다 공격력을 훔치고, 나쁜 효과가 여러 가지 걸린 아군을 크게 다치게 한다. 게르니카가 완성되기 전에 정화하거나 쓰러뜨리자.","deck":"guernica","face":"picasso","boss":true},
+  {"id":"hero_principia","hp":1,"fields":[],"level":10,"ch":8,"foe":"달을 헤아리는 학자","name":"사과와 달","desc":"공중에 뜬 아군은 맞을 때마다 무거워지고, 제 차례에 땅에 처박힌다. 띄워진 아군의 중력을 정화로 지우고, 뉴턴의 체력이 절반이 되면 펼쳐질 중력장에 대비하자.","deck":"principia","face":"newton","boss":true},
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
   {"id":"clock2","hp":1.01,"fields":["storm"],"level":9,"ch":7,"foe":"시계탑의 토끼","name":"열세 시의 추격전","desc":"거꾸로 움직이는 시곗바늘을 따라 루미의 기병대가 달려온다. 속도가 느린 아군에게 가속을 걸어 미샤의 추격을 끊자.","deck":"daybreak"},
   {"id":"clock3","hp":0.96,"fields":["moon"],"level":9,"ch":7,"foe":"목소리를 훔친 광대","name":"메아리 골목","desc":"골목 안쪽에서 같은 포성이 두 번 울린다. 에코가 마지막 전투 스킬을 따라 하니 강한 기술을 쓰기 전 에코의 다음 차례를 확인하자.","deck":"echoart"},
@@ -7599,7 +7710,7 @@
     'hero_lastbell hero_wildfire hero_sunrise',
     'p17 hero_prodigy hero_vault',
     'clock1 clock2 clock4 hero_titan hero_oneblade hero_twelveships hero_lever clock5',
-    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_guernica clock10',
+    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_principia hero_guernica clock10',
     's15 p1 p2 p3 p4 p5',
     'p6 p7 p8 p9 p10 p11 p12 p13 p14',
     'clock3 clock6 clock7 clock9',
@@ -7756,6 +7867,7 @@
     dirge: '장송',
     fear: '두려움',
     poison: '독',
+    grav: '중력',
     bounty: '현상금 지속',
     empower: '강화 지속',
     focus: '집중 지속',
@@ -7771,6 +7883,7 @@
   const FX_ARGS = {
     guernica: [[1,'피해','pct',0,10],[2,'나쁜 효과 하나당 추가 피해','pct',0,3]],
     mirrors: [[2,'거울 하나당 피해','pct',0,5]],
+    crush: [[1,'피해','pct',0,10],[2,'중력 하나당 추가 피해','pct',0,3],[3,'떠 있던 적 추가 피해','pct',0,5]],
     sunCost: [[1, '쓰는 체력', 'num', 1, 90]],
     steal: [[2,'훔칠 수 있는 코인','cnt',0,20]],
     ignite: [[2,'터지는 피해','pct',0,10]],
@@ -7968,6 +8081,8 @@
     ['인물 특성', 'ARM_SPD', '투신 3번째 팔: 속도', 'num', 0, 150, ['asura.trait']],
     ['인물 특성', 'PETAL_ACT', '검성: 한 행동에 얻는 꽃잎 최대', 'cnt', 0, 6, ['bladesaint.trait', 'kw.꽃잎']],
     ['인물 특성', 'FEAR_MAX', '무사시 즉사까지 두려움', 'num', 1, 9, ['musashi.ult', 'kw.두려움']],
+    ['인물 특성', 'GRAV_MAX', '뉴턴: 중력 최대', 'num', 1, 9, ['kw.중력']],
+    ['인물 특성', 'FU_MUL.gravity', '뉴턴 특성: 중력장을 펼칠 때 피해', 'pct', 0, 5, ['newton.trait']],
     ['인물 특성', 'PITCH_MUL', '모차르트 절대음감 피해', 'pct', 0, 5, ['mozart.trait']],
     ['인물 특성', 'FORTE_RATE', '모차르트 강한 음 확률 (음표마다)', 'pct', 0, 1, ['mozart.trait', 'kw.강한 음']],
     ['인물 특성', 'FORTE_MUL', '모차르트 강한 음 추가 피해', 'pct', 0, 5, ['mozart.trait', 'kw.강한 음']],
@@ -7985,6 +8100,8 @@
     ['필드·폭탄', 'FIELD.CHILL_DMG', '눈보라 피해', 'num', 0, 100, ['field.blizzard', 'kw.눈보라', 'sp.fieldBlizzard']],
     ['필드·폭탄', 'FIELD.MOON_CRIT', '핏빛 달: 치명타 확률', 'pct', 0, 1, ['field.moon', 'kw.핏빛 달', 'sp.fieldMoon']],
     ['필드·폭탄', 'FIELD.MOON_CDMG', '핏빛 달: 치명타 피해', 'pct', 0, 5, ['field.moon', 'kw.핏빛 달', 'sp.fieldMoon']],
+    ['필드·폭탄', 'FIELD.GRAV_ROUNDS', '중력장: 지속 라운드', 'cnt', 1, 20, ['newton.trait']],
+    ['필드·폭탄', 'FIELD.GRAV_FALL', '중력장: 처박히는 피해', 'mul', 1, 5, ['field.gravity', 'kw.중력장']],
     ['필드·폭탄', 'BOMB_DMG', '시한폭탄 피해', 'num', 0, 200, ['sp.bomb']],
     ['필드·폭탄', 'BOMB_NEAR', '시한폭탄 상하좌우 한 칸 피해', 'num', 0, 200, ['sp.bomb']],
   ];
@@ -8194,7 +8311,7 @@
         v = b && balanceValue(b, patch[path]);
       if (v !== undefined && b) on[path] = b.o[b.k] = v;
     }
-    Object.assign(STATUS_CAP, CAP0, { fear: RULES.FEAR_MAX }); // 지속을 늘렸으면 그 효과의 상한도 함께 올린다
+    Object.assign(STATUS_CAP, CAP0, { fear: RULES.FEAR_MAX, grav: RULES.GRAV_MAX }); // 지속을 늘렸으면 그 효과의 상한도 함께 올린다
     const cap = fx =>
       fx.forEach(f => {
         if (f[0] === 'status' && STATUS_CAP[f[2]]) STATUS_CAP[f[2]] = Math.max(STATUS_CAP[f[2]], f[3]);
