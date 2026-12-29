@@ -104819,37 +104819,206 @@ const Giants = (() => {
     m.sync();
     return m;
   }
-  /* ---------- 특성 「지평선」: 빛깔이 사라진 세상에서 기둥만 한 붓이 0도에서 180도로 넘어가 일자로 떨어진다. 그 선이 지평선이 되고, 선 위로 하얀 빛이 검은 해를 두르며 밝아 온다 ---------- */
-  const FAR_OFF = V3(0, 0, -400);
-  /** 흑백 세상: 땅과 하늘 */
+  /* ---------- 흑백 물감의 폭발: 진짜 물처럼 흐르는 셈. 터진 물감이 말려 올라가 버섯구름이 되고, 흰 물감과 검은 물감이 섞이지 않은 채 겹겹이 휘감긴다 ---------- */
+  const INK = { W: 3.2, H: 2 }; // 셈하는 너른 판의 크기 (가운데 아래가 터지는 곳)
+  /** 물감의 겉모습. ink(q): 자리 → (빛깔, 덮은 정도). 위상 하나가 겹겹의 띠가 되므로 흐려져도 결이 또렷하다 */
+  const INK_GLSL = `
+    float band(float p){ float s=sin(p*6.2832)+.42*sin(p*15.1+1.3)+.10; float w=clamp(fwidth(s)*.9,.03,.7); return smoothstep(-w,w,s); }
+    vec3 paint(float ph,vec2 g,float glow,float deep){ // g: 두께의 기울기
+      float k=band(ph), fine=.5+.5*sin(ph*58.); vec3 n=normalize(vec3(-g,1.)); vec3 L=normalize(vec3(-.45,.75,.55)); float d=dot(n,L)*.5+.5, sp=pow(max(0.,dot(reflect(-L,n),vec3(0.,0.,1.))),26.), rim=pow(1.-n.z,2.2);
+      float wh=mix(.40,1.02,smoothstep(.28,.86,d))-.07*fine, bk=.012+.05*fine*d+.20*rim; float c=mix(bk,wh,k)+sp*mix(.75,.25,k)+rim*.10; c=mix(c,c*.45,deep); return vec3(c+glow*mix(.35,.8,k)); }`;
+  function inkBlast() {
+    const lean = weak(),
+      N = lean ? [176, 110] : [256, 160],
+      M = lean ? [832, 520] : [1280, 800],
+      ITER = lean ? 14 : 20,
+      cam0 = new T.Camera(),
+      sc = new T.Scene(),
+      face = new T.Mesh(quad, null),
+      tgt = ([w, h]) => new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping }),
+      pair = z => ({ a: tgt(z), b: tgt(z), flip() { [this.a, this.b] = [this.b, this.a]; } }),
+      vel = pair(N),
+      prs = pair(N),
+      dye = pair(M),
+      aux = tgt(N), // 도는 세기 · 벌어지는 세기
+      px = F(V2(1 / N[0], 1 / N[1])),
+      s = F(0),
+      V = F(null),
+      A = F(null),
+      P = F(null),
+      D = F(null),
+      mat = frag =>
+        new T.ShaderMaterial({
+          uniforms: { uN: F(noiseTex), px, s, V, A, P, D },
+          depthTest: false,
+          depthWrite: false,
+          blending: T.NoBlending,
+          toneMapped: false,
+          vertexShader: 'varying vec2 u; void main(){ u=position.xy+.5; gl_Position=vec4(position.xy*2.,0.,1.); }',
+          fragmentShader: `varying vec2 u; uniform sampler2D V,A,P,D; uniform vec2 px; uniform float s; const vec2 dm=vec2(${INK.W.toFixed(1)},${INK.H.toFixed(1)}); const float dt=.016667; ${NOISE} ${frag}`,
+        }),
+      curl = mat('void main(){ vec2 X=vec2(px.x,0.),Y=vec2(0.,px.y); float w=(texture2D(V,u+X).y-texture2D(V,u-X).y-texture2D(V,u+Y).x+texture2D(V,u-Y).x)*.5; gl_FragColor=vec4(w,0.,0.,1.); }'),
+      push = mat(`void main(){ vec2 X=vec2(px.x,0.),Y=vec2(0.,px.y); vec2 q=vec2(u.x-.5,u.y)*dm; vec2 w=texture2D(V,u-dt*texture2D(V,u).xy/dm).xy; vec4 d=texture2D(D,u);
+        float c=texture2D(A,u).r; vec2 g=vec2(abs(texture2D(A,u+X).r)-abs(texture2D(A,u-X).r),abs(texture2D(A,u+Y).r)-abs(texture2D(A,u-Y).r)); g/=length(g)+.002; w+=vec2(g.y,-g.x)*c*min(1.,d.r*1.6)*.16;
+        w.y+=dt*d.b*1.25; w.y-=dt*d.r*5.5*smoothstep(.80,1.35,q.y); w.x+=dt*d.r*sign(q.x)*.25*smoothstep(.75,1.1,q.y); w+=dt*d.r*(vec2(ns(q*7.+s*2.),ns(q*7.+40.-s*2.))-.5)*5.;
+        float jet=exp(-dot(vec2(q.x*6.5,(q.y-.16)*5.),vec2(q.x*6.5,(q.y-.16)*5.)))*smoothstep(3.4,1.8,s)*smoothstep(.10,.35,s); w.y+=jet*dt*8.; w.x-=q.x*dt*1.2*exp(-q.y*4.)*smoothstep(.35,.8,s)*smoothstep(2.8,1.6,s);
+        w*=1.-dt*.55; w*=smoothstep(0.,.03,min(u.x,1.-u.x)); if(u.y<px.y*1.5) w.y=max(0.,w.y); gl_FragColor=vec4(clamp(w,-9.,9.),0.,1.); }`),
+      div = mat(`void main(){ vec2 X=vec2(px.x,0.),Y=vec2(0.,px.y); vec2 q=vec2(u.x-.5,u.y)*dm; float b=u.y<px.y?0.:texture2D(V,u-Y).y; float d=(texture2D(V,u+X).x-texture2D(V,u-X).x+texture2D(V,u+Y).y-b)*.5; q.y-=.05; d-=px.x*dm.x*(34.*exp(-dot(q,q)*34.)*smoothstep(.24,.05,s)+9.5*exp(-dot(q,q)*60.)*smoothstep(.2,.5,s)*smoothstep(3.6,2.8,s))*(.6+.8*ns(q*16.+3.+s)); gl_FragColor=vec4(0.,d,0.,1.); }`),
+      jac = mat(`void main(){ vec2 X=vec2(px.x,0.),Y=vec2(0.,px.y); float p=(texture2D(P,u+X).r+texture2D(P,u-X).r+texture2D(P,u+Y).r+texture2D(P,u-Y).r-texture2D(A,u).g)*.25; if(u.x<px.x||u.x>1.-px.x||u.y>1.-px.y) p=0.; gl_FragColor=vec4(p,0.,0.,1.); }`),
+      grad = mat('void main(){ vec2 X=vec2(px.x,0.),Y=vec2(0.,px.y); vec2 w=texture2D(V,u).xy-vec2(texture2D(P,u+X).r-texture2D(P,u-X).r,texture2D(P,u+Y).r-texture2D(P,u-Y).r)*.5; if(u.y<px.y) w.y=0.; gl_FragColor=vec4(w,0.,1.); }'),
+      tint = mat(`void main(){ vec2 h=dt*texture2D(V,u).xy/dm; vec2 b=u-dt*texture2D(V,u-h*.5).xy/dm; vec4 d=texture2D(D,b); vec2 q=vec2(u.x-.5,u.y)*dm; d.b*=1.-dt*1.25; d.a=mix(d.a,0.,dt*.2);
+        float r=length(vec2(q.x,(q.y-.04)*(s<.15?1.:.7))), R=s<.15?.19:.165, wob=.07*(fb(q*9.+s*3.)-.5); float e=smoothstep(R,R*.72,r+wob)*(s<.15?1.:smoothstep(3.6,3.,s)); d=mix(d,vec4(1.,s<.15?r*24.+4.5*fb(q*15.)+2.*ns(q*31.):r*13.+s*4.4+2.4*fb(q*8.+s*1.7),s<.15?3.2:1.9,1.),s<.15?e:e*.30); if(s<=0.) d=vec4(0.); gl_FragColor=d; }`),
+      all = [curl, push, div, jac, grad, tint],
+      run = (m, to) => {
+        face.material = m;
+        renderer.setRenderTarget(to);
+        renderer.render(sc, cam0);
+      };
+    face.frustumCulled = false;
+    sc.add(face);
+    let done = 0;
+    const one = () => {
+      s.value = done / 60;
+      if (!done) for (const r of [vel.a, vel.b, prs.a, prs.b, dye.a, dye.b, aux]) (renderer.setRenderTarget(r), renderer.clear());
+      V.value = vel.a.texture;
+      D.value = dye.a.texture;
+      run(curl, aux);
+      A.value = aux.texture;
+      run(push, vel.b);
+      vel.flip();
+      V.value = vel.a.texture;
+      A.value = null;
+      run(div, aux);
+      A.value = aux.texture;
+      for (let i = 0; i < ITER; i++) {
+        P.value = prs.a.texture;
+        run(jac, prs.b);
+        prs.flip();
+      }
+      P.value = prs.a.texture;
+      run(grad, vel.b);
+      vel.flip();
+      V.value = vel.a.texture;
+      run(tint, dye.b);
+      dye.flip();
+      done++;
+    };
+    return {
+      tex: D,
+      size: V2(M[0], M[1]),
+      mats: all,
+      /** ms: 터진 뒤 흐른 시간 */
+      tick(ms) {
+        const want = Math.floor((ms / 1000) * 60) + 1,
+          n = Math.min(3, want - done);
+        if (n <= 0) return;
+        const prev = renderer.getRenderTarget(),
+          auto = renderer.autoClear,
+          col = renderer.getClearColor(new T.Color()),
+          al = renderer.getClearAlpha();
+        renderer.autoClear = false;
+        renderer.setClearColor(0x000000, 0);
+        for (let i = 0; i < n; i++) one();
+        renderer.setClearColor(col, al);
+        renderer.setRenderTarget(prev);
+        renderer.autoClear = auto;
+        D.value = dye.a.texture;
+      },
+      free() {
+        for (const r of [vel.a, vel.b, prs.a, prs.b, dye.a, dye.b, aux]) r.dispose();
+        for (const m of all) m.dispose();
+      },
+    };
+  }
+  /* ---------- 특성 「지평선」: 빛깔이 사라진 세상에서, 반으로 접혀 있던 거대한 컴퍼스가 천천히 펼쳐져 일자로 박힌다. 그 일자가 지평선이 되고, 정적 끝에 귀가 울리며 흑백의 물감이 터져 오른다 ---------- */
+  const FAR_OFF = V3(0, 0, -400),
+    LEG = 26, // 다리 하나의 길이
+    PIN = 0.8; // 못의 높이
+  /** 흑백 하늘: e 쪽을 보면 보이는 빛 */
+  const GREY_SKY = `vec3 greySky(vec3 e,float t){ float side=.55+.45*exp(-sq(e.x*1.1)), y=max(0.,e.y); vec3 s=vec3(.030)+vec3(.70)*exp(-y*6.)*side+vec3(.42)*exp(-y*1.25)*side; float k=atan(e.x+.12,e.y+.35); s+=vec3(.55)*ns(vec2(k*7.,t*.15))*ns(vec2(k*19.,3.))*exp(-y*.9); return s; }`;
+  /** 흑백 세상: 땅과 하늘. an: 펼쳐진 각 */
   const plainMat = () =>
     new T.ShaderMaterial({
-      uniforms: { uN: F(noiseTex), t: F(0), an: F(0), len: F(26), hit: F(-1), lum0: F(1) },
+      uniforms: { uN: F(noiseTex), t: F(0), an: F(0), len: F(LEG), hit: F(-1), lum0: F(1) },
       side: T.DoubleSide,
       vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `varying vec3 vW; uniform float t,an,len,hit,lum0; ${NOISE}
+      fragmentShader: `varying vec3 vW; uniform float t,an,len,hit,lum0; ${NOISE}${GREY_SKY}
         void main(){ vec3 e=normalize(vW-cameraPosition); vec3 c;
-          float hz=exp(-abs(e.y)*7.), side=.55+.45*exp(-sq(e.x*1.1));
-          vec3 sky=vec3(.030)+vec3(.70)*exp(-max(0.,e.y)*6.)*side+vec3(.42)*exp(-max(0.,e.y)*1.25)*side; float ray=ns(vec2(atan(e.x+.12,e.y+.35)*7.,t*.15))*ns(vec2(atan(e.x+.12,e.y+.35)*19.,3.)); sky+=vec3(.55)*ray*exp(-max(0.,e.y)*.9); sky*=.72+.56*fb(vec2(e.x*3.+t*.05,e.y*7.));
-          if(vW.y>.02) c=sky;
-          else { float d=length(vW-cameraPosition); vec2 g=vW.xz; float n=fb(g*.55)*.6+fb(g*2.3)*.4; vec3 r=reflect(e,normalize(vec3((n-.5)*.22,1.,(ns(g*1.7+9.)-.5)*.22))); c=vec3(.62)*exp(-max(0.,r.y)*7.)*side*(.35+.65*n)+vec3(.012); c*=mix(1.,.55,exp(-d*.05));
-            // 붓의 그림자: 높이 떠 있을수록 흐리다
-            float x1=len*cos(an), k=clamp(g.x/(abs(x1)<.01?.01:x1),0.,1.), h=k*len*sin(an), w=.55+h*.35; float s=exp(-sq((g.y-.2)/w))*smoothstep(1.02,.98,g.x/(x1+sign(x1)*.01))*step(0.,g.x*sign(x1)); c*=1.-.9*s/(1.+h*.35);
+          if(vW.y>.02) c=greySky(e,t)*(.72+.56*fb(vec2(e.x*3.+t*.05,e.y*7.)));
+          else { float d=length(vW-cameraPosition), side=.55+.45*exp(-sq(e.x*1.1)); vec2 g=vW.xz; float n=fb(g*.55)*.6+fb(g*2.3)*.4; vec3 r=reflect(e,normalize(vec3((n-.5)*.22,1.,(ns(g*1.7+9.)-.5)*.22))); c=vec3(.62)*exp(-max(0.,r.y)*7.)*side*(.35+.65*n)+vec3(.012); c*=mix(1.,.55,exp(-d*.05));
+            // 그림자: 누운 다리는 짙게, 떠 있는 다리는 높을수록 흐리게
+            c*=1.-.88*exp(-sq((g.y-.1)/.62))*smoothstep(len+.6,len-.6,g.x)*smoothstep(-1.2,-.4,g.x);
+            float x1=len*cos(an), k=clamp(g.x/(abs(x1)<.01?.01:x1),0.,1.), h=k*len*sin(an), w=.60+h*.35; float s=exp(-sq((g.y-.1)/w))*smoothstep(1.02,.98,g.x/(x1+sign(x1)*.01))*step(0.,g.x*sign(x1)); c*=1.-.9*s/(1.+h*.35);
             // 쿵: 선에서 양쪽으로 달려 나가는 물결과 금
-            if(hit>0.){ float z=abs(g.y), along=smoothstep(2.,-1.,g.x)*smoothstep(-len-5.,-len+1.,g.x), f=hit*34.; float ring=exp(-sq((z-f)*.55))+.6*exp(-sq((z-f*.62)*.8))+.35*exp(-sq((z-f*.35)*1.1)); c+=vec3(.95)*ring*exp(-hit*3.2)*(.45+.8*n); float cr=smoothstep(.030,.0,abs(ns(vec2(g.x*1.3,g.y*.5))-.5+.10*(ns(g*5.)-.5)))*exp(-z*.62)*along; c=mix(c,vec3(1.)*(.35+1.2*exp(-hit*3.)),cr*smoothstep(0.,.05,hit)*.75); }
+            if(hit>0.){ float z=abs(g.y), along=smoothstep(2.,-1.,g.x)*smoothstep(-len-5.,-len+1.,g.x), f=hit*30.; float ring=exp(-sq((z-f)*.55))+.6*exp(-sq((z-f*.62)*.8))+.35*exp(-sq((z-f*.35)*1.1)); c+=vec3(.95)*ring*exp(-hit*2.6)*(.45+.8*n)*mix(.35,1.,along); float cr=smoothstep(.030,.0,abs(ns(vec2(g.x*1.3,g.y*.5))-.5+.10*(ns(g*5.)-.5)))*exp(-z*.62)*along; c=mix(c,vec3(1.)*(.35+1.2*exp(-hit*3.)),cr*smoothstep(0.,.05,hit)*.75); }
             c=mix(c,vec3(.62)*side,smoothstep(40.,170.,d)); }
           c*=lum0; gl_FragColor=vec4(c,1.); }`,
     });
-  /** 휘두른 자리에 남는 부채꼴 잔상 */
-  const fanMat = () =>
+  /** 컴퍼스의 쇠: 흑백 하늘이 비치는 검은 강철. 다리를 따라 눈금이 새겨져 있다 */
+  const steelMat = () =>
     new T.ShaderMaterial({
-      uniforms: { uN: F(noiseTex), an: F(0), wid: F(0.4), a: F(0), len: F(26) },
+      uniforms: { uN: F(noiseTex), t: F(0), gl: F(0), dim: F(1) },
+      vertexShader: 'varying vec3 vN,vW,vO,vM; void main(){ vO=position; vM=normal; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `varying vec3 vN,vW,vO,vM; uniform float t,gl,dim; ${NOISE}${GREY_SKY}
+        void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); if(dot(n,e)>0.) n=-n; float face=smoothstep(.75,.95,abs(vM.z)), br=ns(vec2(vO.x*1.3,vO.y*46.))*.6+ns(vec2(vO.x*4.,vO.y*120.))*.4;
+          n=normalize(n+vec3(0.,(br-.5)*.10,0.)); vec3 r=reflect(e,n); float fr=pow(1.-max(0.,-dot(n,e)),4.); vec3 s=greySky(normalize(vec3(r.x,abs(r.y)*.9+.02,r.z)),t); if(r.y<0.) s*=mix(.14,.5,exp(r.y*5.));
+          vec3 c=s*(.20+.75*fr)*(.7+.5*br)+vec3(.010); c+=vec3(.9)*pow(max(0.,dot(r,normalize(vec3(-.35,.55,.75)))),24.)*(.35+.65*br);
+          // 눈금과 가운데 홈
+          float px=fwidth(vO.x)*1.1+.004, hh=mix(.50,.10,smoothstep(3.,25.5,vO.x)), y=vO.y/hh, u1=abs(fract(vO.x*2.+.5)-.5)*.5, u5=abs(fract(vO.x*.4+.5)-.5)*2.5; float on=face*step(2.4,vO.x)*step(vO.x,23.);
+          float tk=max(smoothstep(.022+px,.022,u1)*step(y,-.42)*step(-.86,y),smoothstep(.040+px,.040,u5)*step(y,-.02)*step(-.86,y)); c=mix(c,vec3(.78),tk*on*.8);
+          float gr=smoothstep(.085+px,.05,abs(y-.42))*on; c=mix(c,vec3(.02),gr*.8); c+=vec3(1.)*gr*gl;
+          c+=vec3(.55)*pow(1.-max(0.,-dot(normalize(vN),e)),3.)*.6; gl_FragColor=vec4(c*dim,1.); }`,
+    });
+  /** 컴퍼스의 다리 하나 (못이 원점, 끝은 +x) */
+  function compassLeg(mat, z, pen) {
+    const g = new T.Group(),
+      up1 = [[-0.75, 0.62], [-0.2, 0.96], [0.45, 0.88], [1.15, 0.5], [2.2, 0.44], [6, 0.56], [13, 0.4], [21, 0.24], [22.4, 0.24]],
+      sh = new T.Shape(),
+      bev = { depth: 0.3, bevelEnabled: true, bevelThickness: 0.09, bevelSize: 0.08, bevelSegments: 2, curveSegments: 10, steps: 1 };
+    sh.moveTo(-0.98, 0);
+    sh.splineThru(up1.map(p => V2(...p)));
+    sh.lineTo(22.4, -0.24);
+    sh.splineThru(up1.slice(0, -1).reverse().map(p => V2(p[0], -p[1])));
+    sh.lineTo(-0.98, 0);
+    const add = (geo, x = 0, y = 0, dz = 0) => {
+      const m = new T.Mesh(geo, mat);
+      m.position.set(x, y, z + dz);
+      m.frustumCulled = false;
+      g.add(m);
+      return m;
+    };
+    add(new T.ExtrudeGeometry(sh, bev), 0, 0, -0.15);
+    const rod = (pts, seg = 20) => new T.LatheGeometry(pts.map(p => V2(p[1], p[0])), seg).rotateZ(-Math.PI / 2);
+    // 끝: 하나는 바늘, 하나는 심을 문 대롱
+    if (pen) add(rod([[21.6, 0.001], [21.6, 0.27], [22.2, 0.31], [22.3, 0.24], [22.5, 0.24], [22.6, 0.31], [23.7, 0.3], [23.8, 0.2], [24.6, 0.15], [25.95, 0.012], [26, 0.001]]));
+    else add(rod([[21.6, 0.001], [21.6, 0.25], [22.8, 0.25], [22.9, 0.16], [23.3, 0.13], [26, 0.004]]));
+    const knob = new T.CylinderGeometry(0.17, 0.17, 0.95, 18).rotateX(Math.PI / 2);
+    add(knob, 21.9, 0, 0);
+    return g;
+  }
+  /** 두 다리를 꿴 못: 겹겹의 둥근 테 */
+  function compassPin(mat) {
+    const g = new T.LatheGeometry([[0.001, 0.98], [0.2, 0.98], [0.24, 0.9], [0.42, 0.9], [0.47, 0.82], [0.62, 0.82], [0.68, 0.7], [0.7, -0.7]].map(p => V2(...p)), 48).rotateX(Math.PI / 2),
+      m = new T.Mesh(g, mat);
+    m.frustumCulled = false;
+    return m;
+  }
+  /** 펼쳐지는 자취: 끝이 그리는 반원과 눈금, 벌어진 틈으로 새는 빛 */
+  const sweepMat = () =>
+    new T.ShaderMaterial({
+      uniforms: { uN: F(noiseTex), an: F(0), sp: F(0), a: F(1), t: F(0) },
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
       blending: T.AdditiveBlending,
-      vertexShader: 'varying vec2 q; uniform float an,wid,len; void main(){ q=position.xy; float th=an-wid*(1.-position.x), r=len*position.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(cos(th)*r,sin(th)*r,-.1,1.); }',
-      fragmentShader: `varying vec2 q; uniform float a; ${NOISE} void main(){ float s=ns(vec2(q.y*34.,q.x*.7))*.6+ns(vec2(q.y*90.,q.x))*.4; float k=pow(q.x,2.2)*smoothstep(.12,.5,q.y)*smoothstep(1.,.985,q.y)*smoothstep(.22,.62,s+.25*q.x); gl_FragColor=vec4(vec3(1.)*k*a,1.); }`,
+      vertexShader: 'varying vec2 q; void main(){ q=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec2 q; uniform float an,sp,a,t; ${NOISE} void main(){ float r=length(q), th=atan(q.y,q.x); if(q.y<0.||th>an) discard; float back=an-th, L=${LEG.toFixed(1)}; float w=fwidth(r)*1.2; vec3 c=vec3(0.);
+        float near=exp(-back*1.4);
+        c+=vec3(1.)*smoothstep(.035+w,.035,abs(r-L))*(.35+1.2*near); c+=vec3(.5)*exp(-abs(r-L)*3.)*near*.5;
+        float dg=th*57.29578, f1=abs(fract(dg*.5+.5)-.5)*2., f2=abs(fract(dg/10.+.5)-.5)*10., f3=abs(fract(dg/30.+.5)-.5)*30., dw=fwidth(dg); float tk=smoothstep(.07+dw,.07,f1)*step(L-.7,r)*step(r,L)+smoothstep(.10+dw,.10,f2)*step(L-1.4,r)*step(r,L)+smoothstep(.16+dw,.16,f3)*step(L-2.6,r)*step(r,L); c+=vec3(.8)*min(1.,tk)*(.3+.7*near);
+        float ray=ns(vec2(th*9.,t*.2))*ns(vec2(th*23.,2.-t*.3)); c+=vec3(1.)*ray*exp(-r*.11)*.55*smoothstep(0.,.25,back)*smoothstep(0.,.5,an);
+        float st=ns(vec2(r*2.6,th*.8))*.6+ns(vec2(r*7.,th))*.4; c+=vec3(1.)*exp(-back*mix(16.,3.,min(1.,sp*.4)))*smoothstep(.38,.72,st)*smoothstep(2.,L*.8,r)*step(r,L)*min(.55,sp*.22);
+        gl_FragColor=vec4(c*a,1.); }`,
     });
   /** 땅에서 이는 먼지. list: { x, z, r, vx, vy, vz, at, life } */
   function dustWall(list) {
@@ -104875,64 +105044,102 @@ const Giants = (() => {
     );
   }
   /**
-   * 원래 시점의 판을 덮는 흑백 세상. lay: 딴 세상 → 판, ink: 빛깔이 빠진 정도, line: 선이 뻗은 길이, sun: 검은 해, glow: 빛의 세기, white: 온통 하양, bloom: 두 빛깔이 터지는 정도
+   * 원래 시점의 판을 덮는 흑백 세상. lay: 딴 세상 → 판, ink: 빛깔이 빠진 정도, line: 선이 뻗은 길이, pull: 빛이 가운데로 빨려 드는 정도, star: 한 점의 빛, boom: 터진 뒤의 초(-1 은 아직), wave: 물감이 밀려와 덮는 정도, peel: 벗겨지는 정도
    */
-  const horizonMat = tex =>
+  const horizonMat = (tex, D) =>
     flat(
-      { m: Screen.now, w: tex, lay: F(1), ink: F(0), hz: F(0.3), line: F(0), sun: F(0), glow: F(0), white: F(0), burst: F(0), keep: F(1), flash: F(0), jolt: F(0) },
-      `uniform sampler2D m,w; uniform float asp,lay,ink,hz,line,sun,glow,white,burst,keep,flash,jolt; ${LUM}
-      float sq1(float x){ return x*x; }
-      /** 검은 해를 두른 빛. q: 지평선 위의 자리 */
-      float corona(vec2 q){
-        float r=length(q)+1e-4, an=atan(q.x,q.y), R=sun; float l=0.;
-        if(R>.002){
-          float e=(r-R)/R; float o=smoothstep(-.02,.02,e);
-          l+=exp(-sq1(e*26.))*1.6+exp(-max(0.,e)*7.)*.55*o;                    // 가장자리에 매인 빛
-          float th=ns(vec2(an*2.2+log(r)*3.4-t*.55,log(r)*5.+t*.22))*.6+ns(vec2(an*6.5+log(r)*7.-t*.9,log(r)*9.+t*.3))*.4; l+=smoothstep(.50,.80,th)*exp(-max(0.,e)*1.7)*.85*o; // 감겨 드는 빛줄기
-          float arch=exp(-sq1((e-.36)*5.5))*(.55+.45*cos(an*.9)); l+=arch*(.35+.9*smoothstep(.35,.75,ns(vec2(an*9.-t*1.3,e*14.))))*.8*o;   // 뒤쪽 빛이 휘어 넘어온 둥근 띠
-        }
-        float ray=ns(vec2(an*5.,t*.10))*ns(vec2(an*13.,4.-t*.15)); l+=ray*exp(-r*1.5)*glow*1.5+exp(-r*2.4)*glow*.42; l+=exp(-r*.8)*glow*glow*.22;
-        if(R>.002) l*=smoothstep(R*.965,R*1.0,r); return l*(.25+.9*glow); }
+      { m: Screen.now, w: tex, D, lay: F(1), ink: F(0), hz: F(0.3), line: F(0), pull: F(0), star: F(0), boom: F(-1), Z: F(1), wave: F(0), peel: F(0), flash: F(0) },
+      `uniform sampler2D m,w,D; uniform vec2 px; uniform float asp,lay,ink,hz,line,pull,star,boom,Z,wave,peel,flash; ${LUM}${INK_GLSL}
+      float s2(float x){ return x*x; }
+      /** 물감 구름. q: 터진 곳에서 잰 자리 */
+      vec4 cloud(vec2 q,float up){ vec2 u=vec2(q.x/(Z*3.2)+.5,q.y/(Z*2.)); if(u.x<0.||u.x>1.||u.y>1.) return vec4(0.); u.y=max(u.y,.002); vec2 h=vec2(1./900.,1./560.); vec4 d=texture2D(D,u); if(d.r<.05) return vec4(0.); float ph=d.g/d.r;
+        vec4 X=texture2D(D,u+vec2(h.x,0.))-texture2D(D,u-vec2(h.x,0.)), Y=texture2D(D,u+vec2(0.,h.y))-texture2D(D,u-vec2(0.,h.y)); vec4 X3=texture2D(D,u+vec2(h.x*7.,0.))-texture2D(D,u-vec2(h.x*7.,0.)), Y3=texture2D(D,u+vec2(0.,h.y*7.))-texture2D(D,u-vec2(0.,h.y*7.));
+        vec4 X9=texture2D(D,u+vec2(h.x*26.,0.))-texture2D(D,u-vec2(h.x*26.,0.)), Y9=texture2D(D,u+vec2(0.,h.y*26.))-texture2D(D,u-vec2(0.,h.y*26.)); float e=d.r+.10*(ns(q*26.)-.5); float w=fwidth(e)*.8+.01, al=smoothstep(.40-w,.40+w,e); vec2 g=vec2(X.r,Y.r)*1.2+vec2(X3.r,Y3.r)*.8+vec2(X9.r,Y9.r)*.75+clamp((vec2(X.g,Y.g)-ph*vec2(X.r,Y.r))/d.r*.9,-.8,.8)*cos(ph*6.2832);
+        return vec4(paint(ph,g,d.b*d.b*.05+.55*exp(-dot(q,q)*9.)*exp(-boom*1.3),smoothstep(-.1,1.,Y9.r*.7+Y3.r*.3)*.75),al); }
       void main(){
-        vec2 p=v*vec2(asp,1.); p.y+=jolt*.02*sin(p.x*9.+t*90.); float y=p.y-hz, x=p.x; vec3 c0=texture2D(m,v*.5+.5).rgb; float L0=lum(c0);
-        // 흑백의 판: 위아래가 모두 검다
-        float g=.020+.05*exp(-abs(y)*3.); vec2 q=vec2(x,y); float rip=0.;
-        if(y<0.){ float d=1./(-y+.04); rip=(ns(vec2(x*d*1.3,d*3.4+t*.7))-.5)*.6+(ns(vec2(x*d*3.1+5.,d*9.-t*1.1))-.5)*.4; q=vec2(x+rip*.10*min(1.,-y*5.),-y*(1.+rip*.9)); }
-        float co=corona(q), hole=smoothstep(sun*1.01,sun*.985,length(q))*step(.002,sun); float l=mix(g,0.,hole); l+=co*(y<0.?.50*exp(y*.9)*(.75+1.1*rip):1.);
-        if(y<0.) l+=smoothstep(.12,.42,rip)*exp(y*2.6)*(.12+glow*.55)*exp(-sq1(x/(.35+glow)));
-        // 지평선: 누운 붓이 남긴 선. 빛이 모일수록 한가운데가 두꺼워진다
-        float ex=smoothstep(line,line-.12,abs(x)), wd=.0022+.0010*ns(vec2(x*9.,1.))+.010*glow*exp(-sq1(x/(sun*2.4+.05))), e=abs(y+.0016*(ns(vec2(x*6.,3.))-.5)); float st=.6+.6*ns(vec2(abs(x)*3.-t*1.6,7.));
-        l+=ex*(smoothstep(wd,wd*.3,e)*(.95+glow)+exp(-e*70.)*(.25+.9*glow)*st+exp(-e*16.)*glow*.55*exp(-abs(x)*.55));
-        l=1.-exp(-l*1.35); l=mix(l,1.,white); vec3 c=vec3(l)*vec3(1.,.995,.985);
+        vec2 p=v*vec2(asp,1.); float y=p.y-hz, x=p.x; vec3 c0=texture2D(m,v*.5+.5).rgb; float L0=lum(c0), up=step(0.,y);
+        // 거울 같은 바닥
+        vec2 q=vec2(x,y); float rip=0.;
+        if(y<0.){ float d=1./(-y+.04), mv=boom>0.?1.:.25; rip=(ns(vec2(x*d*1.3,d*3.4+t*.7*mv))-.5)*.6+(ns(vec2(x*d*3.1+5.,d*9.-t*1.1*mv))-.5)*.4; rip*=boom>0.?1.:.45; q=vec2(x+rip*.10*min(1.,-y*5.),-y*(1.+rip*.9)); }
+        float r=length(q), an=atan(q.x,q.y), l=.018+.035*exp(-abs(y)*3.)*(1.-pull);
+        // 지평선: 누운 컴퍼스가 남긴 선. 울림이 시작되면 가운데로 빨려 든다
+        float ln=line*(1.-pull), ex=smoothstep(ln+.001,ln-.10*(1.-pull)-.004,abs(x)), wd=.0022+.0008*ns(vec2(x*9.,1.))+.004*pull*exp(-abs(x)*9.), ed=abs(y);
+        l+=ex*(smoothstep(wd,wd*.3,ed)*(1.+pull)+exp(-ed*70.)*.22+exp(-ed*16.)*.05)*step(boom,0.);
+        if(pull>0.&&boom<0.){ float st=ns(vec2(an*16.,3./(r+.12)+t*7.))*ns(vec2(an*41.,1.6/(r+.12)+t*4.)); l+=smoothstep(.30,.62,st)*exp(-r*2.2)*pull*.55*(y<0.?.5:1.); }
+        if(star>0.){ float R=.052*star; l+=star*(exp(-s2((r-R)/(R*.22+.001)))*1.5+exp(-max(0.,r-R)*13.)*.65*step(R,r)+exp(-abs(y)*190.)*exp(-abs(x)*2.6)*1.5+exp(-abs(x)*240.)*exp(-abs(y)*7.)*.7); l*=mix(1.,smoothstep(R*.80,R*1.02,r),smoothstep(0.,.2,star)); }
+        vec3 c;
+        if(boom>0.){
+          float B=boom, hot=exp(-B*1.15), ray=ns(vec2(an*6.,t*.10))*.6+ns(vec2(an*17.,4.-t*.16))*.4; ray=smoothstep(.30,.80,ray)*(.35+.9*fb(vec2(an*2.3+5.,r*1.1-t*.12))); vec2 qc=(q-vec2(0.,.92*Z))/Z;
+          l=.030+.34*smoothstep(.3,1.4,B)*exp(-dot(qc,qc)*.75)*(.55+.7*fb(q*1.7+vec2(0.,-t*.1)))+(.10+.80*hot)*exp(-r*(.9+B*.55))+ray*exp(-r*.85)*(.10+1.0*hot);
+          // 하늘을 밀고 가는 둥근 충격파와 구름 고리
+          float f=1.9*(1.-exp(-B*1.15)), e=length(q*vec2(1.,1.12)); l+=exp(-s2((e-f)*mix(26.,9.,min(1.,B*.6))))*.85*exp(-B*1.1)+exp(-max(0.,f-e)*5.)*step(e,f)*.22*hot;
+          for(int i=0;i<2;i++){ float k=float(i), T=B-.42-k*.34; if(T>0.){ float ry=(.36+.30*k)*Z*(1.-exp(-T*1.7))+.10*Z, rx=(.95-.18*k)*Z*(1.-exp(-T*1.5)); vec2 o=vec2(q.x/rx,(q.y-ry)/(rx*.13)); float od=length(o); l+=exp(-s2((od-1.)*8.))*(.55+.7*fb(vec2(atan(o.x,o.y)*5.,T)))*.55*exp(-T*.85); } }
+          if(y<0.){ float d=1./(-y+.04), zf=1.8*(1.-exp(-B*1.5)), ew=length(vec2(x*.62,y*2.6)); l=l*(.42+1.0*rip)+smoothstep(.10,.40,rip)*exp(y*1.6)*(.10+hot*.8)*exp(-abs(x)*.8); l+=exp(-s2((ew-zf)*13.))*.9*exp(-B*.9)*(.6+.9*ns(vec2(x*d*2.,d*3.))); }
+          l=1.-exp(-l*1.45); c=vec3(l); vec4 k=cloud(q,up); if(y<0.) k=vec4(k.rgb*.46*(1.+rip),k.a*.92*exp(y*.6)); c=mix(c,k.rgb,k.a);
+          c+=vec3(.85)*exp(-ed*60.)*exp(-abs(x)*.7)*(.25+hot);
+        } else { l=1.-exp(-l*1.35); c=vec3(l); }
+        c*=vec3(1.,.995,.985);
         c=mix(c0,mix(vec3(L0),c,smoothstep(.15,1.,ink)),smoothstep(0.,.5,ink));
+        // 밀려와 덮는 물감: 터진 곳에서 사방으로 흘러나온다
+        float al=1.;
+        if(wave>0.){ vec2 o=vec2(x,y*1.25); float rr=length(o)+.02, aa=atan(o.x,o.y); vec2 dir=o/length(o+1e-5); float fl=wave*1.5+peel*.35, lg=log(rr)*1.35; vec2 f=dir*(lg*.62+3.9-fl*.8), wq=vec2(ns(f*1.1+3.),ns(f*1.1+vec2(9.,fl*.3))); vec2 f2=f+1.9*(wq-.5); f2+=.8*(vec2(ns(f2*1.7+20.),ns(f2*1.7+31.))-.5); float ph=ns(f2*1.3)*4.2+ns(f2*2.9+5.)*1.3+lg*.8-fl*.5; float hgt=sin(ph*6.2832*.62)*.16+ph*.10;
+          float fr=wave*2.9*(.62+.75*fb(dir*2.3+7.))+.35*wave*(ns(dir*8.+3.)-.5); float in1=smoothstep(rr-.012,rr+.012,fr); vec2 g=vec2(dFdx(hgt),dFdy(hgt))*px.y*.05; vec3 pc=paint(ph*.62,clamp(g*.55,-1.2,1.2),.05,0.); pc=mix(pc,vec3(.0),exp(-max(0.,fr-rr)*22.)*.55*in1);
+          // 벗겨짐: 방울지며 아래로 흘러내린다
+          if(peel>0.){ vec2 z=vec2(x*5.5,y*1.5+peel*1.7); float h=fb(z)*.62+ns(vec2(x*17.,y*2.1+peel*3.))*.30+.10*ns(p*30.); float k=peel*1.15-.06, ee=h-k, ww=fwidth(ee)+.004; al=smoothstep(-ww,ww,ee); pc=mix(pc,vec3(.01),exp(-max(0.,ee)*34.)*.8); pc+=vec3(.55)*exp(-s2((ee-.05)*46.)); }
+          c=mix(c,pc,in1); al=mix(peel>0.?0.:1.,al,in1); }
         c=mix(c,texture2D(w,v*.5+.5).rgb,lay);
-        // 하양이 갈라지며 위는 파랑, 아래는 노랑
-        if(burst>0.){ float n=(ns(vec2(x*5.,1.))-.5)*.20+(ns(vec2(x*19.,3.))-.5)*.10+(ns(vec2(x*61.,3.))-.5)*.05, f=burst*2.5; float in1=smoothstep(f+n+.02,f+n-.02,abs(y)); float dd=abs(y)*1.0, Y=log(dd*6.+.25)*17.+.55*sin(x*3.1+dd*7.)+.25*sin(x*8.+dd*3.), row=floor(Y); vec4 r0=rnd(vec2(row*1.7,3.)); float X=x*(2.9/(.45+dd))+r0.x*9.+sign(x)*t*.0, ce=floor(X); vec4 rr=rnd(vec2(ce*1.3+row*5.1,row)); vec2 ff=vec2(fract(X),fract(Y)); float pr=smoothstep(0.,.18,ff.x)*smoothstep(1.,.70,ff.x)*(1.-pow(abs(ff.y*2.-1.),2.2)), hr=.84+.30*ns(vec2(X*1.2,Y*9.));
-          vec3 bl=rr.x<.4?vec3(.07,.20,.66):rr.x<.7?vec3(.12,.33,.84):rr.x<.9?vec3(.36,.64,.95):vec3(.80,.90,.96), ye=rr.x<.4?vec3(.98,.70,.05):rr.x<.7?vec3(1.,.82,.16):rr.x<.88?vec3(.94,.52,.03):vec3(1.,.93,.58); bl=mix(vec3(.07,.18,.60),bl,smoothstep(.02,.6,pr))*hr; ye=mix(vec3(.95,.62,.04),ye,smoothstep(.02,.6,pr))*hr; vec3 k=y>0.?bl:ye; k=mix(vec3(1.),k,smoothstep(0.,.10,abs(y))); c=mix(c,k,in1); }
-        c=mix(c,vec3(1.),flash); c+=(rnd(gl_FragCoord.xy+floor(t*30.)).r-.5)*.035*ink; gl_FragColor=vec4(c,keep); }`,
+        c=mix(c,vec3(1.),flash); c+=(rnd(gl_FragCoord.xy+floor(t*30.)).r-.5)*.032*ink; gl_FragColor=vec4(c,max(al,flash)); }`,
       { vert: COVER },
     );
+  /** 터져 나와 이쪽으로 날아드는 물감 줄기. list: { v(속도), at, life, w, c } — 원점에서 던져져 휘어 떨어진다 */
+  function inkJets(list) {
+    const g = new T.InstancedBufferGeometry(),
+      base = new T.PlaneGeometry(1, 1, 18, 1).translate(0.5, 0, 0),
+      put = (k, s, fn) => {
+        const d = new Float32Array(list.length * s);
+        list.forEach((e, i) => d.set(fn(e, i), i * s));
+        g.setAttribute(k, new T.InstancedBufferAttribute(d, s));
+      };
+    g.setIndex(base.index);
+    g.setAttribute('position', base.attributes.position);
+    put('aV', 4, e => [...e.v, e.at]);
+    put('aW', 4, e => [e.w, e.life, e.c, e.tail]);
+    g.instanceCount = list.length;
+    return mesh(
+      g,
+      fxMat({ asp: Screen.asp, T: F(0), hz: F(0) }, `varying vec4 k; void main(){ float s=k.x, y=k.y; float bead=.55+.45*ns(vec2(s*9.+k.w*50.,k.w*31.)); float wd=mix(.10,1.,smoothstep(0.,.92,s))*mix(1.,bead,.5*(1.-smoothstep(.75,.95,s)))*sqrt(max(0.,1.-s2(max(0.,(s-.90)/.10)))); float e=wd-abs(y); if(e<0.||k.z<=0.) discard; float n=y/max(wd,.001), d=.5+.5*n; vec3 c=mix(vec3(.012),vec3(.93),step(.5,k.w))*mix(.55,1.05,d)+vec3(.85)*exp(-s2((n-.42)*5.))*.55; gl_FragColor=vec4(c,smoothstep(0.,fwidth(y)*1.5,e)); }`.replace('void main', 'float s2(float x){ return x*x; } void main'), {
+        add: false,
+        depth: false,
+        vert: `attribute vec4 aV,aW; uniform float asp,T,hz; varying vec2 v; varying vec4 k; vec3 at(float s){ return vec3(aV.xy*s-vec2(0.,.62*s*s),1.-aV.z*s); } vec2 pj(vec3 p){ return p.xy/max(.06,p.z); }
+          void main(){ v=vec2(0.); float s=(T-aV.w)*.001, L=aW.y*.001, g=clamp(s/L,0.,1.); float a=max(0.,s-aW.w*(1.-position.x)); vec3 p3=at(a); float zh=at(s).z; vec2 p=pj(p3), d=pj(at(a+.012))-pj(at(max(0.,a-.012)))+vec2(1e-5,0.); d=normalize(d); float w=aW.x/max(.10,p3.z)*(1.-g*g*g); k=vec4(position.x,position.y*2.,s<0.||g>=1.||zh<.34?0.:1.,aW.z);
+          p+=vec2(-d.y,d.x)*position.y*2.*w; gl_Position=k.z<=0.?vec4(9.):vec4(p.x/asp,p.y+hz,0.,1.); }`,
+      }),
+      6,
+    );
+  }
   {
     const before = PREP.gogh;
     PREP.gogh = async () => {
       await before();
-      const blob = { p: V3(0, 1, 0), v: V3(), r: 0.3, c: [0, 0, 0], at: 0, life: 900 },
-        puff = { x: 0, z: 0, r: 1, vx: 0, vy: 0, vz: 0, at: 0, life: 900 },
+      const puff = { x: 0, z: 0, r: 1, vx: 0, vy: 0, vz: 0, at: 0, life: 900 },
         sc = new T.Scene(),
         eye = new T.PerspectiveCamera(70, 1, 0.1, 900),
-        gb = gobs([blob], 0.02, 24),
         dw = dustWall([puff]),
-        list = [new T.Mesh(new T.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), plainMat()), new T.Mesh(new T.PlaneGeometry(1, 1, 8, 1).translate(0.5, 0.5, 0), fanMat()), brush({ raw: true, hairs: 40 }), dw, gb];
-      gb.tick(200);
+        steel = steelMat(),
+        list = [new T.Mesh(new T.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), plainMat()), new T.Mesh(new T.PlaneGeometry(2, 1).translate(0, 0.5, 0), sweepMat()), compassPin(steel), dw],
+        jet = inkJets([{ v: [0, 1, 0], at: 0, life: 900, w: 0.02, c: 0, tail: 0.1 }]),
+        ink = inkBlast(),
+        sheet = new T.Scene();
       dw.u.T.value = 200;
+      jet.u.T.value = 200;
       sc.add(...list);
-      list.forEach(o => o.traverse(m => (m.frustumCulled = false)));
       eye.position.set(0, 2, 9);
       await brew(sc, eye, new T.WebGLRenderTarget(4, 4));
-      await brew(rack([horizonMat(F(null)), cutouts([]).material]), camera, null);
+      await brew(rack([horizonMat(F(null), F(null)), cutouts([]).material, jet]), camera, null);
+      await brew(rack(ink.mats), camera, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType }));
       glimpse(sc, eye); // 처음 그릴 때의 멈칫을 여기서 미리 치른다. 재료를 버리면 셰이더도 함께 지워지므로 그대로 둔다
-      const sheet = new T.Scene();
-      sheet.add(fxQuad(horizonMat(F(noiseTex)), 0));
+      ink.tick(1);
+      sheet.add(fxQuad(horizonMat(F(noiseTex), ink.tex), 0));
       glimpse(sheet, eye);
     };
   }
@@ -104946,60 +105153,62 @@ const Giants = (() => {
       sc = new T.Scene(),
       eye = new T.PerspectiveCamera(60, camera.aspect, 0.1, 900),
       W = L.world(sc, eye),
-      q = fxQuad(horizonMat(W.tex), 1),
+      ink = inkBlast(),
+      q = fxQuad(horizonMat(W.tex, ink.tex), 1),
       show = clearTable(),
       all = Object.values(units).filter(v => v.alive && v.root.visible && !v.fogged),
       cards = cutouts(all),
-      LEN = 26,
-      S0 = LEN / 6.54,
-      CUT = quick ? 60 : 260, // 딴 세상으로
-      UP90 = quick ? 330 : 1090,
-      SLAM = quick ? 620 : 1530, // 쿵
-      BACK = SLAM + (quick ? 330 : 700), // 원래 시점으로
-      LIGHT = BACK + (quick ? 260 : 620),
-      POP = LIGHT + (quick ? 900 : 2350),
-      END = POP + 560;
+      CUT = quick ? 90 : 300, // 딴 세상으로
+      OPEN = quick ? 170 : 900, // 다리가 들리기 시작한다
+      UP90 = quick ? 950 : 3300,
+      SLAM = quick ? 1550 : 4800, // 쿵
+      BACK = SLAM + (quick ? 420 : 1050), // 원래 시점으로
+      LINE = BACK + (quick ? 260 : 620), // 선이 끝까지 뻗고, 정적
+      RING = LINE + (quick ? 350 : 1250), // 삐이잉
+      BOOM = RING + (quick ? 480 : 1050),
+      WAVE = BOOM + (quick ? 1650 : 2650), // 물감이 이쪽으로 밀려온다
+      PEEL = WAVE + (quick ? 460 : 620),
+      END = PEEL + 950;
     horizonSeen = G.state.units;
     // ── 흑백 세상
     const plain = new T.Mesh(new T.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), plainMat()),
       dome = new T.Mesh(new T.SphereGeometry(700, 24, 12), plain.material),
-      b = brush({ raw: true, hairs: weak() ? 220 : 420 }),
-      fan = new T.Mesh(new T.PlaneGeometry(1, 1, 40, 1).translate(0.5, 0.5, 0), fanMat()),
+      steel = steelMat(),
+      still = compassLeg(steel, -0.3, false),
+      arm = compassLeg(steel, 0.3, true),
+      pin = compassPin(steel),
+      fan = new T.Mesh(new T.PlaneGeometry(LEG * 2 + 2, LEG + 1).translate(0, (LEG + 1) / 2, 0), sweepMat()),
       R = prng(1890),
       puffs = [],
-      drops = [];
-    fan.frustumCulled = plain.frustumCulled = dome.frustumCulled = false;
+      jets = [];
+    for (const o of [still, arm, pin, fan]) o.position.y = PIN;
+    plain.frustumCulled = dome.frustumCulled = fan.frustumCulled = false;
     fan.renderOrder = 8;
-    b.each(u => {
-      u.mono.value = 1;
-      u.sun.value.set(-0.2, 0.75, -0.55).normalize();
-      u.rimC.value.set(1, 1, 1);
-      u.wet.value.set(0.05, 0.05, 0.05);
-      u.wet2.value.set(0.55, 0.55, 0.55);
-    });
-    for (let i = 0; i < few(130); i++) {
-      const x = -LEN * R(),
-        sd = i % 2 ? 1 : -1;
-      puffs.push({ x, z: sd * 0.3, r: 0.7 + 1.6 * R(), vx: (R() - 0.5) * 5, vy: 1 + 7 * R() * R(), vz: sd * (5 + 20 * R()), at: SLAM + 30 * R(), life: 650 + 800 * R() });
-    }
     for (let i = 0; i < few(120); i++) {
-      const a = R() * TAU;
-      drops.push({ p: V3(-LEN * R(), 0.2, 0), v: V3((R() - 0.5) * 7, 6 + 16 * R(), (R() - 0.35) * 16), r: 0.05 + 0.22 * R() * R(), c: R() < 0.5 ? [0.02, 0.02, 0.02] : [0.95, 0.95, 0.95], at: SLAM + 20 * R(), life: 1300 + 500 * R() });
+      const x = -LEG * R(),
+        sd = i % 2 ? 1 : -1;
+      puffs.push({ x, z: sd * 0.3, r: 0.6 + 1.3 * R(), vx: (R() - 0.5) * 4, vy: 0.6 + 4.5 * R() * R(), vz: sd * (4 + 15 * R()), at: SLAM + 30 * R(), life: 800 + 900 * R() });
+    }
+    for (let i = 0; i < few(150); i++) {
+      const a = (R() - 0.5) * 2.9,
+        sp = 0.3 + 1.25 * R() * R(),
+        far = i % 3 === 0;
+      jets.push({ v: [Math.sin(a) * sp * (far ? 0.7 : 1), 0.35 + Math.cos(a) * sp * (far ? 0.75 : 1.1), far ? 0.32 + 0.4 * R() : 0.08 * R()], at: BOOM + 60 + 260 * R() * R(), life: 1100 + 1300 * R(), w: far ? 0.008 + 0.016 * R() : 0.004 + 0.011 * R(), c: R() < 0.5 ? 0.01 + 0.4 * R() : 0.6 + 0.4 * R(), tail: 0.06 + 0.11 * R() });
     }
     const dw = dustWall(puffs),
-      gb = gobs(drops, 0.02, 24);
-    sc.add(dome, plain, fan, b, dw, gb);
-    b.scale.setScalar(S0);
-    // ── 카메라 길: [때, 자리, 바라보는 곳, 화각, 기울기]
-    const far = tall ? 1.75 : 1,
+      jt = inkJets(jets);
+    sc.add(dome, plain, still, arm, pin, fan, dw);
+    // ── 카메라 길: [때, 자리, 바라보는 곳, 화각, 기울기]. 들려 올라가는 끝을 밑에서 따라간다
+    const far = tall ? 1.6 : 1,
       shots = [
-        [CUT - 1, [25, 1.3, 7.5 * far], [13, 1.4, 0], 58, 0.02],
-        [mix(CUT, UP90, 0.55), [15, 0.8, 7 * far], [8, 5.5, 0], 66, 0.2],
-        [UP90, [4.2, 0.5, 6.2 * far], [0.2, 9.5, 0], 84, 0.1],
-        [mix(UP90, SLAM, 0.55), [-15.5, 0.7, 5.6 * far], [-8.5, 11, 0], 86, -0.34],
-        [SLAM, [-13.4, 1.25, 9.5 * far], [-13, 2.1, 0], tall ? 88 : 86, -0.02],
-        [mix(SLAM, BACK, 0.45), [-13, 1.9, 12.5 * far], [-13, 2.4, 0], tall ? 84 : 78, 0],
-        [BACK + 40, [-13, 7, 74], [-13, 7, 0], 50, 0],
+        [CUT - 1, [30.5, 2.6, 8.5 * far], [15, 1.2, 0], 52, 0],
+        [OPEN, [28.5, 1.5, 7.5 * far], [15.5, 1.4, 0], 54, 0.03],
+        [mix(OPEN, UP90, 0.55), [23, 0.9, 10 * far], [13.5, 7.5, 0], 64, 0.14],
+        [UP90, [5.5, 0.7, 12.5 * far], [0.6, 13.5, 0], 80, 0.05],
+        [mix(UP90, SLAM, 0.6), [-15.5, 0.8, 10.5 * far], [-9, 11.5, 0], 82, -0.24],
+        [SLAM, [-10.5, 1.5, 12 * far], [-8.5, 2, 0], tall ? 88 : 82, -0.02],
+        [mix(SLAM, BACK, 0.7), [-1.5, 2.3, 17 * far], [-1, 2.3, 0], tall ? 84 : 76, 0],
+        [BACK + 60, [0, 8, 88], [0, 8, 0], 50, 0],
       ],
       p0 = V3(),
       l0 = V3(),
@@ -105017,26 +105226,26 @@ const Giants = (() => {
           m1 = nx === z ? 0 : (g(nx) - g(a)) / (nx[0] - a[0]);
         return (2 * u ** 3 - 3 * u * u + 1) * g(a) + (u ** 3 - 2 * u * u + u) * h * m0 + (3 * u * u - 2 * u ** 3) * g(z) + (u ** 3 - u * u) * h * m1;
       },
-      D = V3(),
-      SIDE = V3(0, 0, 1),
-      TIP = V3(0, 0.62, 0),
       fl = V3();
     let shake = 0,
-      was = 0,
-      held = false;
-    /** 붓의 각도: 버티다 → 솟고 → 넘어가며 빨라진다 */
+      held = false,
+      notch = 0;
+    /** 펼쳐진 각: 무겁게 들려 꼭대기를 넘고, 넘어간 뒤로 빨라진다 */
     const angle = t => {
-      const a = phase(t, CUT, UP90),
-        z = phase(t, UP90, SLAM);
-      if (t < UP90) return (Math.PI / 2) * (quick ? mix(0.35, 1, smooth(a) * 0.4 + a * 0.6) : 0.985 * Math.pow(a, 2.1) + 0.015 * smooth(a * 4));
-      const s = quick ? 0.75 : 0.62; // 꼭대기를 지날 때의 빠르기
+      if (t < UP90) {
+        const a = phase(t, OPEN, UP90);
+        return (Math.PI / 2) * (0.35 * a * a + 0.65 * smooth(a) * (0.4 + 0.6 * a));
+      }
+      const z = phase(t, UP90, SLAM),
+        s = 0.55;
       return Math.min(Math.PI, (Math.PI / 2) * (1 + s * z + (1 - s) * z * z * z));
     };
-    L.g.add(q, cards);
-    cards.visible = false;
+    L.g.add(q, cards, jt);
+    cards.visible = jt.visible = false;
     W.on = true;
-    const bars = film(false);
-    cam(V3(0, 0, 0), 0, 3.3, 8.6, { y: 2.15, z: -0.8 }, 50, quick ? 9 : 6);
+    const bars = film(false),
+      base = () => cam(V3(0, 0, 0), 0, 3.3, 8.6, { y: 2.15, z: -0.8 }, 50, quick ? 9 : 6);
+    base();
     uv.ringState.cur = 1;
     Snd.tone([[0, 330], [1, 82]], 0.5, 0.14, { a: 0.02 });
     Snd.hiss(1500, 120, 0.4, 0.26, { a: 0.02, q: 0.5 });
@@ -105046,90 +105255,123 @@ const Giants = (() => {
       END,
       (_, t, cue) => {
         const { u } = q,
-          dt = Math.min(50, t - was),
-          hz = clamp(Screen.at(FAR_OFF).y, -0.2, 0.72),
+          hz = clamp(Screen.at(FAR_OFF).y, -0.9, 0.9),
           an = angle(t),
-          sp = (angle(t + 8) - angle(t - 8)) / 0.016; // 1초에 도는 각
-        was = t;
-        const inW = t >= CUT && t < BACK + 60;
+          sp = (angle(t + 8) - angle(t - 8)) / 0.016, // 1초에 도는 각
+          inW = t >= CUT && t < BACK + 60;
         if (inW !== held) ((held = inW), W.blind(inW), (W.on = inW));
-        // ── 붓
         if (inW) {
-          D.set(Math.cos(an), Math.sin(an), 0);
-          const jit = t < SLAM ? 0 : 0.5 * Math.exp(-(t - SLAM) / 90) * Math.sin((t - SLAM) * 0.09);
-          TIP.y = 0.62 + Math.max(0, jit);
-          b.aim(TIP, D, SIDE);
-          b.flex(fl.set(-Math.sin(an), Math.cos(an), 0).multiplyScalar(sp * 0.035), 0, 0.3);
-          fan.material.uniforms.an.value = an;
-          fan.material.uniforms.wid.value = Math.max(0.02, Math.min(1.25, sp * 0.13));
-          fan.material.uniforms.a.value = Math.min(0.75, sp * 0.085) * (t < SLAM ? 1 : Math.exp(-(t - SLAM) / 90));
-          const P = plain.material.uniforms;
-          P.t.value = t / 1000;
+          const s = t - SLAM,
+            jit = s < 0 ? 0 : 0.012 * Math.exp(-s / 110) * Math.abs(Math.sin(s * 0.045)),
+            P = plain.material.uniforms,
+            f = fan.material.uniforms,
+            n = i => Math.sin(t * 0.055 * (1 + i * 0.37) + i * 9) * Math.sin(t * 0.093 + i * 5);
+          arm.rotation.z = an - jit;
+          pin.rotation.z = an / 2;
+          f.an.value = an;
+          f.sp.value = s < 0 ? sp : 0;
+          f.a.value = s < 0 ? 1 : Math.exp(-s / 260);
+          f.t.value = P.t.value = steel.uniforms.t.value = t / 1000;
+          steel.uniforms.gl.value = 0.25 * smooth(phase(t, OPEN, UP90)) + (s < 0 ? 0 : 1.4 * Math.exp(-s / 420) + 0.5);
           P.an.value = an;
-          P.hit.value = t < SLAM ? -1 : (t - SLAM) / 1000 + 0.001;
-          P.lum0.value = 1 - smooth(phase(t, BACK - 240, BACK + 40));
+          P.hit.value = s < 0 ? -1 : s / 1000 + 0.001;
+          P.lum0.value = steel.uniforms.dim.value = 1 - smooth(phase(t, BACK - 260, BACK + 40));
           dw.u.T.value = t;
-          gb.tick(t);
-          shake = Math.max(0, t >= SLAM ? 1.15 * Math.exp(-(t - SLAM) / 170) : 0.02 + 0.09 * phase(t, UP90, SLAM));
-          const n = i => Math.sin(t * 0.071 * (1 + i * 0.37) + i * 9) * Math.sin(t * 0.113 + i * 5);
+          shake = s < 0 ? 0.015 + 0.05 * phase(t, UP90, SLAM) : 0.62 * Math.exp(-s / 230);
           p0.set(hop(t, 1, 0), hop(t, 1, 1), hop(t, 1, 2));
           l0.set(hop(t, 2, 0), hop(t, 2, 1), hop(t, 2, 2));
-          eye.position.copy(p0).add(fl.set(n(1) * shake * 0.5, Math.abs(n(2)) * shake * 0.7, 0));
+          eye.position.copy(p0).add(fl.set(n(1) * shake * 0.4, Math.abs(n(2)) * shake * 0.5, 0));
           eye.up.set(0, 1, 0);
-          eye.lookAt(l0.add(fl.set(n(3) * shake * 0.5, n(4) * shake * 1.2, 0)));
-          eye.rotateZ(hop(t, 4) + n(5) * shake * 0.05);
+          eye.lookAt(l0.add(fl.set(n(3) * shake * 0.4, n(4) * shake, 0)));
+          eye.rotateZ(hop(t, 4) + n(5) * shake * 0.03);
           eye.fov = hop(t, 3);
+          // 못이 돌아가며 걸리는 소리
+          const k = Math.floor((an / Math.PI) * 24);
+          if (k > notch && s < 0) {
+            notch = k;
+            Snd.tone([[0, 1900 + 40 * k], [1, 900]], 0.05, 0.045, { type: 'triangle', a: 0.002 });
+            Snd.tone([[0, 140], [1, 70]], 0.09, 0.12, { a: 0.003 });
+          }
         }
         // ── 원래 시점의 흑백 세상
+        const B = (t - BOOM) / 1000;
         u.t.value = t / 1000 + 3;
-        u.hz.value = hz;
-        u.lay.value = t < CUT ? 0 : 1 - smooth(phase(t, BACK - 170, BACK + 40));
-        u.ink.value = t < POP ? smooth(phase(t, 0, CUT)) : 1;
-        u.line.value = mix(0.5, camera.aspect + 0.2, ease.outCubic(phase(t, BACK - 170, LIGHT)));
-        const g = phase(t, LIGHT, POP - 170);
-        u.sun.value = (tall ? 0.17 : 0.25) * smooth(phase(t, LIGHT, LIGHT + (POP - LIGHT) * 0.45)) * (1 - 0.94 * ease.inCubic(phase(t, POP - 330, POP - 60)));
-        u.glow.value = 0.09 + 0.85 * Math.pow(g, 1.25) + 1.5 * Math.pow(g, 6);
-        u.white.value = ease.inCubic(phase(t, POP - 560, POP - 110));
-        u.flash.value = t < SLAM ? (t < CUT ? 0.0 : 0.5 * Math.exp(-(t - CUT) / 40)) : t < BACK ? 0.92 * Math.exp(-(t - SLAM) / 55) : 0;
-        u.jolt.value = 0;
-        u.burst.value = ease.outCubic(phase(t, POP - 10, POP + 190));
-        u.keep.value = 1 - smooth(phase(t, POP + 170, END - 60));
-        cards.visible = t < CUT || t >= BACK - 60;
+        u.hz.value = jt.u.hz.value = hz;
+        u.lay.value = t < CUT ? 0 : 1 - smooth(phase(t, BACK - 190, BACK + 50));
+        u.ink.value = smooth(phase(t, 0, CUT));
+        u.line.value = mix(0.5, camera.aspect + 0.2, ease.outCubic(phase(t, BACK - 190, LINE)));
+        u.pull.value = ease.inCubic(phase(t, RING, BOOM - 90));
+        u.star.value = smooth(phase(t, RING + (BOOM - RING) * 0.35, BOOM - 160)) * (1 - ease.inCubic(phase(t, BOOM - 130, BOOM - 20)));
+        u.boom.value = t < BOOM ? -1 : B + 0.001;
+        u.Z.value = mix(tall ? 0.80 : 1.2, tall ? 0.55 : 0.78, smooth(phase(t, BOOM + 150, BOOM + (WAVE - BOOM) * 0.62)));
+        u.wave.value = ease.inQuad ? ease.inQuad(phase(t, WAVE, PEEL)) : phase(t, WAVE, PEEL) ** 2;
+        u.peel.value = Math.pow(phase(t, PEEL, END), 0.85);
+        u.flash.value = t < SLAM ? (t < CUT ? 0 : 0.35 * Math.exp(-(t - CUT) / 40)) : t < BACK ? 0.6 * Math.exp(-(t - SLAM) / 60) : t >= BOOM ? Math.min(1, 1.5 * Math.exp(-(t - BOOM) / 150)) : 0;
+        if (t >= BOOM && t < PEEL + 50) ink.tick((t - BOOM) * (quick ? 1.35 : 1));
+        jt.visible = t >= BOOM && t < PEEL;
+        jt.u.T.value = t;
+        cards.visible = t < CUT || (t >= BACK - 60 && t < PEEL);
         if (cards.visible) cards.sync();
-        cards.u.grey.value = t < POP ? u.ink.value : 0;
-        cards.u.dark.value = t < CUT ? 0 : t < POP ? mix(0.35, 0.97, smooth(g)) : 0;
-        cards.u.k.value = t < CUT ? 1 - u.ink.value * 0.2 : t < POP ? smooth(phase(t, BACK - 60, LIGHT)) : u.keep.value;
+        cards.u.grey.value = u.ink.value;
+        cards.u.dark.value = t < CUT ? 0 : t < BOOM ? mix(0.45, 0.85, u.pull.value) : 0.97 - 0.45 * phase(t, BOOM + 300, WAVE);
+        cards.u.k.value = t < CUT ? 1 - u.ink.value * 0.2 : smooth(phase(t, BACK - 60, LINE)) * (1 - smooth(phase(t, WAVE + (PEEL - WAVE) * 0.35, WAVE + (PEEL - WAVE) * 0.7)));
         // ── 소리와 때
         cue(CUT, () => {
-          Snd.drum(1.1);
-          Snd.stone(1.6);
-          Snd.tone([[0, 36], [1, 92]], (SLAM - CUT) / 1000, 0.42, { a: 0.25, type: 'sawtooth', lp: 260 });
-          Snd.hiss(90, 900, (SLAM - CUT) / 1000, 0.5, { a: (SLAM - CUT) / 1300, q: 0.6 });
+          Snd.drum(0.8);
+          Snd.stone(0.9);
         });
-        cue(UP90, () => (Snd.hiss(1500, 240, (SLAM - UP90) / 1000, 0.6, { a: 0.1, q: 0.5 }), Snd.brush(1.6)));
+        cue(OPEN, () => {
+          Snd.stone(1.4);
+          Snd.tone([[0, 34], [1, 88]], (SLAM - OPEN) / 1000, 0.36, { a: 0.5, type: 'sawtooth', lp: 240 });
+          Snd.hiss(80, 700, (SLAM - OPEN) / 1000, 0.34, { a: (SLAM - OPEN) / 1250, q: 0.6 });
+        });
+        cue(UP90 + (SLAM - UP90) * 0.35, () => Snd.hiss(1300, 200, ((SLAM - UP90) * 0.65) / 1000, 0.6, { a: 0.16, q: 0.5 }));
         cue(SLAM, () => {
-          Sfx.quake(2);
+          Sfx.quake(1.5);
+          Snd.drum(2.6);
+          Snd.stone(2.2);
+          Snd.bronze(98, 0.2);
+          Snd.tone([[0, 74], [1, 20]], 1.5, 0.9, { a: 0.003 });
+          Snd.hiss(1400, 60, 1.1, 0.7, { type: 'lowpass', a: 0.004 });
+          hitstop(quick ? 40 : 90);
+        });
+        cue(BACK + 100, () => Snd.room(0)); // 정적
+        cue(RING, () => {
+          // 귀가 울린다: 거의 같은 높이의 소리 둘이 서로 떨린다
+          const a = (BOOM - RING) / 1000,
+            d = quick ? 1 : 2.1;
+          Snd.tone([[0, 3080], [1, 3140]], a + d, 0.05, { a });
+          Snd.tone([[0, 3086], [1, 3147]], a + d, 0.04, { a });
+          Snd.tone([[0, 6170], [1, 6290]], a + d * 0.6, 0.012, { a });
+          Snd.hiss(6000, 300, a, 0.16, { a: a * 0.95, q: 0.5 });
+        });
+        cue(BOOM, () => {
+          Snd.tone([[0, 60], [1, 17]], 2.6, 1, { a: 0.004 });
+          Snd.room(1);
+          if (!tall || !quick) CamRig.shake(0.5);
+          // 솟는 구름을 올려다본다
+          cam(V3(0, 0, 0), 0, 3.3, 8.6, { y: tall ? 4.4 : 5.6, z: -0.8 }, tall ? 54 : 58, quick ? 3.6 : 2.3);
+        });
+        cue(BOOM + (quick ? 130 : 260), () => {
+          Sfx.quake(2.4);
           Sfx.explode();
           Snd.drum(3);
-          Snd.stone(2.4);
-          Snd.tone([[0, 74], [1, 18]], 1.9, 1, { a: 0.003 });
-          Snd.hiss(1600, 60, 1.5, 0.9, { type: 'lowpass', a: 0.004 });
-          hitstop(quick ? 50 : 120);
+          Snd.hiss(2200, 45, quick ? 1.8 : 3.4, 1, { type: 'lowpass', a: 0.05 });
+          Snd.hiss(300, 60, quick ? 1.6 : 3, 0.6, { a: 0.3, q: 0.4 });
+          Snd.tone([[0, 48], [0.5, 30], [1, 22]], quick ? 1.6 : 3.2, 0.8, { a: 0.08, type: 'triangle' });
+          [98, 147, 196, 294, 392].forEach((f, i) => Snd.tone([[0, f], [1, f * 0.99]], quick ? 1.7 : 3.2, 0.05 - i * 0.006, { type: 'triangle', a: 0.5 }));
+          CamRig.shake(1);
         });
-        cue(BACK - 60, () => (Snd.hiss(2600, 3600, 0.7, 0.08, { a: 0.1, q: 2.4 }), Snd.tone(784, 2, 0.03, { a: 0.4 })));
-        cue(LIGHT, () => {
-          const d = (POP - LIGHT) / 1000;
-          [73, 98, 147, 196, 294, 392, 587].forEach((f, i) => Snd.tone([[0, f * 0.985], [1, f]], d + 0.2, 0.085 - i * 0.006, { type: i % 2 ? 'triangle' : 'sine', a: d * (0.45 + 0.07 * i), at: 0 }));
-          Snd.hiss(140, 5200, d, 0.34, { a: d * 0.95, q: 0.4 });
-        });
-        cue(POP - 110, () => Snd.room(0));
-        cue(POP - 250, () => {
+        cue(WAVE - 120, () => (Snd.hiss(200, 2600, (PEEL - WAVE) / 1000 + 0.2, 0.6, { a: (PEEL - WAVE) / 1100, q: 0.5 }), base()));
+        cue(WAVE + (PEEL - WAVE) * 0.8, () => show());
+        cue(PEEL - 200, () => {
           let first = true;
           for (const v of foes)
             marks.bloom(v, 1.15).then(() => {
               if (first) {
                 first = false;
                 CamRig.shake(0.9);
+                Snd.splash(1.5);
                 Snd.drum(1.9);
                 Snd.bronze(294, 0.15);
                 Snd.strum([294, 370, 440, 587, 740, 880], 0.09, 0.02);
@@ -105139,18 +105381,19 @@ const Giants = (() => {
             });
           for (const e of c.seg) if (e.t === 'paintPop') c.mark(e);
         });
-        cue(POP + 300, () => (show(), bars()));
+        cue(PEEL + 300, () => (Snd.room(0), bars()));
       },
       () => {
         if (held) W.blind(false);
         Snd.room(0);
-        for (const o of [plain, dome, fan, b, dw, gb]) o.traverse(m => (m.geometry && m.geometry.dispose(), m.material && m.material.dispose()));
+        for (const o of [plain, dome, fan, still, arm, pin, dw]) o.traverse(m => (m.geometry && m.geometry.dispose(), m.material && m.material.dispose()));
+        ink.free();
         L.free();
         show();
         bars();
       },
     );
-    await wait(260);
+    await wait(200);
     await c.applyType(['brush', 'resist']);
     CamRig.reset(2.4);
   }
