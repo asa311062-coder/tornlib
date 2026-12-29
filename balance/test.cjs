@@ -1115,6 +1115,9 @@ console.log('OK Asura');
   assert.equal(kn.st.eternal,1);assert.equal(at(s,0,5).st.eternal,1);assert(Object.values(s.units).some(u=>u.tomb));assert.equal(s.phase==='over',false);
   kn.hp=3;foe.atk=3000;use(s,foe,'basic',{uid:kn.uid});assert.equal(kn.hp,1);assert.equal(kn.st.eternal,0);
   use(s,foe,'basic',{uid:kn.uid});assert(!s.units[kn.uid]);
+  // 십자가: 적 모두가 맞고, 그것으로 모두 쓰러지면 예수가 쓰러지기 전에 이긴다
+  s=start({0:'jesus',2:'knight'},{1:'warrior',4:'archer'});g=at(s,0,0);ev=use(s,g,'ult');assert.equal(new Set(hits(ev).filter(h=>s.units[h.uid]?.side===1||h.side===1).map(h=>h.uid)).size,2);
+  s=start({0:'jesus',2:'knight'},{1:'warrior'});g=at(s,0,0);at(s,1,1).hp=1;use(s,g,'ult');assert.equal(s.phase,'over');assert.equal(s.winner,0);assert(s.units[g.uid]);
   s=start({0:'jesus',2:'knight'},{1:'warrior'});s.sides[0].supper=1;g=at(s,0,0);g.ult=999;s.current=String(g.uid);s.phase='unit';assert.equal(E.unitActionAvailability(s).ult.ok,false);
 
   // 천공의 아틀라스: 다친 만큼 하중, 3 · 6 · 9에서 반동

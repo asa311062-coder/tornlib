@@ -627,11 +627,11 @@
     basic:{ name:'탄지', tgt:'enemy', fx:[['dmg','T',0.8],['karma','T']], text:'적 1명에게 공격력 80% 피해 + 그 적의 가장 강한 업보를 깨움. 업보는 사라지지 않지만 깨울 때마다 10%p 약해짐 (최소 30%)' },
     skill:{ name:'일장춘몽', tgt:'ally', ink:1, fx:[['dream','T',2]], text:'아군 1명을 2행동 동안 꿈으로 감쌈: 다음에 받는 공격 한 번의 피해와 해로운 효과를 없던 일로 하고, 그 적에게 업보 2' },
     ult:  { name:'삼천대천세계', tgt:'none', req:'enemyAny', fx:[['nirvana',1.5,1.0]], text:'적 모두에게 공격력 150% 피해 + 모든 업보가 원래 위력의 100%로 되돌아가고 사라짐 · 업보가 4개였던 적은 기절' } },
-  { id:'jesus', name:'구세주', rar:'myth', row:'front', reach:'ranged', cost:5, hp:90, atk:20, def:0.12, spd:118, trait:'gospel', wide:true, huge:true, secondHit:0,
+  { id:'jesus', name:'구세주', rar:'myth', row:'front', reach:'ranged', cost:5, hp:90, atk:15, def:0.12, spd:118, trait:'gospel', wide:true, huge:true, secondHit:0,
     traitName:'사흘 만의 부활', traitText:'처음 쓰러지면 그 자리에 무덤이 남고 아군의 해로운 효과를 모두 지움. 차례가 올 때마다 하루: 첫째 날 아군 모두 최대 체력 30% 회복 → 둘째 날 최대 체력 40% 방어막 → 셋째 날 체력을 모두 채워 부활하고 곧바로 행동. 부활한 뒤로는 공격력 50% 증가',
     basic:{ name:'잠잠하라', tgt:'enemy', fx:[['dmg','T',0.8],['status','T','calm',1]], text:'적 1명에게 공격력 80% 피해 + 그 적의 다음 공격 피해 20% 감소' },
     skill:{ name:'대속', tgt:'mate', ink:1, fx:[['atone','T',2]], text:'다른 아군 1명과 2행동 동안 이어짐: 그 아군이 받을 피해의 70%와 해로운 효과를 대신 받고, 대신 받은 피해의 30%만큼 다른 아군이 회복. 그 아군이 쓰러질 피해를 받으면 대신 쓰러지고 그 아군의 체력을 모두 회복' },
-    ult:  { name:'최후의 만찬', tgt:'none', req:'supper', fx:[['supper',0.5]], text:'자신은 쓰러지고, 쓰러진 아군 모두를 체력 50%로 되살림 (빈칸이 모자라면 손으로) · 살아 있는 아군의 체력을 모두 회복 · 모두에게 영생: 한 번 쓰러지지 않음. 한 판에 한 번' } },
+    ult:  { name:'최후의 만찬', tgt:'none', req:'supper', fx:[['supper',0.5,1.5]], text:'거대한 십자가를 떨어뜨려 적 모두에게 공격력 150% 피해 · 자신은 쓰러지고, 쓰러진 아군 모두를 체력 50%로 되살림 (빈칸이 모자라면 손으로) · 살아 있는 아군의 체력을 모두 회복 · 모두에게 영생: 한 번 쓰러지지 않음. 한 판에 한 번' } },
   { id:'celestial', name:'천공을 짊어진 자', rar:'myth', row:'front', reach:'ranged', cost:5, hp:112, atk:7, def:0.16, spd:74, trait:'burden', wide:true, huge:true, secondHit:0,
     traitName:'천공의 하중', traitText:'최대 체력의 10%만큼 피해를 받을 때마다 하중 1 (최대 10, 대신 받은 피해는 줄어들기 전으로 셈). 3 · 6에서 방어율 25%씩, 6에서 공격력 30% 증가, 9에서 받는 피해 15% 감소. 3 · 6 · 9가 될 때마다 반동: 적 모두에게 공격력 80% 피해. 쓰러지면 하늘이 무너져 적 모두에게 공격력 250% 피해',
     basic:{ name:'대지의 울림', tgt:'enemy', fx:[['dmg','T',1.1],['dmg','adjacent',0.5]], text:'적 1명에게 공격력 110% 피해 · 상하좌우의 적에게 50% 피해' },
@@ -5978,10 +5978,21 @@
         sd.supper = 1;
         const fallen = sd.grave.filter(cid => !CHAR[cid].wide);
         sd.grave = sd.grave.filter(cid => CHAR[cid].wide);
-        ev.push({ t: 'supper', uid: u.uid, side, fallen: fallen.slice() });
+        const foes = select(s, side, 'enemies', ctx);
+        ev.push({ t: 'supper', uid: u.uid, side, fallen: fallen.slice(), foes });
+        // 하늘에서 떨어지는 십자가
+        for (const id of foes) {
+          if (s.phase === 'over' || !s.units[u.uid]) break;
+          if (!s.units[id]) continue;
+          const h = dealHit(s, u.uid, id, effAtk(u) * fx[2] * (ctx.mul || 1) + ctx.bonus, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
+          if (h) ctx.dealt = (ctx.dealt || 0) + h.dmg;
+        }
+        if (s.phase === 'over') return;
         s.holdWin = true;
-        u.hp = 0;
-        killUnit(s, u, ev, null);
+        if (s.units[u.uid]) {
+          u.hp = 0;
+          killUnit(s, u, ev, null);
+        }
         for (const cid of fallen.reverse()) {
           const want = CHAR[cid].row === 'front' ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2],
             slot = want.find(i => vacant(s, side, i));
@@ -6329,7 +6340,7 @@
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
-        f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' || f[0] === 'origin' || f[0] === 'starry' || f[0] === 'nirvana' || f[0] === 'heavens' ||
+        f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' || f[0] === 'origin' || f[0] === 'starry' || f[0] === 'nirvana' || f[0] === 'heavens' || f[0] === 'supper' ||
         f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'crane' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
         f[0] === 'redMoon' || f[0] === 'grudge' ||
@@ -8577,7 +8588,7 @@
     starry: [[1,'피해','pct',0,10],[2,'색이 칠해진 적 추가 피해','pct',0,5]],
     nirvana: [[1,'피해','pct',0,10],[2,'업보가 되돌아가는 위력','pct',0,3]],
     heavens: [[1,'피해','pct',0,10],[2,'하중 하나당 추가 피해','pct',0,2]],
-    supper: [[1,'되살아날 때 체력','pct',0.05,1]],
+    supper: [[1,'되살아날 때 체력','pct',0.05,1],[2,'십자가 피해','pct',0,10]],
     dream: [[2,'꿈의 지속','act',1,9]],
     atone: [[2,'대속의 지속','act',1,9]],
     shoulder: [[1,'지속','act',1,9]],
