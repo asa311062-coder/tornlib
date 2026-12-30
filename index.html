@@ -102139,7 +102139,6 @@ const Giants = (() => {
     uv.extraRot.x = -0.14;
     Snd.tone([[0, 1568], [1, 1175]], 0.8, 0.035, { a: 0.01 });
     const W = well(tv.home, 1.15);
-    Tier.orrery(tv.home, GO, DROP, HIT);
     await play(
       stageGroup().add(b),
       HIT + 620,
@@ -102170,8 +102169,8 @@ const Giants = (() => {
           crack(tv.home, 2.1);
           dust(tv.home, few(24), 0.6);
           hop(tv.home, 0.75);
-          stamp(tv.home, 4.6, 700, 1);
-          c.impact(null, { hitstop: 95, shake: 0.5, knock: 0, sparks: false });
+          stamp(tv.home, 3.2, 700, 0.8);
+          c.impact(null, { hitstop: 95, shake: 0.44, knock: 0, sparks: false });
         });
         if (t > HIT) uv.extraRot.x = 0.1 * (1 - phase(t, HIT, HIT + 240));
       },
@@ -113781,7 +113780,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 102;
+const APP_VERSION = 103;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
@@ -115105,61 +115104,6 @@ const Tier = (() => {
     g.add(m);
     return m;
   };
-  /** 뉴턴: 표적을 둘러싼 황금 행성 궤도가 구슬의 무게에 빨려들어 무너지고, 부딪는 순간 되튕겨 퍼진다 */
-  function orrery(p, open, drop, hit) {
-    const g = stageGroup(), R = [0.3, 0.44, 0.58, 0.76, 0.93], S = 4.3, gold = C(1.15, 0.72, 0.2), hot = C(1.8, 1.45, 0.8),
-      disc = new T.Group(), u = { col: { value: gold }, hot: { value: hot }, a: { value: 0 }, b: { value: 0 }, tm: { value: 0 } };
-    g.position.copy(p).setY(0.9);
-    g.add(disc);
-    const m = board(disc, `uniform vec3 col,hot; uniform float a,b,tm;
-      void main(){
-        vec2 p=v*2.-1.; float r=length(p), t=atan(p.y,p.x), l=0., s=0.;
-        ${R.map((x, i) => `s=exp(-abs(r-${x.toFixed(3)})*${(230 - i * 22).toFixed(1)}); l+=s*(.45+.9*pow(fract(t/6.2832*${i % 2 ? '-1.' : '1.'}+tm*${(0.9 - i * 0.13).toFixed(2)}+${(i * 0.23).toFixed(2)}),3.));`).join('\n        ')}
-        l+=exp(-abs(r-.985)*160.)*.7+step(.72,fract(t*72./6.2832))*step(.945,r)*step(r,.98)*.4;
-        float web=(exp(-abs(fract(t*24./6.2832)-.5)*46.*r)+exp(-abs(fract(1./(r+.13)*2.3+tm*1.4)-.5)*13.)*.7)*smoothstep(1.,.15,r);
-        float on=smoothstep(a*1.05,a*1.05-.12,r)*(1.-b);
-        gl_FragColor=vec4((mix(col,hot,.45)*l+col*web*.24+col*.12*exp(-r*2.5))*on,(.5*smoothstep(1.,.1,r)+l*.2)*on);
-      }`, u, S * 2, S * 2, 22);
-    m.rotation.x = -Math.PI / 2;
-    m.material.depthTest = false; // 기울어져도 탁자에 묻혀 잘리지 않게
-    const PC = [C(0.95, 0.55, 0.3), C(0.95, 0.85, 0.6), C(0.25, 0.55, 1), C(1, 0.42, 0.2), C(0.95, 0.75, 0.45)],
-      ball = new T.SphereGeometry(1, 20, 14),
-      P = R.map((r, i) => {
-        const o = new T.Mesh(ball, new T.ShaderMaterial({
-          uniforms: { uN: { value: noiseTex }, c: { value: PC[i] }, L: { value: V3() }, k: { value: 1 }, sd: { value: i * 3.7 } },
-          vertexShader: 'varying vec3 n,w,o; void main(){ o=position; n=normalize(mat3(modelMatrix)*normal); vec4 q=modelMatrix*vec4(position,1.); w=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }',
-          fragmentShader: `varying vec3 n,w,o; uniform vec3 c,L; uniform float k,sd; ${NOISE}
-            void main(){ vec3 N=normalize(n), E=normalize(cameraPosition-w); float d=max(0.,dot(N,normalize(L-w))), bands=fb(vec2(o.x*1.2+sd,o.y*5.+sd)); gl_FragColor=vec4((c*(.55+.8*bands)*(d*1.05+.1)+c*pow(1.-max(0.,dot(N,E)),3.)*.8)*k,1.); }`,
-        }));
-        o.renderOrder = 23;
-        disc.add(o);
-        return { o, r, a: i * 2.1 + 0.6, w: 1.9 / (0.5 + r), s: [0.13, 0.17, 0.2, 0.16, 0.27][i] };
-      });
-    Sfx.pitch(196, 1.4, 0.07);
-    Sfx.pitch(294, 1.4, 0.05);
-    return play(g, hit + 640, (x, t, cue) => {
-      const o = ease.outCubic(phase(t, open * 0.2, open + 160)), f = phase(t, drop, hit), z = smooth(phase(t, hit, hit + 640));
-      disc.rotation.set(0.16 * (1 - f), 0, 0.12 * (1 - f));
-      disc.scale.setScalar(t < hit ? 1 - 0.9 * f * f * f : 0.25 + 1.25 * ease.outCubic(z));
-      u.a.value = o;
-      u.b.value = z * z;
-      u.tm.value = t * 0.00045 + f * f * 0.9;
-      for (const q of P) {
-        const A = q.a + t * 0.001 * q.w + f * f * f * 5;
-        q.o.position.set(Math.cos(A) * q.r * S, 0, Math.sin(A) * q.r * S);
-        q.o.scale.setScalar(Math.max(0.001, q.s * o * (1 + 1.6 * f * f)));
-        q.o.material.uniforms.L.value.copy(p).setY(1.6);
-        q.o.rotation.y = t * 0.002;
-        q.o.visible = t < hit;
-      }
-      cue(hit, () => {
-        ringBurst(p.clone().setY(0.1), _Y, hot.clone(), 5.6, 700);
-        shards(p.clone().setY(0.4), 'rock', gold, hot, { n: 30, size: 0.13, r: 3.4, ms: 1000, how: 'burst' });
-        shards(p.clone().setY(0.4), 'star', gold, hot, { n: 18, size: 0.08, r: 2.6, ms: 900, how: 'burst' });
-        punch(0.6);
-      });
-    }, () => ball.dispose());
-  }
   /** 아수라: 등 뒤에서 도는 업화의 수레바퀴가 칼금을 따라 두 쪽으로 갈라진다 */
   function karmaWheel(p, arms, ms = 900) {
     const g = stageGroup(), u = { k: { value: 0 }, tm: { value: 0 }, cut: { value: 0 }, n: { value: 6 + Math.min(4, arms) } };
@@ -115625,7 +115569,7 @@ const Tier = (() => {
     kept.push(g);
     return () => scene.remove(g);
   }
-  return { warm, hit, cast, arrive, spell, cutIn, cutStage, rank, show, shards, ground, punch, jaws, longCut, iceRidge, karmaWheel, orrery, LOOK };
+  return { warm, hit, cast, arrive, spell, cutIn, cutStage, rank, show, shards, ground, punch, jaws, longCut, iceRidge, karmaWheel, LOOK };
 })();
 
 /* ---------- 검증용 훅 ---------- */
