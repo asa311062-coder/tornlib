@@ -107310,12 +107310,30 @@ const Myth = (() => {
           if(H>0.){ hitT=-B-sqrt(H); vec3 n=ro+rd*hitT; vec3 q=vec3(n.x,n.y,-n.z); float an=acos(clamp(dot(n,I),-1.,1.)); vec3 s=planet(q)*1.15; vec3 e1=normalize(cross(I,vec3(0.,1.,0.))), e2=cross(I,e1); float az=atan(dot(n,e2),dot(n,e1));
             float inn=smoothstep(A,A-.22,an)*step(0.,uT), nn=f3(n*3.1), ck=1.-abs(f3(n*5.2+nn)*2.-1.), rad=abs(fract(az*17./6.28318+.8*nn)-.5); vec3 burnt=vec3(.030,.018,.014)*(.5+nn)+vec3(5.,1.7,.35)*(pow(ck,15.)+smoothstep(.07,.0,rad)*exp(-an*1.3)*.9)*(.35+1.6*exp(-an*1.2)); s=mix(s,burnt,inn);
             float fr=exp(-sq((an-A)*9.))*step(0.,uT); s+=vec3(8.,5.4,2.6)*fr*(.55+.9*fb(vec2(az*8.,b)))+vec3(2.4,1.3,.5)*exp(-abs(an-A)*3.2)*(1.-inn)*.8*step(0.,uT); s+=vec3(3.,2.,1.1)*exp(-an*2.4)*exp(-b*1.3)*(uT<0.?.5+.5*uT:1.); s+=vec3(.08,.22,.7)*pow(1.-max(0.,dot(n,-rd)),3.)*.8*(1.-inn); c=s; }
-          // 행성을 가로질러 퍼지는 황금빛 고리
-          for(int i=0;i<1;i++){ vec3 N=normalize(I+vec3(.0,.80,.1)); vec3 o2=ro-I*.55; float tt=-dot(o2,N)/dot(rd,N); if(tt>0.&&tt<hitT){ vec3 x=o2+rd*tt; float rr=length(x), Rr=.3+(1.9+.8*float(i))*b*(1.-.10*b), nn=fb(vec2(atan(x.y,x.x)*9.,rr*2.-b*2.)); c+=vec3(4.2,2.5,.85)*(exp(-sq((rr-Rr)*(22./(1.+b*1.4))))*(.2+1.6*nn*nn)+.22*exp(-max(0.,Rr-rr)*2.)*step(rr,Rr)*nn*nn)*exp(-b*.5); } }
-          vec3 base=c; float R=.05+.86*(1.-exp(-b*1.6))+.05*b*b; vec4 f=uT<0.?vec4(0.):ball(ro-I*1.02,rd,R,b*.8,1.5*exp(-b*.33),.08,jit); c=c*(1.-f.a)+f.rgb;
+          // 충돌면의 파동이 지평선을 넘으면 행성 바깥으로 가스 층이 팽창한다.
+    if(uT>0.){
+      for(int i=0;i<3;i++){
+        float j=float(i), sec=b-j*.27;
+        vec3 N=normalize(I+vec3(-.16+.09*j,.84+.13*j,.10));
+        vec3 o2=ro-I*(.68-.17*j);
+        float t0=-dot(o2,N)/dot(rd,N);
+        if(sec>0.&&t0>0.&&t0<hitT){
+          vec3 X=o2+rd*t0;
+          float rr=length(X), angle=atan(X.y,X.x);
+          float R=.34+2.35*sec/(1.+.32*sec);
+          float n=fb(vec2(angle*10.,rr*3.-sec*5.)), r=rr-R+.065*(n-.5);
+          float rim=exp(-abs(r)*66.)+.52*exp(-abs(r+.044)*45.);
+          float gas=exp(-abs(r+.13)*7.)*smoothstep(.02,.2,-r)*(.4+1.4*n);
+          float life=(1.-smoothstep(1.12,2.22,sec))*(1.-j*.24);
+          c+=(vec3(2.9,3.8,5.6)*rim+vec3(1.75,.58,.13)*gas)*life;
+        }
+      }
+      c*=1.-.40*exp(-b*1.25);
+    }
+    vec3 base=c; float R=.05+.66*(1.-exp(-b*1.35))+.035*b*b; vec4 f=uT<0.?vec4(0.):ball(ro-I*1.02,rd,R,b*.8,1.5*exp(-b*.33),.08,jit); c=c*(1.-f.a)+f.rgb;
           // 하늘 밖으로 솟구치는 파편
           vec2 ip=vec2(I.x,I.y)/( -ro.z+I.z)*1.7-vec2(.10,.06), w=p-ip; float r=length(w), a1=atan(w.y,w.x); for(int i=0;i<3;i++){ float f1=float(i), N=190.+130.*f1, id=floor(a1*N/6.28318), fx=fract(a1*N/6.28318)-.5; vec4 h=rnd(vec2(id,f1*7.)); float hd=(.10+.95*h.x*h.x)*b*(1.-.12*b)+.03, tl=hd*(.25+.35*h.y); c+=vec3(5.,2.8,1.)*step(.62,h.z)*smoothstep(.4,.0,abs(fx))*pow(smoothstep(hd-tl,hd,r),2.)*smoothstep(hd+.01,hd,r)*exp(-b*.9)*(.2+h.w); }
-          c+=vec3(5.,3.9,2.4)*(pow(ns(vec2(a1*43.,b))*.6+ns(vec2(a1*91.,b))*.45,6.)*exp(-r*1.3)*3.+exp(-r*4.)*.8)*exp(-b*2.6)+vec3(6.,4.6,3.)*exp(-abs(w.y)*42.)*exp(-r*.7)*exp(-b*1.3)+vec3(12.)*exp(-b*13.)*step(0.,uT);
+          c+=vec3(5.,3.9,2.4)*(pow(ns(vec2(a1*43.,b))*.6+ns(vec2(a1*91.,b))*.45,6.)*exp(-r*1.3)*3.+exp(-r*4.)*.8)*exp(-b*2.6)+vec3(6.,4.6,3.)*exp(-abs(w.y)*42.)*exp(-r*.7)*exp(-b*1.3)+vec3(4.2)*exp(-b*17.)*step(0.,uT);
           if(uT<0.){ vec3 hc=I*(1.86-uT*3.4)+vec3(.10,.55,0.)*(-uT); float r0=.88; vec3 oc=ro-hc; float bb=dot(oc,rd), dd=bb*bb-dot(oc,oc)+r0*r0; c=base; c+=vec3(.5,.7,1.6)*exp(-max(0.,sqrt(max(0.,dot(oc,oc)-bb*bb))-r0)*9.)*.8; if(dd>0.){ float ht=-bb-sqrt(dd); vec3 n=(oc+rd*ht)/r0; vec2 g=vec2(atan(n.x,-n.z),asin(clamp(n.y,-1.,1.))); vec3 h=vec3(.006,.012,.04)+vec3(.03,.045,.15)*fb(g*1.7+3.)+vec3(.30,.20,.34)*pow(fb(g*3.+t*.1),3.)*2.; for(int i=0;i<3;i++) h+=stars(g+float(i)*3.1,10.+float(i)*9.,.6,.08)*1.6; float cv=abs(fb(g*2.4+11.)-.5); h+=vec3(5.,2.2,.6)*smoothstep(.03,.0,cv); float low=max(0.,dot(n,-I)); h+=vec3(5.,2.1,.6)*pow(low,3.)*(.6+.8*fb(g*6.-t*2.)); h+=vec3(.5,.7,1.7)*pow(1.-abs(dot(n,rd)),2.6); c=h; } }
           gl_FragColor=vec4(c,1.); }`,
     },
@@ -108906,6 +108924,159 @@ ${HASH}${FIRE}
       });
     });
   }
+  // 천공의 붕괴 전용. 낙하점에서 같은 파면을 따라 암반, 먼지, 굴절이 차례로 터진다.
+  function breakHorizon(group, at, load) {
+    const seed = prng(7403), scale = 1 + .018 * load;
+    const state = { age: F(0), reach: F(0), fade: F(1) };
+    // 지표면을 쐐기 모양으로 나눈다. 같은 경계를 공유해 충돌 직전에는 틈이 없다.
+    const verts=[], centers=[], tones=[];
+    const bands=weak() ? 6 : 8, cuts=weak() ? 32 : 52;
+    const edge=Array.from({ length:bands+1 },(_,j)=>
+      Array.from({ length:cuts },(_,i)=>{
+        const a=TAU*(i+.64*(seed()-.5)+.33*(j%2))/cuts,
+          d=1.12+Math.pow(j/bands,1.27)*22+(seed()-.5)*(.58+j*.115);
+        return V3(Math.cos(a)*d,0,Math.sin(a)*d);
+      }));
+    for(let j=0;j<bands;j++)for(let i=0;i<cuts;i++){
+      const k=(i+1)%cuts;
+      const pts=[edge[j][i],edge[j][k],edge[j+1][k],edge[j+1][i]];
+      const mid=pts.reduce((s,p)=>s.add(p),V3()).multiplyScalar(.25);
+      const power=.6+seed()*.7, thick=.38+seed()*.72, hue=seed(), spin=seed()-.5;
+      const point=(p,y,side,top)=>{
+        verts.push(p.x,y,p.z);
+        centers.push(mid.x,mid.z,power,spin);
+        tones.push(side,top,hue);
+      };
+      for(let n=0;n<4;n++){
+        const p=pts[n], q=pts[(n+1)%4], light=.4+.4*seed();
+        point(mid,.14*thick,.63+seed()*.34,1); point(q,0,.54,1);point(p,0,.39,1);
+        point(p,0,light,0); point(q,0,light,0); point(p,-thick,.1,0);
+        point(q,0,light,0); point(q,-thick,.1,0); point(p,-thick,.1,0);
+      }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+    geo.setAttribute('centerData',new T.Float32BufferAttribute(centers,4));
+    geo.setAttribute('toneData',new T.Float32BufferAttribute(tones,3));
+    const crust=fxMesh(geo,fxMat(state,`
+      varying vec3 tint; varying vec3 local; varying float visibilityK;
+      uniform float fade;
+      void main(){
+        if (visibilityK<.005) discard;
+        float grit=fb(local.xz*1.4+local.y*.4);
+        vec3 c=tint*(.43+grit*.85);
+        gl_FragColor=vec4(c,visibilityK*fade);
+      }`,{add:false,write:true,vert:`
+      attribute vec4 centerData; attribute vec3 toneData;
+      uniform float age,reach;
+      varying vec3 local,tint; varying float visibilityK; varying vec2 v;
+      void main(){
+        vec2 center=centerData.xy; float r=length(center), d=reach-r;
+        vec2 dir=center/max(r,.001);
+        float start=smoothstep(-.75,.65,d), kick=start*exp(-.24*max(0.,d));
+        float hot=exp(-abs(d)*.29), core=1.-smoothstep(1.7,6.,r);
+        float crust=1.-smoothstep(15.,22.,r);
+        visibilityK=start*crust;
+        vec3 p=position;
+        float slope=dot(position.xz-center,dir);
+        float force=kick*centerData.z;
+        p.xz=center+(position.xz-center)*(1.-.135*start-.18*kick);
+        p.xz+=dir*(start*(.28+.42*core)+force*.57);
+        p.y+=.08+force*(2.4+.56*slope)+start*(.36+.35*centerData.z-.62*core)
+              +centerData.w*start*(slope*.74+.27);
+        local=p;
+        vec3 basalt=mix(vec3(.035,.026,.046),vec3(.19,.145,.15),toneData.z);
+        vec3 rim=mix(vec3(3.6,.46,.045),vec3(4.3,2.2,.7),hot);
+        tint=basalt*toneData.x+rim*(.04+.52*hot+.08*core)*mix(1.,.15,toneData.y);
+        tint+=vec3(.24,.25,.37)*toneData.y*toneData.x*hot;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`}),4);
+    crust.position.copy(at).setY(.015);
+    // 두 파면 사이의 식어가는 용암과 불규칙한 섬광.
+    const bed=lay(fxQuad(fxMat(state,`
+      uniform float age,reach,fade;
+      void main(){
+        vec2 p=(v-.5)*68.;
+        float r=length(p), a0=atan(p.y,p.x), noise=fb(p*.78+age*.16);
+        float d=reach-r+.54*(noise-.5);
+        float opening=smoothstep(-1.,.6,d);
+        float burn=.24+.72*exp(-abs(d)*.30)+.27*exp(-age*2.);
+        float ray=fract(a0*4.774648+noise*.54);
+        float split=exp(-abs(ray-.5)*39.);
+        float hole=1.-smoothstep(.6,2.65,r+.44*noise);
+        vec3 heat=mix(vec3(.18,.007,.002),vec3(4.5,1.06,.09),noise*noise*1.47);
+        vec3 c=heat*burn*(.66+.72*split)+vec3(4.,1.3,.24)*exp(-abs(r-1.39)*5.);
+        c=mix(c,vec3(.011,.003,.014),hole*(1.-exp(-age*6.)));
+        gl_FragColor=vec4(c,opening*fade*(1.-smoothstep(14.,23.,r)));
+      }`,{add:false}),2,68),at,.026);
+    // 파면의 바깥 고리는 증기, 안쪽은 뜨거운 먼지다.
+    const blast=lay(fxQuad(fxMat(state,`
+      uniform float age,reach,fade;
+      void main(){
+        vec2 p=(v-.5)*80.;
+        float r=length(p), theta=atan(p.y,p.x);
+        float m=fb(p*.46-vec2(age*1.2)), n=ns(vec2(theta*49.,r*.08-age*1.3));
+        float front=r-reach+.53*(m-.5);
+        float rim=exp(-abs(front)*6.)+exp(-abs(front+.48)*3.)*.50;
+        float behind=exp(-abs(front+.88)*.76);
+        float lines=pow(n,5.)*behind*smoothstep(0.,1.,-front);
+        vec3 flash=vec3(2.8,3.6,4.8)*rim*(.45+m)+vec3(4.5,1.75,.42)*(behind*.39+1.5*lines);
+        gl_FragColor=vec4(flash*fade,1.);
+      }`),14,80),at,.4);
+    // 원형 압력벽. 원의 둘레를 따라 솟구치는 먼지의 높낮이가 다르다.
+    const wave=fxMesh(new T.CylinderGeometry(1.085,.94,1,weak()?72:132,1,true).translate(0,.5,0),
+      fxMat(state,`uniform float age,fade;
+      void main(){
+        vec2 q=vec2(v.x*73.,v.y*2.7-age*2.6);
+        float n=fb(q), ridge=.31+.42*fb(q*vec2(.24,.44))+.46*ns(q*vec2(2.,.1));
+        float density=1.-smoothstep(ridge-.31,ridge+.04,v.y+(n-.5)*.82);
+        float fire=exp(-v.y*4.3);
+        vec3 soot=mix(vec3(.047,.03,.048),vec3(.5,.31,.19),n);
+        vec3 c=soot+vec3(3.6,1.1,.15)*fire*(.37+n)+vec3(1.,1.12,1.24)*pow(n,4.)*.76;
+        gl_FragColor=vec4(c,a*fade*density*(.46+.36*n));
+      }`,{add:false}),16);
+    wave.position.copy(at).setY(.05);
+    // 두 번째 진동이 닿으면 깨진 암반 위로 압축된 공기가 퍼진다.
+    const echo=lay(fxQuad(fxMat(state,`
+      uniform float age,fade;
+      void main(){
+        vec2 p=(v-.5)*58.;
+        float r=length(p), sec=max(0.,age-.50);
+        float radius=31.*(1.-exp(-1.38*sec)), d=r-radius;
+        if(d>1.7 || d< -6.) discard;
+        float n=fb(p*.9-age*1.4);
+        d+=(n-.5)*.51;
+        float front=exp(-abs(d)*7.)+.42*exp(-abs(d+.55)*5.);
+        float trail=exp(-abs(d+1.)*1.2)*smoothstep(.0,1.,-d);
+        float jet=ns(vec2(atan(p.y,p.x)*92.,r*.16-age*3.));
+        float gas=trail*(n*n+.66*pow(jet,4.));
+        vec3 c=vec3(2.2,2.9,3.8)*front*(.47+n)+vec3(3.9,1.82,.68)*gas;
+        gl_FragColor=vec4(c*fade*smoothstep(.0,.14,sec)*(1.-smoothstep(17.,25.,r)),1.);
+      }`),17,58),at,2.05);
+    const layers=[bed,crust,blast,wave,echo];
+    group.add(...layers);
+    const surge=finalPass.uniforms.uSurge.value, ndc=up(at,1);
+    const clear=once(()=>surge.set(0,0,0,0));
+    function update(ms) {
+      const live=ms>=0 && ms<2400;
+      for(const m of layers)m.visible=live;
+      if(!live){if(ms>=2400)clear();return;}
+      const sec=ms*.001;
+      const r=scale*(.55+32*(1-Math.exp(-1.29*sec)));
+      state.age.value=sec;
+      state.reach.value=r;
+      state.fade.value=1-smooth(phase(ms,1580,2350));
+      wave.scale.set(r,scale*(1.3+4.8*(1-Math.exp(-sec*3))),r);
+      echo.visible=ms>500 && ms<1900;
+      wave.visible=ms<1900;
+      wave.u.a.value=1-smooth(phase(ms,1280,1900));
+      const k=phase(ms,0,740);
+      ndc.copy(at).setY(.85).project(camera);
+      surge.set(.5+.5*ndc.x,.5+.5*ndc.y,.035+1.1*ease.outCubic(k),1.08*(1-k)**1.3);
+    }
+    return {update,clear};
+  }
+
   /** 이고 있던 하늘을 던져 올리고, 그 하늘과 땅이 부딪친다. o.death: 받쳐 줄 이가 없어 그대로 무너진다 */
   async function skyDrop(id, foes, at, uv, o) {
     const dead = !!o.death,
@@ -108918,18 +109089,19 @@ ${HASH}${FIRE}
       KA = TOUCH + (dead ? 0 : 680), // 우주에서 본 천지충돌
       SHORE = KA + (dead ? 0 : 2350), // 폭발이 지평선을 넘어온다
       HIT = SHORE + (dead ? 0 : 900),
-      END = HIT + 2500,
+      END = HIT + 2860,
       s = stagecraft('celestial', at, END),
       { U, realm } = s,
+      rupture = breakHorizon(s.g, at, o.load || 0),
       space = vista(s.g, 'world'),
-      dust = [dustWall(), dustWall(), dustWall()],
+      dust = [dustWall(), dustWall()],
       shades = dead ? [] : foes.map(v => Legend.shade(v)),
       R = prng(id * 11 + 7),
-      list = Array.from({ length: few(900) }, () => {
+      list = Array.from({ length: few(470) }, () => {
         const a = R() * TAU,
           z = R(),
           r = 21 * Math.sqrt(1 - z * z * 0.8);
-        return { p: V3(at.x + Math.cos(a) * r, 2 + 34 * z, at.z - 7 + Math.sin(a) * r * 0.7), v: V3(Math.cos(a) * (6 + 22 * R()), 3 + 15 * R(), Math.sin(a) * 14 + 12 + 18 * R()), c: (R() < 0.75 ? C(0.10, 0.16, 0.55) : R() < 0.6 ? C(1.9, 1.3, 0.5) : C(1.2, 1.4, 2.4)).multiplyScalar(0.6 + R()), s: 0.3 + 2.4 * R() ** 2.6, at: R() * 0.12 };
+        return { p: V3(at.x + Math.cos(a) * r, 2 + 34 * z, at.z - 7 + Math.sin(a) * r * 0.7), v: V3(Math.cos(a) * (6 + 22 * R()), 3 + 15 * R(), Math.sin(a) * 14 + 12 + 18 * R()), c: (R() < .67 ? C(.08,.048,.054) : R() < .73 ? C(2.7,.65,.13) : C(1.7,1.18,.65)).multiplyScalar(.44 + R()), s: .075 + .58 * R() ** 3, at: R() * 0.12 };
       }),
       sky = shards(list, { g: 10 });
     foes.forEach(v => s.moved.add(v));
@@ -108967,11 +109139,19 @@ ${HASH}${FIRE}
         U.uBR.value = dead ? 10 + 38 * ease.outCubic(phase(t, HIT, HIT + 900)) : 12 + 38 * ease.outCubic(phase(t, SHORE, HIT + 700));
         U.uBA.value = 1 - smooth(phase(t, HIT + 700, HIT + 1700));
         bloom.strength = s.glow0 * (away ? 0.5 : 0.7);
-        U.uWhite.value = t >= HIT ? 1.2 * Math.exp(-(t - HIT) / 240) : 0;
+        U.uWhite.value = t >= HIT ? 0.36 * Math.exp(-(t - HIT) / 108) : 0;
         U.uCast.value = t < TOUCH ? (dead ? phase(t, HUSH, HIT) : phase(t, HUSH + 200, TOUCH)) : 0;
         if (t < HIT) U.uRift.value = (dead ? 0.25 : 0.35) * ease.outCubic(phase(t, HOLD, HOLD + 500)) + (away ? 0.4 * phase(t, SHORE, HIT) : 0);
         else U.uRift.value = 0.2 + 1.1 * ease.outCubic(phase(t, HIT, HIT + 600));
-        U.uGlow.value = t < HIT ? 1 : 0.3 + 2.4 * Math.exp(-(t - HIT) / 800);
+        U.uGlow.value = t < HIT ? 1 : 0.16 + 0.53 * Math.exp(-(t - HIT) / 740);
+        // 충격을 받기 직전 숨을 죽이고, 충돌 이후에는 불길보다 파면의 윤곽을 남긴다.
+        const ms = t - HIT, hush = smooth(phase(ms,-245,-38)) * (1-smooth(phase(ms,0,150)));
+        if (ms > -255) {
+          U.uBA.value *= (1 - .68*hush) * (1 - .73*smooth(phase(ms,0,550)));
+          U.uGlow.value *= 1 - .76*hush;
+          U.uHot.value *= 1 - .48*hush;
+        }
+        rupture.update(ms);
         if (uv) {
           const lift = smooth(phase(t, 250, 1000)),
             push = Math.sin(Math.PI * phase(t, HOLD - 250, THROW)) * 0.5;
@@ -108985,8 +109165,9 @@ ${HASH}${FIRE}
         const up1 = ease.outCubic(phase(t, HUSH - 300, HUSH + 200)),
           near = phase(t, SHORE + 150, HIT),
           f = Math.max(0, t - HIT) / 1000,
-          fly = Math.sin(Math.min(1, f / 1.35) * Math.PI);
+          fly = Math.sin(Math.PI * Math.min(1, f / 1.56));
         foes.forEach((v, i) => {
+          if (!v.alive) return;
           const a = v.home.clone().sub(at).setY(0),
             q = 0.05 * Math.max(fall * (t < TOUCH ? 1 : 0), near * 1.6) * Math.sin(t * 0.09 + i * 2);
           if (t < HIT) {
@@ -108995,36 +109176,37 @@ ${HASH}${FIRE}
             v.offset.z = 0.3 * near * near;
             v.extraRot.x += lean(v, 0.25 * near * near);
           } else {
-            v.offset.set(a.x * 1.7 * fly, 4.2 * fly * (0.7 + 0.3 * ((i * 5) % 3)), (a.z + 2.4) * fly);
-            v.extraRot.set(lean(v, 1.16 * (1 - Math.min(1, f / 1.35))) + 2.4 * fly * (i % 2 ? 1 : -1), 0, 1.8 * fly * ((i % 3) - 1));
+            const toss = 1 - Math.pow(1 - Math.min(1, f/1.56), 1.38), lift = 4*toss*(1-toss);
+            v.offset.set((a.x*2.15 + Math.sign(a.x)*.65)*fly, (4.8 + .85*(i%3))*lift, (a.z*2.2 + 2.55)*fly);
+            v.extraRot.set(lean(v, 1.16 * (1 - Math.min(1, f / 1.56))) + 2.4 * fly * (i % 2 ? 1 : -1), 0, 1.8 * fly * ((i % 3) - 1));
           }
           if (shades[i]) shades[i].u.k.value = away && t < HIT + 160 ? 1 : 0;
         });
         sky.visible = t >= HIT;
-        age += t >= HIT ? dt * (t < HIT + 180 ? 1.4 : t < HIT + 900 ? 0.4 : 1.2) : 0;
+        age += t >= HIT ? dt * (t < HIT + 180 ? .72 : t < HIT + 900 ? .32 : 1.2) : 0;
         sky.u.s.value = age;
-        sky.u.a.value = 1 - smooth(phase(t, END - 900, END - 250));
+        sky.u.a.value = .85 * (1 - smooth(phase(ms, 730, 1650)));
         dust.forEach((d, i) => {
-          const q = phase(t, HIT + 10 + i * 190, HIT + 1500 + i * 260),
-            r = 3 + 46 * ease.outCubic(q);
+          const q = phase(t, HIT + 130 + i * 270, HIT + 1870 + i * 300),
+            r = 1.1 + 39 * (1 - Math.exp(-2.5*q));
           d.visible = q > 0 && q < 1;
           d.position.set(at.x, 0, at.z);
-          d.scale.set(r, 5 + 11 * ease.outCubic(q), r);
+          d.scale.set(r, 2.8 + 9 * ease.outCubic(q), r);
           d.u.t.value = t / 1000 + i * 5;
-          d.u.hot.value = 2.4 * Math.exp(-q * 5);
-          d.u.a.value = (1 - smooth(phase(q, 0.45, 1))) * (i ? 0.7 : 1);
+          d.u.hot.value = 1.18 * Math.exp(-q * 6);
+          d.u.a.value = (1 - smooth(phase(q, 0.45, 1))) * (i ? .52 : .74);
         });
-        const hold = dead ? 60 : 130;
+        const hold = dead ? 16 : 32;
         s.veil(
           Math.max(
-            t >= HIT ? Math.exp(-Math.max(0, t - HIT - hold) / 170) : 0,
+            t >= HIT ? .64*Math.exp(-Math.max(0,ms-hold)/80) : 0,
             dead ? 0 : Math.exp(-(((t - TOUCH) / 70) ** 2)),
             dead ? 0 : ease.inCubic(phase(t, SHORE - 420, SHORE - 20)) * (t < SHORE ? 1 : Math.exp(-(t - SHORE) / 140)),
-          ), 0, 0, t);
+          ), .32*hush, 0, t);
         s.vig.value = mix(s.vig0, 0.9, t < TOUCH ? smooth(phase(t, HUSH, TOUCH)) : away && t < HIT ? 0.3 : 1 - phase(t, HIT, HIT + 300));
         if (t < TOUCH) CamRig.trauma = Math.max(CamRig.trauma, 0.1 + 0.2 * phase(t, 800, HOLD) * (t < THROW ? 1 : 0) + 0.5 * fall);
         else if (t < HIT) CamRig.trauma = Math.max(CamRig.trauma, t < SHORE ? 0 : 0.35 + 0.5 * near);
-        else CamRig.amp = 1 + 6 * Math.exp(-(t - HIT) / 520);
+        else CamRig.amp = 1 + 3.25 * Math.exp(-ms/305) + 1.7 * Math.exp(-(((ms-550)/128)**2));
 
         cue(30, () => (Snd.tone([[0, 32], [1, 44]], 1.8, 0.9, { a: 0.9 }), Snd.stone(0.8)));
         cue(700, () => Snd.creak(0.8));
@@ -109058,7 +109240,7 @@ ${HASH}${FIRE}
             Sfx.genesis();
             Snd.drum(0.3);
             Snd.tone([[0, 52], [1, 22]], 2.6, 1, { a: 0.02 });
-            impactFrame(120);
+            hitstop(65);
           });
           cue(KA + 420, () => (Sfx.explode(), Sfx.thunder(1)));
           cue(KA + 1000, () => (Sfx.explode(), Sfx.quake(1)));
@@ -109075,7 +109257,7 @@ ${HASH}${FIRE}
           Snd.hiss(50, 900, 1.3, 1, { type: 'lowpass', a: 1.2 });
           Snd.tone([[0, 220], [1, 30]], 1.3, 0.6, { a: 0.4 });
         });
-        cue(HIT - 1120, () => seal('celestial',up(at,2.86),6.4,1170,true,true));
+        cue(HIT - 1050, () => Snd.tone([[0,84],[.75,35],[1,22]], .91, .66, {a:.26}));
         cue(HIT - 330, () => Snd.glass(0));
         cue(HIT, () => {
           Sfx.blast();
@@ -109086,34 +109268,59 @@ ${HASH}${FIRE}
           Snd.stone(2);
           Snd.drum(0.5);
           for (let i = 0; i < 4; i++) Snd.glass(i * 0.08);
-          impactFrame(130);
+          hitstop(dead ? 94 : 125);
           CamRig.shake(1);
-          CamRig.lambda = 2.4;
-          CamRig.tPos.z += 3;
-          CamRig.tPos.y += 1.4;
-          CamRig.tLook.y -= dead ? 5.5 : 3;
+          Snd.tone([[0,69],[.07,42],[.45,28],[1,21]],1.68,.88,{a:.012});
+          Snd.hiss(100,820,1.45,.46,{type:'lowpass',a:.18});
+          s.eye(V3(at.x+1.35,2.25,at.z+11.6),V3(at.x,1.34,at.z-.7),64,4,true);
           U.uMid.value.set(at.x, at.z);
-          realm.ring(at, 2, 36, 1.5);
-          for (let i = 0; i < 4; i++) shockwave(up(at, 0.05), C(3, 1.9, 0.8), 15 + i * 12, 850 + i * 240);
-          rubble(at, 90, { r: 10, s: 0.42, h: 9, hang: 380, ms: 1400 });
-          sparks(up(at, 0.5), 200, { speed: 26, up: 1.5, life: 1.5, w: 0.08, len: 0.1, colors: [C(1.6, 2, 4), GOLD, LIGHT], gravity: 9 });
-          seal('celestial',at,6.9,1360);
-          if (o.load >= E.RULES.LOAD_MAX) seal('celestial',up(at,2.8),5.4,1140,true);
+          realm.ring(at, 1.35, 37, 1.58);
+          rubble(at, 86, {r:6.8, s:.33, h:8.5, hang:350, ms:1580});
+          sparks(up(at,.45), 175, {speed:26, up:1.45, life:1.53, w:.073, len:.14, colors:[EMBER, GOLD, LIGHT], gravity:13});
+          const first = floaters.length;
           o.land();
-        });
-        for (let i = 1; i < 4; i++)
-          cue(HIT + i * 260, () => {
-            Sfx.explode();
-            Snd.stone(1.4);
-            CamRig.shake(0.7);
-            if (i < 3) impactFrame(40);
-            const p = at.clone().add(V3((i - 2) * 7, 0, -6 - 3 * i));
-            shockwave(up(p, 0.05), C(3.4, 1.8, 0.6), 20, 900);
-            sparks(up(p, 0.5), 90, { speed: 22, up: 2.2, life: 1.3, w: 0.09, len: 0.1, colors: [EMBER, GOLD, LIGHT], gravity: 10 });
+          // 카메라가 빠르게 멀어져도 피해 숫자는 피격 위치 순서대로 간격을 둔다.
+          const hits = floaters.slice(first).filter(f => !f.label).sort((a,b) => a.p.x-b.p.x);
+          if (hits.length>1) hits.forEach((f,i) => {
+            const cols = Math.min(6,hits.length), row = Math.floor(i/cols);
+            const n = Math.min(cols,hits.length-row*cols);
+            const pitch = Math.min(innerWidth*.8/cols,innerHeight*.25,190);
+            f.p.copy(at).setY(1.2);
+            f.el.style.fontSize = Math.min(pitch*.32,54)+'px';
+            f.el.style.translate = ((i%cols-(n-1)/2)*pitch)+'px '+(row*1.35-.86)+'em';
           });
+        });
+        // 낮은 시점에서 부딪힌 뒤, 지평선까지 뜯겨 나간 땅을 비스듬히 내려다본다.
+        if (ms >= 0 && ms < 2160) {
+          const pull = ease.outCubic(phase(ms,0,1450)), rise = smooth(phase(ms,65,1260)),
+            arc = smooth(phase(ms,100,2130)), sink = smooth(phase(ms,1540,2160));
+          s.eye(V3(at.x+1.35+7.8*arc-4*sink, 2.25+18.5*rise-6.3*sink, at.z+11.6+14.8*pull-9*sink),
+            V3(at.x,1.34+1.85*rise-2.35*sink,at.z-.7-1.1*arc),64+6*pull-14*sink,5,true);
+        }
+        cue(HIT+245, () => {
+          Snd.stone(1.5);
+          Snd.hiss(1650,80,1,.64,{a:.04});
+          CamRig.shake(.67);
+        });
+        cue(HIT+540, () => {
+          Sfx.quake(.83);
+          Snd.drum(.48);
+          CamRig.shake(.93);
+          realm.ring(at, 1.4, 33, 1.25);
+          for (let i=0; i<7; i++){
+            const a=i*TAU/7+.23, p=at.clone().add(V3(Math.cos(a)*13.4,.37,Math.sin(a)*13.4));
+            sparks(p, few(23), {speed:13, up:1.9, life:1.15, w:.074, len:.28, colors:[EMBER,GOLD], gravity:16});
+          }
+        });
+        cue(HIT+1020, () => {
+          Snd.stone(1.1);
+          Sfx.thunder(.56);
+          CamRig.shake(.53);
+        });
         cue(END - 700, () => (Snd.room(0.3), CamRig.reset(2.6)));
       });
     } finally {
+      rupture.clear();
       shades.forEach(q => q.free());
       s.end();
     }
@@ -114152,7 +114359,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 104;
+const APP_VERSION = 105;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
