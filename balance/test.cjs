@@ -1120,6 +1120,37 @@ console.log('OK Asura');
   s=start({0:'jesus',2:'knight'},{1:'warrior'});g=at(s,0,0);at(s,1,1).hp=1;use(s,g,'ult');assert.equal(s.phase,'over');assert.equal(s.winner,0);assert(s.units[g.uid]);
   s=start({0:'jesus',2:'knight'},{1:'warrior'});s.sides[0].supper=1;g=at(s,0,0);g.ult=999;s.current=String(g.uid);s.phase='unit';assert.equal(E.unitActionAvailability(s).ult.ok,false);
 
+  // 최후의 만찬의 충격 11번은 체력을 실제로 차례로 깎고, 마지막 일격이 가장 세다.
+  {
+    const rate = R.CRIT_RATE;
+    try {
+      R.CRIT_RATE=0;
+      s=fat(start({0:'jesus',2:'knight'},{1:'warrior',4:'archer'}));
+      g=at(s,0,0);g.atk=100;
+      const a=at(s,1,1), b=at(s,1,4);
+      b.shield=15;
+      ev=use(s,g,'ult');
+      const strikes=hits(ev,'ult');
+      assert.deepEqual(strikes.map(h=>h.hitIndex),Array.from({length:22},(_,i)=>Math.floor(i/2)));
+      for(const target of [a,b]){
+        const series=strikes.filter(h=>h.uid===target.uid);
+        assert.deepEqual(series.map(h=>h.dmg),[...Array(10).fill(12),30]);
+        assert.equal(series.at(-1).hp,target.hp);
+        assert.equal(series.filter(h=>h.toughLoss>0).length<=1,true);
+        assert.equal(new Set(series.map(h=>h.ult)).size,1);
+      }
+      assert.equal(a.hp,4850);assert.equal(b.hp,4865);assert.equal(b.shield,0);
+      s=fat(start({0:'jesus',2:'knight'},{1:'warrior',4:'archer'}));
+      g=at(s,0,0);foe=at(s,1,1);foe.hp=3;
+      const live=at(s,1,4);live.st.bubble=1;
+      const waves=hits(use(s,g,'ult'),'ult');
+      assert.deepEqual(waves.filter(h=>h.uid===foe.uid).map(h=>h.hitIndex),[0,1]);
+      assert.equal(waves.filter(h=>h.uid===live.uid).length,11);
+      assert(waves.find(h=>h.uid===live.uid).bubble);
+      assert(live.hp<live.maxhp);
+    } finally { R.CRIT_RATE=rate; }
+  }
+
   // 천공의 아틀라스: 다친 만큼 하중, 3 · 6 · 9에서 반동
   s=fat(start({0:'celestial',2:'knight',5:'mage'},{1:'warrior',4:'archer'}));g=at(s,0,0);foe=at(s,1,1);const kin=at(s,0,2);
   use(s,g,'skill');assert.equal(g.st.shoulder,2);

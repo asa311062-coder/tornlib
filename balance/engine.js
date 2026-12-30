@@ -631,7 +631,7 @@
     traitName:'사흘 만의 부활', traitText:'처음 쓰러지면 그 자리에 무덤이 남고 아군의 해로운 효과를 모두 지움. 차례가 올 때마다 하루: 첫째 날 아군 모두 최대 체력 30% 회복 → 둘째 날 최대 체력 40% 방어막 → 셋째 날 체력을 모두 채워 부활하고 곧바로 행동. 부활한 뒤로는 공격력 50% 증가',
     basic:{ name:'잠잠하라', tgt:'enemy', fx:[['dmg','T',0.8],['status','T','calm',1]], text:'적 1명에게 공격력 80% 피해 + 그 적의 다음 공격 피해 20% 감소' },
     skill:{ name:'대속', tgt:'mate', ink:1, fx:[['atone','T',2]], text:'다른 아군 1명과 2행동 동안 이어짐: 그 아군이 받을 피해의 70%와 해로운 효과를 대신 받고, 대신 받은 피해의 30%만큼 다른 아군이 회복. 그 아군이 쓰러질 피해를 받으면 대신 쓰러지고 그 아군의 체력을 모두 회복' },
-    ult:  { name:'최후의 만찬', tgt:'none', req:'supper', fx:[['supper',0.5,1.5]], text:'거대한 십자가를 떨어뜨려 적 모두에게 공격력 150% 피해 · 자신은 쓰러지고, 쓰러진 아군 모두를 체력 50%로 되살림 (빈칸이 모자라면 손으로) · 살아 있는 아군의 체력을 모두 회복 · 모두에게 영생: 한 번 쓰러지지 않음. 한 판에 한 번' } },
+    ult:  { name:'최후의 만찬', tgt:'none', req:'supper', fx:[['supper',0.5,1.5]], text:'십자가가 내리찍힐 때마다 적 전체에 피해 (11회, 총 공격력 150% · 마지막 일격은 앞선 타격의 2.5배) · 자신은 쓰러지고, 쓰러진 아군 모두를 체력 50%로 되살림 (빈칸이 모자라면 손으로) · 살아 있는 아군의 체력을 모두 회복 · 모두에게 영생: 한 번 쓰러지지 않음. 한 판에 한 번' } },
   { id:'celestial', name:'천공을 짊어진 자', rar:'myth', row:'front', reach:'ranged', cost:5, hp:112, atk:7, def:0.16, spd:74, trait:'burden', wide:true, huge:true, secondHit:0,
     traitName:'천공의 하중', traitText:'최대 체력의 10%만큼 피해를 받을 때마다 하중 1 (최대 10, 대신 받은 피해는 줄어들기 전으로 셈). 3 · 6에서 방어율 25%씩, 6에서 공격력 30% 증가, 9에서 받는 피해 15% 감소. 3 · 6 · 9가 될 때마다 반동: 적 모두에게 공격력 80% 피해. 쓰러지면 하늘이 무너져 적 모두에게 공격력 250% 피해',
     basic:{ name:'대지의 울림', tgt:'enemy', fx:[['dmg','T',1.1],['dmg','adjacent',0.5]], text:'적 1명에게 공격력 110% 피해 · 상하좌우의 적에게 50% 피해' },
@@ -3525,6 +3525,10 @@
     }
   }
   /* ---------- 신화: 석가모니 · 예수 · 천공의 아틀라스 ---------- */
+  // 최후의 만찬: 첫 충격 기준 시각(ms)과 총 피해에서 각 타격이 차지하는 비율(%).
+  // 전투 판정과 십자가가 박히는 동작이 같은 순서표를 쓴다.
+  const SUPPER_BEATS = [0, 330, 600, 820, 1000, 1150, 1280, 1900, 2260, 2540, 3140]
+    .map((ms, i, list) => ({ ms, share: i === list.length - 1 ? 20 : 8 }));
   const dreaming = u => u.st.dream > 0 || !!u.st.dreamed;
   /** 꿈이 이 공격을 삼킨다: 풀리지만, 이번 행동이 끝날 때까지는 모두 없던 일이 된다 */
   function wakeDream(u, ev) {
@@ -3707,7 +3711,7 @@
       both = isWide(u) && opts.aoe && (opts.sel === 'quake' ? opts.cells > 1 : BOTH_CELLS[opts.sel]);
     const e = dealOne(s, srcUid, tgtUid, raw, ev, opts);
     if (both && CHAR[u.cid].secondHit > 0 && s.units[tgtUid] && s.phase !== 'over' && (srcUid == null || s.units[srcUid])) {
-      const e2 = dealOne(s, srcUid, tgtUid, raw * CHAR[u.cid].secondHit, ev, Object.assign({}, opts, { noCut: true }));
+      const e2 = dealOne(s, srcUid, tgtUid, raw * CHAR[u.cid].secondHit, ev, Object.assign({}, opts, { noCut: true, secondCell: true }));
       if (e2) e2.second = true;
       if (e && e2) e2.pair = e.dmg;
     }
@@ -3856,7 +3860,14 @@
         } else if (!crit) mult *= vigM;
       }
       const def = opts.billyPierce?0:Math.min(0.9, defOf(t) + (t.guard ? RULES.GUARD_DEF : 0) + oddsDef(s, t.side)) * (1 - (opts.pierce || 0)) * (srcU ? Math.max(0, 1 - RULES.PIERCE * srcU.st.pierce_n) : 1); // 파갑 신무: 방어 무시
-      dmg = Math.max(1, Math.round(raw * (1 - def) * mult));
+      // 짧은 연타의 반올림 오차를 다음 타격으로 넘긴다. 광역의 각 대상과 두 번째 칸은 따로 센다.
+      const precise = raw * (1 - def) * mult, carry = opts.supperCarry;
+      if (carry) {
+        const cell = opts.secondCell ? 1 : 0;
+        const amount = precise + carry[cell];
+        dmg = Math.max(1, Math.round(amount + 1e-9));
+        carry[cell] = amount - dmg;
+      } else dmg = Math.max(1, Math.round(precise));
     } else {
       mult *= vigM;
       dmg = Math.max(1, Math.round(opts.exact ? raw : raw * mult));
@@ -5980,12 +5991,19 @@
         sd.grave = sd.grave.filter(cid => CHAR[cid].wide);
         const foes = select(s, side, 'enemies', ctx);
         ev.push({ t: 'supper', uid: u.uid, side, fallen: fallen.slice(), foes });
-        // 하늘에서 떨어지는 십자가
-        for (const id of foes) {
-          if (s.phase === 'over' || !s.units[u.uid]) break;
-          if (!s.units[id]) continue;
-          const h = dealHit(s, u.uid, id, effAtk(u) * fx[2] * (ctx.mul || 1) + ctx.bonus, ev, { attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus });
-          if (h) ctx.dealt = (ctx.dealt || 0) + h.dmg;
+        // 매 충격마다 살아 있는 적 전원을 다시 판정한다. 격파와 피격 궁극기 충전은 한 번만.
+        const total = effAtk(u) * fx[2] * (ctx.mul || 1) + ctx.bonus,
+          remainders = new Map(foes.map(id => [id, [0, 0]]));
+        beats: for (const [hitIndex, beat] of SUPPER_BEATS.entries()) {
+          for (const id of foes) {
+            if (s.phase === 'over' || !s.units[u.uid]) break beats;
+            if (!s.units[id]) continue;
+            const h = dealHit(s, u.uid, id, total * beat.share / 100, ev, {
+              attack: true, kind: ctx.kind, sel: 'enemies', aoe: true, critBonus: ctx.critBonus,
+              hitIndex, noCut: hitIndex > 0, noUlt: hitIndex > 0, supperCarry: remainders.get(id),
+            });
+            if (h) ctx.dealt = (ctx.dealt || 0) + h.dmg;
+          }
         }
         if (s.phase === 'over') return;
         s.holdWin = true;
@@ -8588,7 +8606,7 @@
     starry: [[1,'피해','pct',0,10],[2,'색이 칠해진 적 추가 피해','pct',0,5]],
     nirvana: [[1,'피해','pct',0,10],[2,'업보가 되돌아가는 위력','pct',0,3]],
     heavens: [[1,'피해','pct',0,10],[2,'하중 하나당 추가 피해','pct',0,2]],
-    supper: [[1,'되살아날 때 체력','pct',0.05,1],[2,'십자가 피해','pct',0,10]],
+    supper: [[1,'되살아날 때 체력','pct',0.05,1],[2,'십자가 총 피해','pct',0,10]],
     dream: [[2,'꿈의 지속','act',1,9]],
     atone: [[2,'대속의 지속','act',1,9]],
     shoulder: [[1,'지속','act',1,9]],
@@ -9067,6 +9085,7 @@
   /* 화면 쪽에서 쓰는 것만 내보낸다 */
   const API = {
     RULES,
+    SUPPER_BEATS,
     CHARS,
     SPELLS,
     CHAR,
