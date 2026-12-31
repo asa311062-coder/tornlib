@@ -189,6 +189,26 @@ console.log('OK Asura');
     s.tl[3].av=0;s.tl[3].seq=-1e9;
     return E.advance(s);
   }
+  // 남은 체력 경계, 안내 문구, 소화 및 영구 성장까지 편집한 값 사용
+  E.applyBalance({'c.leviathan.skill.eatBelow':.55,'c.leviathan.digestRate':.55,
+    'c.leviathan.feastHp':16,'c.leviathan.feastAtk':4});
+  {
+    const trial=start(), v=trial.units[3], hunter=trial.units[1], {atk,maxhp}=hunter;
+    v.maxhp=100;v.hp=56;
+    assert.match(E.CHAR.leviathan.skill.text,/55%/);
+    assert.match(E.unitActionAvailability(trial).skill.why,/55%/);
+    assert.throws(()=>cast(trial,'skill',3));
+    v.hp=55;
+    cast(trial,'skill',3);
+    assert.equal(v.inside,hunter.uid);
+    assert.equal(trial.sides[1].specialInk,0);
+    cast(trial,'basic',4);
+    assert.equal(trial.sides[1].specialInk,1);
+    assert.equal(hunter.maxhp,maxhp+16);
+    assert.equal(hunter.atk,atk+4);
+  }
+  E.applyBalance({});
+  assert.equal(E.CHAR.leviathan.skill.eatBelow,.4);
   const s=start(),prey=s.units[3];
   prey.hp=Math.floor(.4*prey.maxhp)+1;
   assert.throws(()=>cast(s,'skill',3));
@@ -1031,6 +1051,45 @@ console.log('OK Asura');
   const near=(a,b,d=.12)=>assert(Math.abs(a/b-1)<d,a+' ~ '+b);
   let s,g,foe,ev;
 
+  // 아군 사망은 그 편에만 누적된다. 소환물, 교대 및 자리 양보는 제외한다.
+  for (const victim of ['mage','skeleton']) {
+    const t=start({0:victim,1:'knight'},{0:'warrior',1:'priest'});
+    at(t,0,0).hp=1;
+    const events=use(t,at(t,1,0),'basic',{uid:at(t,0,0).uid});
+    assert(events.some(e=>e.t==='death'&&e.cid===victim));
+    assert.deepEqual(t.sides.map(x=>x.specialInk),[victim==='mage'?1:0,0]);
+    assert.equal(E.clone(t).sides[0].specialInk,t.sides[0].specialInk);
+  }
+  for(const id of ['jesus','shakyamuni','celestial']){
+    const t=start({0:'warrior',1:'mage'},{0:'knight'}), side=t.sides[0], card='u:'+id;
+    t.current='A0';t.phase='author';side.hand=[card];side.ink=9;
+    assert.equal(E.cardInfo(card).specialCost,1);
+    assert.deepEqual(E.cardTargets(t,0,0),[]);
+    assert(!E.legalActions(t).some(a=>a.card===card));
+    assert.throws(()=>E.act(t,{type:'card',hand:0,target:{slot:0}}),/special ink/);
+    assert.deepEqual(side.hand,[card]);
+    assert.equal(side.ink,9);
+    side.discount=3;side.specialInk=2;side.ink=4;
+    assert.equal(E.cardCost(t,0,E.cardInfo(card)),5);
+    assert.deepEqual(E.cardTargets(t,0,0),[]);
+    side.tempInk=1;
+    const play=E.legalActions(t).find(a=>a.card===card);
+    assert(play);
+    E.act(t,play);
+    assert.deepEqual([side.ink,side.tempInk,side.specialInk,side.discount],[0,0,1,3]);
+  }
+  console.log('OK myth ink');
+  // 흉내쟁이는 빌려 온 스킬의 소환 한도를 따른다.
+  E.applyBalance({'c.druid.skill.fx.0.2':1});
+  {
+    const t=start({0:'mimic',1:'knight'},{0:'warrior'}), actor=at(t,0,0);
+    actor.st.mem='druid';
+    use(t,actor,'skill');
+    t.current=String(actor.uid);t.phase='unit';t.sides[0].ink=5;
+    assert.equal(E.unitActionAvailability(t).skill.why,'소환물 1명이 모두 있음');
+  }
+  E.applyBalance({});
+  console.log('OK copied summon limit');
   // 네 칸: 한 몸이 네 칸을 차지하고, 광역 공격은 한 번만 맞는다
   for(const c of ['shakyamuni','jesus','celestial']){
     assert.equal(C[c].rar,'myth');assert(!E.canStart(c,[]));
@@ -1046,7 +1105,7 @@ console.log('OK Asura');
   // 강림: 자리가 차 있어도 내려온다. 아군은 옆줄로 비켜서고 남으면 체력 그대로 손으로
   s=start({0:'knight',1:'warrior',3:'mage',4:'priest'},{1:'warrior',4:'archer'});
   const four=[0,1,3,4].map(i=>at(s,0,i));four.forEach((u,i)=>u.hp=Math.round(u.maxhp*[.9,.3,.8,.5][i]));
-  s.sides[0].hand=['u:celestial'];s.sides[0].ink=9;s.current='A0';s.phase='author';
+  s.sides[0].hand=['u:celestial'];s.sides[0].ink=9;s.sides[0].specialInk=1;s.current='A0';s.phase='author';
   const drop=E.legalActions(s).filter(a=>a.type==='card'&&a.card==='u:celestial');
   assert.deepEqual(drop.map(a=>a.target.slot).sort(),[0,1]);
   const hp=four.map(u=>u.hp);ev=E.act(s,drop.find(a=>a.target.slot===0));
@@ -1055,9 +1114,10 @@ console.log('OK Asura');
   assert.deepEqual(s.sides[0].hand.filter(c=>c.startsWith('u:')).sort(),['u:priest','u:warrior']);
   for(const b of s.sides[0].bench)assert.equal(b.hp,hp[b.cid==='warrior'?1:3]);
   assert.equal(ev.filter(e=>e.t==='yield').length,2);
+  assert.equal(s.sides[0].specialInk,0);
   // 손이 가득 차면 내려올 수 없다
   s=start({0:'knight',1:'warrior',3:'mage',4:'priest'},{1:'warrior'});
-  s.sides[0].hand=['u:celestial',...Array(R.HAND_MAX-1).fill('fireball')];s.sides[0].ink=9;s.current='A0';s.phase='author';
+  s.sides[0].hand=['u:celestial',...Array(R.HAND_MAX-1).fill('fireball')];s.sides[0].ink=9;s.sides[0].specialInk=1;s.current='A0';s.phase='author';
   assert.equal(E.legalActions(s).filter(a=>a.card==='u:celestial').length,0);
 
   // 석가모니: 맞을 때마다 업보, 최대 4개
