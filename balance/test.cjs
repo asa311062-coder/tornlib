@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const E=require('./engine.js');
 const sim=require('./sim.js');
 const heroes=E.CHARS.filter(c=>!c.summon);
-// v109 · 마지막으로 낸 카드, 세 후보, 공격력과 상태 지속
+// v110 · 마지막으로 낸 카드, 세 후보, 공격력과 상태 지속
 {
   const fresh=()=>{
     const t=E.newGame({seed:47,first:0,formations:[{0:'kael',1:'warrior'},{0:'warrior',3:'archer'}]});
@@ -81,10 +81,10 @@ const heroes=E.CHARS.filter(c=>!c.summon);
   const strike=E.act(c,{type:'unit',kind:'skill',target:{uid}});
   assert(strike.some(e=>e.t==='flameStack'&&e.n===3));assert.equal(u.st.flame,0);
   const f=fresh();
-  assert.throws(()=>play(f,'rime',{uid:rear}));
-  play(f,'rime',{uid});assert.equal(f.units[uid].st.frozen,1);
+  assert.equal(E.SPELL.rime,undefined);
+  play(f,'iceTag',{uid});assert.equal(f.units[uid].st.frozen,1);
   actNext(f,uid);assert.equal(f.units[uid].st.frozen,0);assert.equal(f.phase,'ready');
-  console.log('OK five spells');
+  console.log('OK four spells and iceTag');
 }
 
 
@@ -541,7 +541,7 @@ console.log('OK Asura');
 
 // Adventure progression and recommended decks
 {
- const chars=new Set(E.BASE_UNLOCK_CHARS),spells=new Set([...E.BASE_SPELLS,'bubble','iceTag','palimpsest','whodunit','blunt','twinFlare','rime']);
+ const chars=new Set(E.BASE_UNLOCK_CHARS),spells=new Set([...E.BASE_SPELLS,'bubble','iceTag','palimpsest','whodunit','blunt','twinFlare']);
  const stages=E.ADV_STAGES,main=stages.filter(s=>!s.bonus);
  assert.equal(new Set(stages.map(s=>s.id)).size,stages.length);
  assert.equal(new Set(E.AI_DECKS.map(d=>d.id)).size,E.AI_DECKS.length);

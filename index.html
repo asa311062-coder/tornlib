@@ -9470,7 +9470,6 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'whodunit', name:'거짓 증언', cat:'피해', cost:2, rar:'rare', tgt:'deduce', fx:[['verdict','T',32]], text:'적 1명을 지정하고 세 장 중 상대 손패에 있는 카드를 맞히면 32 피해' },
   { id:'blunt', name:'무딘 칼날', cat:'방해', cost:1, rar:'common', tgt:'none', req:'enemyAny', fx:[['status','enemies','dull',1]], text:'적 모두의 공격력 -1 · 각자 1번 행동할 동안' },
   { id:'twinFlare', name:'쌍둥이 불꽃', cat:'피해', cost:1, rar:'rare', tgt:'enemyAny', cond:'canKindle', fx:[['kindle','T',2]], text:'적 1명에게 화염 2 부여 · 차례마다 고정 피해 4 · 카엘의 역린과 연계' },
-  { id:'rime', name:'서리 감옥', cat:'방해', cost:2, rar:'rare', tgt:'enemyAny', cond:'frontIce', fx:[['iceTag','T']], text:'앞줄 적 1명을 빙결시켜 다음 차례를 건너뛰게 함' },
   { id:'ember',     name:'불씨',       cat:'피해',     cost:0, rar:'common', tgt:'enemyAny', fx:[['fixed','T',7]],            text:'적 1명에게 7 피해' },
   { id:'fireball',  name:'화염구',     cat:'피해',     cost:2, rar:'common', tgt:'enemyAny', fx:[['fixed','T',24]],           text:'적 1명에게 24 피해' },
   { id:'chain',     name:'번개 사슬',  cat:'피해',     cost:2, rar:'rare',   tgt:'none', req:'enemyFront', fx:[['fixed','enemyFront',13]], text:'앞줄 적 모두에게 13 피해' },
@@ -11304,7 +11303,6 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
             return w.broken > 0 && !w.pressed;
           });
         if (cond === 'noBomb') l = l.filter(u => !s.units[u].st.bomb && !CHAR[s.units[u].cid].passive);
-        if (cond === 'frontIce') l = l.filter(id => s.units[id].slot < 3 && !s.units[id].st.frozen && !CHAR[s.units[id].cid].passive);
         if (cond === 'canKindle') l = l.filter(id => s.units[id].st.flame < Math.min(SPELL.twinFlare.fx[0][2],CHAR.kael.flameLimit-1));
         if (cond === 'freezable') l = l.filter(id => !s.units[id].st.frozen && !CHAR[s.units[id].cid].passive);
         return l.map(u => ({ uid: u }));
@@ -18026,7 +18024,7 @@ const SHORT_DESC = {
   'alice.basic':'적 1명 100%','alice.skill':'카드 병정 소환 · 3번 행동하면 하얀 기사','alice.ult':'적 1명 180% + 병정·기사마다 70%',
   'sp.trap':'상대 칸에 덫 · 새로 들어온 적은 다음 차례 쉼','sp.baton':'내 인물 1명과 손의 인물 1명을 교대',
   'sp.palimpsest':'상대의 마지막 카드 복사', 'sp.whodunit':'상대 손패를 맞히면 32 피해',
-  'sp.blunt':'적 전체 공격력 -1 · 1턴', 'sp.twinFlare':'적 1명 화염 2', 'sp.rime':'앞줄 적 1명 즉시 빙결',
+  'sp.blunt':'적 전체 공격력 -1 · 1턴', 'sp.twinFlare':'적 1명 화염 2',
   'sp.bubble':'아군 1명 · 모든 피해 1회 차단', 'sp.iceTag':'적 1명 빙결 · 다음 차례 쉼',
 };
 
@@ -36222,14 +36220,13 @@ function paintSigil(ctx, id, w, h) {
   draw(ctx);
   ctx.restore();
 }
-// 다섯 장의 삽화는 카드, 덱 목록, 추리창에서 같은 원화를 사용한다.
+// 네 장의 삽화는 카드, 덱 목록, 추리창에서 같은 원화를 사용한다.
 function paintArchive(g,id,R) {
   const [dark,lit,ink,high]={
     palimpsest:['#100c2a','#54339c','#ad87ff','#a1ffff'],
     whodunit:['#190b20','#84293c','#ff9165','#ffde87'],
     blunt:['#120e25','#452d75','#ac72e5','#ff88bb'],
-    twinFlare:['#1e0616','#a22216','#ff6321','#ffe561'],
-    rime:['#081634','#124c99','#53cfff','#b5ffff']
+    twinFlare:['#1e0616','#a22216','#ff6321','#ffe561']
   }[id];
   const path=(d,c,s,w=.45)=>{const p=new Path2D(d);if(c){g.fillStyle=c;g.fill(p)}if(s){g.strokeStyle=s;g.lineWidth=w;g.stroke(p)}};
   const grad=(a,b,c,d,...colors)=>{const x=g.createLinearGradient(a,b,c,d);colors.forEach((v,i)=>x.addColorStop(i/(colors.length-1),v));return x;};
@@ -36291,22 +36288,9 @@ function paintArchive(g,id,R) {
       path('M4 14Q-6 10 3 -1Q2 3 6 4Q10 10 4 14Z','#fffde8');g.restore();
     }
     for(let i=0;i<24;i++){const a=R()*6.28;star(26*Math.cos(a),26*Math.sin(a),R()*3,high)}
-  }else{
-    halo(0,0,34,'#4feeffcc');
-    for(let j=0;j<6;j++){
-      g.rotate(Math.PI/3);
-      path('M0 -32L5 -20L0 -3L-5 -20Z',grad(-4,-19,4,-18,'#dfffff','#539bdf','#0b408b'),high);
-      path('M0 -32L0 -4L-4 -20Z','#afffffad');
-      path('M-10 -23L0 -14L10 -23M-8 -15L0 -8L8 -15',null,'#e2ffff',1.08);
-      star(0,-30,5,'#fff');
-    }
-    path('M0 -14L10 -4L7 8L0 15L-7 8L-10 -4Z','#14367c','#fff',.8);
-    path('M0 -14L4 -3L0 14L-4 -3Z',metal,high);
-    path('M-10 -4L-4 -3L0 14L-7 8ZM4 -3L10 -4L7 8L0 14Z',ink);
-    star(-6,-5,6,'#fff');
   }
 }
-for(const k of ['palimpsest','whodunit','blunt','twinFlare','rime'])SPELL_ART[k]=(g,R)=>{g.save();paintArchive(g,k,R);g.restore()};
+for(const k of ['palimpsest','whodunit','blunt','twinFlare'])SPELL_ART[k]=(g,R)=>{g.save();paintArchive(g,k,R);g.restore()};
 
 function paintArt(ctx, id, w, h) {
   ctx.save();
@@ -47324,7 +47308,13 @@ cleanTeam();
 const DECK_SPELLS = 14;
 const spellMax = id => (E.SPELL[id].rar === 'epic' || E.SPELL[id].rar === 'legend' ? 1 : 2);
 if (!Array.isArray(SETTINGS.spells)) SETTINGS.spells = E.BASE_SPELLS.slice();
-SETTINGS.spells = SETTINGS.spells.filter(id => E.SPELL[id]);
+// v109에서만 쓰인 빙결 카드의 자리는 얼음땡의 편성 한도 안에서만 대체한다.
+function restoreSpells(ids) {
+  const cards=Array.isArray(ids)?ids:[];
+  let room=spellMax('iceTag')-cards.filter(id=>id==='iceTag').length;
+  return cards.map(id=>id==='rime' && room-- > 0?'iceTag':id).filter(id=>E.SPELL[id]);
+}
+SETTINGS.spells = restoreSpells(SETTINGS.spells);
 {
   const cnt = {};
   SETTINGS.spells = SETTINGS.spells.filter(id => (cnt[id] = (cnt[id] || 0) + 1) <= spellMax(id)).slice(0, DECK_SPELLS);
@@ -48099,7 +48089,7 @@ function saveAdv() {
   store('tl_adv', ADV);
 }
 const BASE_OPEN_C = new Set(E.BASE_UNLOCK_CHARS),
-  BASE_OPEN_S = new Set([...E.BASE_SPELLS, 'bubble', 'iceTag', 'palimpsest','whodunit','blunt','twinFlare','rime']);
+  BASE_OPEN_S = new Set([...E.BASE_SPELLS, 'bubble', 'iceTag', 'palimpsest','whodunit','blunt','twinFlare']);
 const charOpen = id => BASE_OPEN_C.has(id) || ADV.chars.includes(id);
 const spellOpen = id => BASE_OPEN_S.has(id) || ADV.spells.includes(id);
 const openChars = () => E.CHARS.filter(c => !c.summon && charOpen(c.id)).map(c => c.id);
@@ -81742,7 +81732,7 @@ const RareStage = (() => {
     });
     v.scale=1;
   }
-// 다섯 장의 전용 연출. 이동 경로, 명중, 상태 수치 갱신을 전투 시계에 맞춘다.
+// 네 장의 전용 연출. 이동 경로, 명중, 상태 수치 갱신을 전투 시계에 맞춘다.
   SPELL_FX.palimpsest=async c=>{
     const e=c.seg.find(e=>e.t==='transcribe');
     if(!e)return;
@@ -81830,33 +81820,6 @@ const RareStage = (() => {
     ringBurst(foot,V3(0,1,0),gold,1.55,460);
     await c.applyType(['flameStack']);await wait(565);CamRig.reset(3);
   };
-  SPELL_FX.rime=async c=>{
-    const v=c.views('freeze')[0]||c.tv;if(!v)return;
-    const foot=point(v,.09),p=point(v,.53);
-    dim('drg',1710,.55);lens(p,6.7,1.25,.68,5);Sfx.glass();
-    flight(swoop(c.from,foot,.54,.8),cyan,406,.26,10);
-    await wait(390);
-    seal(foot,'snow',frost,1.74,1350,false,-.94);
-    const g=group(), towers=Array.from({length:8},(_,i)=>{
-      const m=mesh(g,new T.OctahedronGeometry(1),new T.MeshPhongMaterial({
-        flatShading:true,color:0x69dbff,emissive:0x113778,specular:0xd2ffff,transparent:true,opacity:.77}));
-      mesh(m,new T.OctahedronGeometry(1.014),light(cyan,.65)).material.wireframe=true;
-      return m;
-    });
-    await play(g,860,(q,t,cue)=>{
-      towers.forEach((m,i)=>{
-        const a=tau*i/8,r=.92-.25*smooth(q),k=out((t-i*36)/317),h=k*(.78+.19*(i%2));
-        m.position.copy(add(foot,r*cos(a),h*.75,r*sin(a)));
-        m.rotation.set(-.29*sin(a),a,.29*cos(a));
-        m.scale.set(.18*k,h,.18*k).multiplyScalar(1-smooth((q-.77)/.23));
-      });
-      cue(148,()=>{Sfx.ice();glints(foot,cyan,24,1.2)});
-      cue(493,()=>{seal(add(p,0,.6,0),'snow',cyan,.89,624,true,.2);Sfx.glass();});
-      cue(644,()=>{iceShards(p,29,.9);flashLight(p,0x79dfff,10,350);});
-    });
-    await c.applyType(['freeze']);await wait(362);CamRig.reset(3);
-  };
-
 SPELL_FX.iceTag=iceCast; SPELL_FX.bubble=bubbleCast;
 CHOREO.cutpurse={basic:dagger,skill:steal,ult:finish}; FOLLOW.coins=ambush;
 CHOREO.conductor={basic:baton,skill:ensemble,ult:overture};
@@ -114761,7 +114724,7 @@ if (!Array.isArray(SETTINGS.decks) || !SETTINGS.decks.length) {
     const ok = id => E.CHAR[id] && !E.CHAR[id].summon;
     d.team = d.team.filter(ok);
     d.starters = (d.starters || []).filter(ok);
-    d.spells = d.spells.filter(id => E.SPELL[id]);
+    d.spells = restoreSpells(d.spells);
   }); // 없어진 인물·마법은 덱에서 뺀다
   if (!deckCur()) deckNew('덱 1');
   SETTINGS.deckCur = deckCur().id;
@@ -115236,7 +115199,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 109;
+const APP_VERSION = 110;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
@@ -115389,7 +115352,7 @@ const Cloud = (() => {
     ADV.tut = !!d.adv.tut;
     ADV.openAll = !!d.adv.openAll;
     saveAdv();
-    SETTINGS.decks = d.decks.map(x => Object.assign({}, x));
+    SETTINGS.decks = d.decks.map(x => ({...x,spells:restoreSpells(x.spells)}));
     SETTINGS.deckCur = d.deckCur;
     if (!SETTINGS.decks.length) deckNew('덱 1', { team: DEFAULT_TEAM.slice(), starters: DEFAULT_TEAM.slice(0, 3), spells: E.BASE_SPELLS.slice() });
     SETTINGS.nick = cleanNick(d.nick);

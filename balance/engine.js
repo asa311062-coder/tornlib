@@ -924,7 +924,6 @@
   { id:'whodunit', name:'거짓 증언', cat:'피해', cost:2, rar:'rare', tgt:'deduce', fx:[['verdict','T',32]], text:'적 1명을 지정하고 세 장 중 상대 손패에 있는 카드를 맞히면 32 피해' },
   { id:'blunt', name:'무딘 칼날', cat:'방해', cost:1, rar:'common', tgt:'none', req:'enemyAny', fx:[['status','enemies','dull',1]], text:'적 모두의 공격력 -1 · 각자 1번 행동할 동안' },
   { id:'twinFlare', name:'쌍둥이 불꽃', cat:'피해', cost:1, rar:'rare', tgt:'enemyAny', cond:'canKindle', fx:[['kindle','T',2]], text:'적 1명에게 화염 2 부여 · 차례마다 고정 피해 4 · 카엘의 역린과 연계' },
-  { id:'rime', name:'서리 감옥', cat:'방해', cost:2, rar:'rare', tgt:'enemyAny', cond:'frontIce', fx:[['iceTag','T']], text:'앞줄 적 1명을 빙결시켜 다음 차례를 건너뛰게 함' },
   { id:'ember',     name:'불씨',       cat:'피해',     cost:0, rar:'common', tgt:'enemyAny', fx:[['fixed','T',7]],            text:'적 1명에게 7 피해' },
   { id:'fireball',  name:'화염구',     cat:'피해',     cost:2, rar:'common', tgt:'enemyAny', fx:[['fixed','T',24]],           text:'적 1명에게 24 피해' },
   { id:'chain',     name:'번개 사슬',  cat:'피해',     cost:2, rar:'rare',   tgt:'none', req:'enemyFront', fx:[['fixed','enemyFront',13]], text:'앞줄 적 모두에게 13 피해' },
@@ -2758,7 +2757,6 @@
             return w.broken > 0 && !w.pressed;
           });
         if (cond === 'noBomb') l = l.filter(u => !s.units[u].st.bomb && !CHAR[s.units[u].cid].passive);
-        if (cond === 'frontIce') l = l.filter(id => s.units[id].slot < 3 && !s.units[id].st.frozen && !CHAR[s.units[id].cid].passive);
         if (cond === 'canKindle') l = l.filter(id => s.units[id].st.flame < Math.min(SPELL.twinFlare.fx[0][2],CHAR.kael.flameLimit-1));
         if (cond === 'freezable') l = l.filter(id => !s.units[id].st.frozen && !CHAR[s.units[id].cid].passive);
         return l.map(u => ({ uid: u }));
