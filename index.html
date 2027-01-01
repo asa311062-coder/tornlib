@@ -8302,6 +8302,7 @@ body.compact #decks .dk details { margin-top:3px; font-size:12px; }
 body.compact #decks .dk:has(details[open]) p { display:block; }
 #decks .filters[hidden] { display:none; }
 #adv .tabs { min-width:0; overflow-x:auto; scrollbar-width:thin; }
+#adv .tab { flex: 0 0 auto; padding-inline: clamp(8px, 1.1vw, 16px); }
 #card-view .tt-stats { text-wrap:balance; }
 #author-tools:not([hidden]) {
   display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; max-width: min(84vw, 460px);
@@ -16952,16 +16953,19 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     '7장 · 신들의 여백',
     '8장 · 거꾸로 도는 시계탑',
     '9장 · 붉은 달과 푸른 달',
+    '10장 · 마지막 서약',
     '외전 · 전장의 기록',
     '외전 · 신들의 시험',
     '외전 · 시계탑의 잔상',
   ];
   /** 본편과 외전은 같은 단계 ID로 이전 클리어 기록을 읽는다. */
   const ADV_PARTS = [
-    { name: '1부', sub: '찢어진 책', ch: [0, 1, 2] },
-    { name: '2부', sub: '다시 쓰는 이야기', ch: [3, 4, 5] },
-    { name: '3부', sub: '태엽과 쌍월', ch: [6, 7, 8] },
-    { name: '외전', sub: '추가 도전', ch: [9, 10, 11] },
+    { name: '1부', sub: '찢어진 책', ch: [0, 1] },
+    { name: '2부', sub: '그림자의 서가', ch: [2, 3] },
+    { name: '3부', sub: '다시 쓰는 이야기', ch: [4, 5] },
+    { name: '4부', sub: '신들과 태엽', ch: [6, 7] },
+    { name: '5부', sub: '쌍월의 결말', ch: [8, 9] },
+    { name: '외전', sub: '추가 도전', ch: [10, 11, 12] },
   ];
   const advPartOf = i => ADV_PARTS.findIndex(p => p.ch.includes(ADV_STAGES[i].ch));
   // prettier-ignore
@@ -16996,7 +17000,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   { id:'s17', hp:0.9, fields:['moon'], ch:1, level:5, foe:'실 잣는 인형사', name:'인형 극장', desc:'인형술사가 두 인물을 실로 묶어 피해를 나눠 받게 하고, 꼭두각시로 자기 편을 치게 한다 — 묶인 둘을 떨어뜨려라',
     chars:['vampire','pyro','puppeteer','alchemist','priest','hexer'],
     spells:['chain','chain','cinders','expose','expose','weaken','silence','ward','ward','heallight','delay','echo','fieldMoon','manuscript'] },
-  { id:'s19', hp:0.9, fields:['blaze'], ch:1, level:5, foe:'불꽃 대장장이', name:'불꽃 대장간', desc:'주술사·무녀가 실드를 부수면 대장장이가 다운된 적을 두들겨 초격파를 낸다 — 격파가 네 번 쌓이면 투석병이 일제 포격. 다운당하지 마라',
+  { id:'s19', hp:0.9, fields:['blaze'], ch:1, level:6, foe:'불꽃 대장장이', name:'불꽃 대장간', desc:'주술사·무녀가 실드를 부수면 대장장이가 다운된 적을 두들겨 초격파를 낸다 — 격파가 네 번 쌓이면 투석병이 일제 포격. 다운당하지 마라',
     chars:['blacksmith','catapult','berserker','hexer','miko','warrior'],
     spells:['expose','expose','double','double','warcry','chain','press','fireball','shatter','haste','ward','ward','fieldBreak','manuscript'] },
   { id:'s8', hp:0.9, fields:['fog'], ch:1, level:6, boss:true, foe:'매복한 사수', name:'저격수 매복', desc:'서기관이 잉크를 모으고 시간술사가 방어를 뚫는다 — 장전된 저격수의 한 발을 조심하라',
@@ -17109,18 +17113,18 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   {"id":"hero_wildfire","hp":0.88,"fields":[],"level":9,"ch":5,"foe":"불씨를 세는 거인","name":"재가 될 때까지","desc":"쌓인 화상과 독과 장송은 수르트가 한꺼번에 터뜨린다. 많이 쌓인 아군부터 정화하자.","deck":"wildfire","face":"igniter"},
   {"id":"hero_chessboard","hp":1.15,"fields":[],"level":10,"ch":8,"foe":"거울 너머의 소녀","name":"거울 나라의 체스판","desc":"카드 병정은 세 번 움직이면 하얀 기사가 된다. 기사가 두 번 공격해 비숍이나 룩이 되기 전에 앨리스를 노리자.","deck":"chessboard","face":"alice","boss":true},
   {"id":"hero_oneblade","hp":1,"fields":[],"level":10,"ch":7,"foe":"예순 번을 이긴 검호","name":"일필휘지","desc":"무사시의 발도술은 체력이 25% 이하인 아군을 한칼에 쓰러뜨린다. 다친 아군부터 회복하고, 두려움이 셋 쌓이기 전에 정화하자.","deck":"oneblade","face":"musashi","boss":true},
-  {"id":"hero_prodigy","hp":1,"fields":[],"level":10,"ch":6,"foe":"붉은 막 뒤의 신동","name":"극장의 신동","desc":"아군의 차례가 줄줄이 이어질수록 모차르트의 음악이 멀리 번진다. 가속과 당기기로 상대 차례 사이에 끼어들어 마디를 끊자.","deck":"prodigy","face":"mozart","boss":true},
+  {"id":"hero_prodigy","hp":0.82,"fields":[],"level":8,"ch":6,"foe":"붉은 막 뒤의 신동","name":"극장의 신동","desc":"아군의 차례가 줄줄이 이어질수록 모차르트의 음악이 멀리 번진다. 가속과 당기기로 상대 차례 사이에 끼어들어 마디를 끊자.","deck":"prodigy","face":"mozart","boss":true},
   {"id":"hero_twelveships","hp":1,"fields":[],"level":10,"ch":7,"foe":"안개 속의 통제사","name":"열두 척의 바다","desc":"이순신은 우리 인물이 더 많을수록 단단해지고, 같은 기술에는 금세 적응한다. 여러 인물의 기술을 번갈아 쓰고, 결의가 쌓이기 전에 이순신부터 쓰러뜨리자.","deck":"twelveships","face":"yisunsin","boss":true},
   {"id":"hero_relativity","hp":1,"fields":[],"level":10,"ch":8,"foe":"시계를 늦추는 물리학자","name":"질량과 빛","desc":"체력이 큰 아군일수록 E = mc²가 세진다. 궁극기 게이지가 차기 전에 뒷줄의 아인슈타인을 노리자.","deck":"relativity","face":"einstein","boss":true},
   {"id":"hero_redmoon","hp":0.8,"fields":[],"level":9,"ch":3,"foe":"붉은 달의 검사","name":"열두 시의 역린","desc":"화염이 세 번 쌓이면 추가 공격이 터진다. 코펠리아가 합주를 시작하기 전에 끊고 변신에 대비하자.","deck":"redmoon","face":"kael","boss":true},
 
   {"id":"hero_lever","hp":1,"fields":[],"level":10,"ch":7,"foe":"원을 그리는 노인","name":"움직이는 지구","desc":"아르키메데스는 공격할 때마다 깨달음을 쌓고, 궁극기를 쓰면 쌓은 만큼 도형을 떨어뜨린다. 깨달음이 많이 쌓이기 전에 쓰러뜨리고, 지렛대에 앞뒤가 뒤집혀도 버틸 뒷줄을 세우자.","deck":"lever","face":"archimedes","boss":true},
   {"id":"hero_guernica","hp":1,"fields":[],"level":10,"ch":8,"foe":"세상을 조각내는 화가","name":"오려 붙인 비명","desc":"피카소는 때릴 때마다 공격력을 훔치고, 나쁜 효과가 여러 가지 걸린 아군을 크게 다치게 한다. 게르니카가 완성되기 전에 정화하거나 쓰러뜨리자.","deck":"guernica","face":"picasso","boss":true},
-  {"id":"hero_yellowhouse","hp":1,"fields":[],"level":10,"ch":8,"foe":"별을 세는 화가","name":"노란 집","desc":"노랑과 파랑이 한 아군에게 모이면 터진다. 한 색이 칠해진 아군을 정화로 씻어 내고, 고흐가 네 번째로 행동하기 전에 쓰러뜨리거나 행동을 늦추자.","deck":"yellowhouse","face":"gogh","boss":true},
-  {"id":"hero_bodhi","hp":1,"fields":[],"level":10,"ch":8,"foe":"눈을 감은 자","name":"보리수 아래","desc":"석가모니 앞에서 휘두른 공격은 업보가 되어 돌아온다. 센 공격을 여러 번 나누지 말고, 한 인물에게 업보 4개가 쌓이기 전에 쓰러뜨리자.","deck":"bodhi","face":"shakyamuni","boss":true},
+  {"id":"hero_yellowhouse","hp":0.73,"fields":[],"level":6,"ch":8,"foe":"별을 세는 화가","name":"노란 집","desc":"노랑과 파랑이 한 아군에게 모이면 터진다. 한 색이 칠해진 아군을 정화로 씻어 내고, 고흐가 네 번째로 행동하기 전에 쓰러뜨리거나 행동을 늦추자.","deck":"yellowhouse","face":"gogh","boss":true},
+  {"id":"hero_bodhi","hp":0.84,"fields":[],"level":9,"ch":8,"foe":"눈을 감은 자","name":"보리수 아래","desc":"석가모니 앞에서 휘두른 공격은 업보가 되어 돌아온다. 센 공격을 여러 번 나누지 말고, 한 인물에게 업보 4개가 쌓이기 전에 쓰러뜨리자.","deck":"bodhi","face":"shakyamuni","boss":true},
   {"id":"hero_thirdday","hp":1,"fields":[],"level":10,"ch":8,"foe":"빈 무덤","name":"셋째 날 아침","desc":"예수를 쓰러뜨려도 셋째 날에 돌아온다. 무덤이 남아 있는 동안 나머지 적을 모두 쓰러뜨리면 그대로 이긴다.","deck":"thirdday","face":"jesus","boss":true},
   {"id":"hero_firmament","hp":1,"fields":[],"level":10,"ch":8,"foe":"하늘을 진 자","name":"하늘을 진 어깨","desc":"천공의 아틀라스는 맞을수록 무거워지고 강해진다. 하중이 가득 차기 전에 몰아치고, 쓰러질 때 무너지는 하늘에 대비해 체력을 남겨 두자.","deck":"firmament","face":"celestial","boss":true},
-  {"id":"hero_beagle","hp":1,"fields":[],"level":10,"ch":8,"foe":"핀치를 세는 항해자","name":"비글호의 항해","desc":"다윈은 맞을 때마다 그 속성에 익숙해져 점점 덜 아파한다. 한 속성으로만 때리지 말고 여러 속성을 섞거나, 사피엔스로 진화하기 전에 한꺼번에 몰아치자.","deck":"beagle","face":"darwin","boss":true},
+  {"id":"hero_beagle","hp":0.88,"fields":[],"level":9,"ch":8,"foe":"핀치를 세는 항해자","name":"비글호의 항해","desc":"다윈은 맞을 때마다 그 속성에 익숙해져 점점 덜 아파한다. 한 속성으로만 때리지 말고 여러 속성을 섞거나, 사피엔스로 진화하기 전에 한꺼번에 몰아치자.","deck":"beagle","face":"darwin","boss":true},
   {"id":"hero_principia","hp":1,"fields":[],"level":10,"ch":8,"foe":"별의 무게를 재는 학자","name":"만유인력","desc":"공중에 뜬 아군은 맞을 때마다 무거워지고, 제 차례에 땅에 처박힌다. 띄워진 아군의 중력을 정화로 지우고, 뉴턴의 체력이 절반이 되면 펼쳐질 중력장에 대비하자.","deck":"principia","face":"newton","boss":true},
   {"id":"clock1","hp":1.08,"fields":[],"level":9,"ch":7,"foe":"길 잃은 배달부","name":"사라진 태엽","desc":"책을 덮자 마지막 장에서 태엽 하나가 굴러떨어졌다. 로크가 주워 달아나기 전에 붙잡자. 동료들이 공격할수록 로크의 코인이 쌓인다.","deck":"alleyshot"},
   {"id":"clock2","hp":1.01,"fields":["storm"],"level":9,"ch":7,"foe":"시계탑의 토끼","name":"열세 시의 추격전","desc":"거꾸로 움직이는 시곗바늘을 따라 루미의 기병대가 달려온다. 속도가 느린 아군에게 가속을 걸어 미샤의 추격을 끊자.","deck":"daybreak"},
@@ -17140,21 +17144,22 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   // 본편에서는 매 승리마다 새 인물을 만난다. 중복 대전은 본편 이후 자유롭게 고른다.
   const ADV_STAGES = [
     's1 s2 s16 s3 hero_firstlight s4',
-    's5 s6 s7 s17 s19 s8 hero_overture',
-    's9 s10 s11 s18 hero_sixshot s20 s22 s23 s12',
-    's13 hero_lonehunt s14 s24 s21 hero_redmoon',
-    'p15 hero_tidal',
-    'hero_lastbell hero_wildfire hero_sunrise',
-    'p17 hero_prodigy hero_vault',
-    'clock1 clock2 clock4 hero_titan hero_oneblade hero_twelveships hero_lever clock5',
-    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_beagle hero_yellowhouse hero_principia hero_guernica hero_bodhi hero_thirdday hero_firmament clock10',
+    's5 s6 s7 s17 s8 hero_yellowhouse',
+    's19 hero_overture s9 s10 s11 hero_sixshot',
+    's18 s20 s22 s23 s12 hero_prodigy',
+    's13 hero_lonehunt s14 s24 hero_redmoon s21',
+    'p15 hero_tidal hero_lastbell hero_wildfire hero_beagle hero_bodhi',
+    'p17 hero_vault hero_titan hero_sunrise clock1 clock2',
+    'clock4 hero_lever hero_oneblade hero_twelveships clock5',
+    'clock8 hero_soliloquy hero_chessboard hero_relativity hero_principia',
+    'hero_guernica hero_thirdday hero_firmament clock10',
     's15 p1 p2 p3 p4 p5',
     'p6 p7 p8 p9 p10 p11 p12 p13 p14',
     'clock3 clock6 clock7 clock9',
   ].flatMap((ids, ch) => ids.split(' ').map(id => {
     const stage = ADV_LIBRARY.find(st => st.id === id);
     if (!stage) throw new Error('Unknown adventure stage ' + id);
-    return { ...stage, ch, bonus: ch >= 9 };
+    return { ...stage, ch, bonus: ADV_PARTS[ADV_PARTS.length - 1].ch.includes(ch) };
   }));
   /** AI 성능 단계 — greedy(한 수 평가) + 잡음·실수 → smart(수읽기)로 갈수록 깊고 정확해진다 */
   // prettier-ignore
@@ -48278,6 +48283,13 @@ function renderAdv() {
     };
     tabs.appendChild(b);
   });
+  // Keep the selected part visible even on a narrow screen with six tabs.
+  const selectedTab = tabs.querySelector('.tab.on');
+  if (selectedTab) {
+    const tabRect = selectedTab.getBoundingClientRect(), view = tabs.getBoundingClientRect();
+    if (tabRect.left < view.left) tabs.scrollLeft -= view.left - tabRect.left;
+    else if (tabRect.right > view.right) tabs.scrollLeft += tabRect.right - view.right;
+  }
   E.ADV_CHAPTERS.forEach((chName, ch) => {
     if (!E.ADV_PARTS[part].ch.includes(ch)) return;
     const idx = E.ADV_STAGES.map((st, i) => i).filter(i => E.ADV_STAGES[i].ch === ch),
