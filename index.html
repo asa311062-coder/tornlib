@@ -8323,6 +8323,25 @@ body.compact #decks .dk:has(details[open]) p { display:block; }
 }
 </style>
 <style>
+#nav-main > .nv{padding-block:.22em}
+#btn-skins small,#skin-room strong,#skin-room footer b,#result .skin-gain{color:#92ddff;font-variant-numeric:tabular-nums}
+#skin-room{position:fixed;inset:0;margin:auto;width:min(680px,94vw);max-height:92dvh;overflow:auto;box-sizing:border-box;padding:clamp(16px,4vw,34px);background:radial-gradient(ellipse at top,#203353,#101724 70%);color:#edf3ff;border:1px solid #897650;border-radius:14px;font:15px/1.55 var(--sans);box-shadow:0 22px 80px #0009}
+#skin-room::backdrop{background:#050912cd;backdrop-filter:blur(6px)}
+#skin-room header,#skin-room nav,#skin-room footer div{display:flex;gap:16px;align-items:center}
+#skin-room h2{margin:0 auto 0 0;font:700 28px var(--serif)}
+#skin-room button{cursor:pointer;color:inherit;background:none;border:none;padding:10px 4px;font:inherit}
+#skin-room nav{border-bottom:1px solid #ffffff24;margin-top:14px;color:#acb9d0}
+#skin-room button[aria-pressed=true]{color:#ffdb99;box-shadow:inset 0 -2px #ebbf74}
+#skin-room button:hover{color:white}
+#skin-shelf{padding:clamp(18px,5vh,44px) 0;text-align:center;color:#c0cde1}
+#skin-shelf .folio{display:block;width:54px;height:74px;margin:6px auto 24px;border:1px solid #d4b577;border-radius:6px;background:linear-gradient(140deg,#405373,#182337);box-shadow:inset 0 0 0 4px #152032,inset 0 0 0 5px #ab945d,6px 5px #253552,7px 6px #93815e;color:#f1d59d;font:30px/74px var(--serif)}
+#skin-room footer{border-top:1px solid #ffffff24;font-size:clamp(12px,2vw,14px);color:#bdcce4}
+#skin-room h3{font-size:15px;color:#f0d7a3;margin:15px 0 8px}
+#skin-room footer div{justify-content:space-between;gap:4px;flex-wrap:wrap;margin-top:5px}
+#skin-room footer b{white-space:nowrap}
+#skin-shelf article{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#skin-shelf article button{border:1px solid #887553;border-radius:6px;padding:6px 12px}
+#skin-shelf button:disabled{opacity:.6;cursor:default}
 #testimony{color:#ffedcb;position:fixed;inset:0;margin:auto;border:1px solid #d1a665;border-radius:16px;padding:clamp(14px,4vh,35px) clamp(10px,3vw,36px);background:radial-gradient(ellipse at top,#482435,#1e1624 48%,#0d0d19);width:min(680px,94vw);max-width:96vw;max-height:95dvh;box-sizing:border-box;text-align:center;box-shadow:inset 0 0 0 5px #21171a,inset 0 0 0 6px #876246,0 18px 66px #000b;pointer-events:auto}
 #testimony::backdrop{background:#060713bf;backdrop-filter:blur(5px)}
 #testimony .case-no{font-size:clamp(11px,1.8vw,14px);letter-spacing:.24em;color:#ffc886;font-weight:700}
@@ -8456,6 +8475,12 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
 <div id="netbadge"></div>
 <div id="safe"></div><div id="rotate"><div><span class="ico">📱</span><b>휴대폰을 가로로 돌려 주세요</b><button id="rotate-ok">세로로 계속하기</button></div></div>
 <div id="log"><div id="log-head">기록<button class="xbtn" id="log-x" aria-label="닫기">✕</button></div><div id="log-body"></div></div>
+<dialog id="skin-room" aria-labelledby="skin-title">
+<header><h2 id="skin-title">스킨</h2><strong id="skin-total"></strong><button class="back" id="skin-close" autofocus>닫기</button></header>
+<nav aria-label="스킨 메뉴"><button data-shelf="shop" aria-pressed="true">상점</button><button data-shelf="owned" aria-pressed="false">보유 스킨</button></nav>
+<section id="skin-shelf" aria-live="polite"></section>
+<footer><h3>다이아몬드 획득 내역</h3><div>모험 첫 클리어 · 단계당 20개<b id="skin-adventure"></b></div><div>온라인 대전 · 사람 상대 승리당 10개<b id="skin-pvp"></b></div></footer>
+</dialog>
 <div id="menu" data-scr="home">
   <div class="scr scr-home">
     <div class="logo mtitle"></div>
@@ -8464,6 +8489,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       <button class="nv" id="btn-pvai">AI 대전</button>
       <button class="nv" id="btn-online">온라인 대전</button>
       <button class="nv" id="btn-deck">덱 편성</button>
+      <button class="nv" id="btn-skins">스킨<small id="skin-balance"></small></button>
       <button class="nv" id="btn-lab">연습실</button>
       <button class="nv" id="btn-set2">설정<small id="update-hint"></small></button>
       <div id="author-tools" hidden>
@@ -48159,7 +48185,7 @@ function adventureSave(adv, decks) {
       .filter(id => !E.BASE_SPELLS.includes(id) && id !== 'bubble' && id !== 'iceTag'),
   };
 }
-const ADV = { chars: [], spells: [], cleared: [], fresh: [], openAll: false };
+const ADV = { skinWins: [], skinOrders: [], chars: [], spells: [], cleared: [], fresh: [], openAll: false };
 Object.assign(ADV, adventureSave(readProfile('tl_adv'), SETTINGS.decks));
 function saveAdv() {
   store('tl_adv', ADV);
@@ -48225,7 +48251,70 @@ function myPicks() {
   while (bench.length < 3 && pool.length) bench.push(pool.shift());
   return st.length + bench.length === 6 ? st.concat(bench) : E.randomTeam(Math.random, openChars());
 }
+// Receipts are immutable and merged by ID with the adventure profile.
+const SKIN_CATALOG = []; // { id, name, price } — keep prices stable once released
+const STAGE_GEMS = 20, WIN_GEMS = 10;
+function skinWallet() {
+  const cleared = new Set(ADV.cleared);
+  const stages = E.ADV_STAGES.filter(st => cleared.has(st.id)).length;
+  const wins = new Set(ADV.skinWins).size;
+  const spent = SKIN_CATALOG.reduce((n, item) => n + (ADV.skinOrders.includes(item.id) ? item.price : 0), 0);
+  return { stages, wins, balance: stages * STAGE_GEMS + wins * WIN_GEMS - spent };
+}
+function recordSkinWin(mid) {
+  if (!mid || ADV.skinWins.includes(mid)) return 0;
+  ADV.skinWins.push(mid);
+  saveAdv();
+  refreshAdvMenu();
+  return WIN_GEMS;
+}
+function buySkin(id) {
+  const item = SKIN_CATALOG.find(x => x.id === id);
+  if (!item || !Number.isSafeInteger(item.price) || item.price <= 0 ||
+      ADV.skinOrders.includes(id) || skinWallet().balance < item.price) return false;
+  ADV.skinOrders.push(id);
+  saveAdv();
+  refreshAdvMenu();
+  return true;
+}
+function drawSkinRoom() {
+  const { stages, wins, balance } = skinWallet();
+  const owned = $('#skin-room').dataset.page === 'owned';
+  $('#skin-total').textContent = '♦ ' + balance.toLocaleString() + ' 다이아몬드';
+  $('#skin-adventure').textContent = stages + '단계 · ♦ ' + (stages * STAGE_GEMS).toLocaleString();
+  $('#skin-pvp').textContent = wins + '승 · ♦ ' + (wins * WIN_GEMS).toLocaleString();
+  const shelf = $('#skin-shelf');
+  shelf.replaceChildren();
+  for (const item of SKIN_CATALOG) {
+    if (ADV.skinOrders.includes(item.id) !== owned) continue;
+    const row = document.createElement('article');
+    row.textContent = item.name;
+    if (!owned) {
+      const b = document.createElement('button');
+      b.disabled = balance < item.price;
+      b.textContent = '♦ ' + item.price + (b.disabled ? ' · 잔액 부족' : ' · 구매');
+      b.onclick = () => { if (confirm(item.name + ' 스킨을 다이아몬드 ' + item.price + '개로 구매할까요?')) buySkin(item.id); };
+      row.append(b);
+    }
+    shelf.append(row);
+  }
+  if (!shelf.childElementCount) shelf.innerHTML = '<span class="folio" aria-hidden="true">✧</span>' +
+    (owned ? '아직 보유한 스킨이 없습니다.' : '첫 번째 스킨을 준비하고 있습니다.');
+}
+function selectSkinShelf(page) {
+  $('#skin-room').dataset.page = page;
+  document.querySelectorAll('#skin-room [data-shelf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shelf === page)));
+  drawSkinRoom();
+}
+document.querySelectorAll('#skin-room [data-shelf]').forEach(b => b.onclick = () => selectSkinShelf(b.dataset.shelf));
+$('#btn-skins').onclick = () => {
+  Sfx.init(); Sfx.click(); selectSkinShelf('shop'); $('#skin-room').showModal();
+};
+$('#skin-close').onclick = () => $('#skin-room').close();
+$('#skin-room').addEventListener('keydown', e => e.stopPropagation());
 function refreshAdvMenu() {
+  $('#skin-balance').textContent = '♦ ' + skinWallet().balance.toLocaleString();
+  if ($('#skin-room').open) drawSkinRoom();
   const i = nextAdvStage();
   $('#adv-msub').textContent = i < 0 ? '완주' : i >= mainCount ? '외전' : i ? `${i + 1}단계` : '';
 }
@@ -112353,6 +112442,7 @@ async function showResult() {
   }
   const s = G.state;
   G.over = true;
+  const onlineGems = G.mode === 'online' && s.winner === viewSide() && !NET.bot ? recordSkinWin(NET.mid) : 0;
   if (G.mode === 'online') {
     clockStop();
     liveDrop();
@@ -112374,11 +112464,19 @@ async function showResult() {
       ? `${win || !isVs() ? (isVs() ? '상대' : '진 쪽') : draw ? '두' : '내'} 무대의 인물이 모두 쓰러졌습니다 · ${s.round}라운드`
       : `${E.RULES.MAX_ROUNDS}라운드 종료 · 남은 체력 ${hp[0]} : ${hp[1]}`;
   advResult(win);
+  showSkinGain(onlineGems);
   $('#result').className = !isVs() || draw ? '' : win ? 'win' : 'lose';
   $('#result').classList.add('show');
 }
 
 /** 결과 화면 — 모험이면 얻은 카드와 다음 단계 버튼을 보여 준다 */
+function showSkinGain(amount) {
+  if (!amount) return;
+  const label = document.createElement('span');
+  label.className = 'skin-gain';
+  label.textContent = ' · 다이아몬드 +' + amount;
+  $('#result .r-sub').append(label);
+}
 function advResult(win) {
   hideTip();
   const box = $('#result .r-rew');
@@ -112403,6 +112501,7 @@ function advResult(win) {
       .join('');
   if (win) {
     const rw = winStage(i), next = nextAdvStage(), last = next < 0;
+    if (rw.first) showSkinGain(STAGE_GEMS);
     const mainEnd = rw.first && i < mainCount && (last || next >= mainCount);
     const partEnd = !last && E.advPartOf(next) > part && rw.first;
     $('#result .r-title').textContent = last ? '모험 완주!' : mainEnd ? '본편 완주!' : partEnd ? `${E.ADV_PARTS[part].name} 완결` : `${i + 1}단계 클리어`;
@@ -113627,6 +113726,7 @@ function netEnd(how, why) {
   $('#result').className = how === 'stop' ? '' : how;
   $('#result .r-title').textContent = how === 'win' ? '승리' : how === 'lose' ? '패배' : '대전 중단';
   $('#result .r-sub').textContent = why;
+  if (how === 'win' && !NET.bot) showSkinGain(recordSkinWin(NET.mid));
   (how === 'win' ? Sfx.win : how === 'lose' ? Sfx.lose : Sfx.turn)();
   $('#r-again').textContent = '재대결';
   $('#r-again').disabled = true;
@@ -115625,7 +115725,7 @@ const Cloud = (() => {
       localStorage.setItem(profileKey('tl_sync'), JSON.stringify(meta));
     } catch (e) {}
   };
-  const ADV_LISTS = ['chars', 'spells', 'cleared', 'fresh', 'tutDone'],
+  const ADV_LISTS = ['chars', 'spells', 'cleared', 'fresh', 'tutDone', 'skinWins', 'skinOrders'],
     union = (a, b) => [...new Set([...(a || []), ...(b || [])])];
   const BLANK = { adv: {}, decks: [], deckCur: '', rec: [], nick: '' };
 
@@ -115817,6 +115917,7 @@ const Cloud = (() => {
     }
     clearTimeout(timer);
     pending = null;
+    $('#skin-room').close();
     profileUid = uid;
     user = u;
     note = '';
@@ -116030,7 +116131,7 @@ const shown = s => $(s).classList.contains('show');
 window.addEventListener(
   'keydown',
   e => {
-    if (!$('#boot').classList.contains('out') || shown('#tut-card')) return;
+    if ($('#skin-room').open || !$('#boot').classList.contains('out') || shown('#tut-card')) return;
     const tag = document.activeElement && document.activeElement.tagName;
     if (e.key === 'Escape') {
       if (shown('#settings')) return; // 설정 창은 스스로 닫힌다
