@@ -9931,6 +9931,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     };
     for (let sd = 0; sd < 2; sd++) {
       const deck = opts.decks && opts.decks[sd] ? opts.decks[sd].slice() : BASE_DECK.slice();
+      s.sides[sd].hasMyth = deck.some(id=>id.startsWith('u:') && CHAR[id.slice(2)]?.rar==='myth');
       s.sides[sd].deck = shuffle(s, deck);
       // 모험의 주인공 카드는 첫 손패에 포함한다. 카드 추가나 비용 할인은 없다.
       const focus = s.sides[sd].plan?.debut;
@@ -9939,6 +9940,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         if (at >= 0) stack.push(...stack.splice(at, 1));
       }
       const form = (opts.formations && opts.formations[sd]) || START_FORMATION;
+      if(Object.values(form).some(id=>CHAR[id]?.rar==='myth')) s.sides[sd].hasMyth=true;
       for (const k in form) spawnUnit(s, sd, form[k], +k, 'start');
       for(const u of aliveUnits(s,sd)) windShield(s,u); // 시작 편성은 동시에 등장
     }
@@ -10359,6 +10361,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       sides: s.sides.map(x => ({
         ink: x.ink,
         tempInk: x.tempInk,
+        hasMyth: x.hasMyth,
         specialInk: x.specialInk || 0,
         bank: x.bank,
         spring: x.spring,
@@ -12028,7 +12031,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     if (!CHAR[u.cid].summon && !bury) s.sides[u.side].grave.push(u.cid);
     s.sides[1 - u.side].kills++;
     const team = s.sides[u.side];
-    if (!CHAR[u.cid].summon) team.specialInk = (team.specialInk || 0) + 1;
+    if (team.hasMyth && !CHAR[u.cid].summon) team.specialInk = (team.specialInk || 0) + 1;
     ev.push({ t: 'death', uid: u.uid, side: u.side, slot: u.slot, cid: u.cid, specialInk: team.specialInk });
     steel(s, u, ev);
     // 영혼 수확(사령술사): 무대에서 누구든 쓰러질 때마다 영혼 +1
@@ -13078,6 +13081,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         if (!card) return;
         if (dst.hand.length>=RULES.HAND_MAX) ev.push({t:'burn',side,card});
         else {
+          if(card.startsWith('u:') && CHAR[card.slice(2)]?.rar==='myth') dst.hasMyth=true;
           dst.hand.push(card);
           ev.push({t:'transcribe',side,card,handIndex:dst.hand.length-1});
         }
@@ -43781,7 +43785,7 @@ function inkHTML(sdx, max) {
   let h = `<b class="inkn">${sdx.ink + (sdx.tempInk || 0)}</b>`;
   for (let i = 0; i < Math.max(max, sdx.ink); i++) h += `<i class="drop ${i < sdx.ink ? 'on' : ''} ${i >= 5 ? 'extra' : ''}"></i>`;
   for (let i = 0; i < sdx.tempInk; i++) h += `<i class="drop temp on"></i>`;
-  h += '<span class="inkx myth-ink" title="특수 잉크 · 아군 인물 사망 시 1개 획득 (소환물 제외)" aria-label="특수 잉크 '+(sdx.specialInk||0)+'개"><span>특수</span>'+(sdx.specialInk||0)+'</span>';
+  if (sdx.hasMyth) h += '<span class="inkx myth-ink" title="특수 잉크 · 아군 인물 사망 시 1개 획득 (소환물 제외)" aria-label="특수 잉크 '+(sdx.specialInk||0)+'개"><span>특수</span>'+(sdx.specialInk||0)+'</span>';
   if (sdx.bank > 0) h += `<span class="inkx" title="다음 작가 차례에 임시 잉크로 들어옵니다">이월 +${sdx.bank}</span>`;
   if (sdx.spring > 0) h += `<span class="inkx spring" title="작가 차례마다 잉크 +1 더">샘 ${sdx.spring}</span>`;
   return h;
@@ -112206,7 +112210,7 @@ const cleanNick = t =>
       .trim()
       .slice(0, 10),
   myNick = () => (Cloud.user() ? cleanNick(SETTINGS.nick) : ''); // 닉네임은 로그인했을 때만 쓴다
-const NET_DATA = hashStr(JSON.stringify([E.CHARS, E.SPELLS, E.RULES, E.SUPPER_BEATS], (k, v) => (/^(text|traitText|_full|_fullT)$/.test(k) ? undefined : v))); // 게임 파일(인물·마법·규칙)이 같은지 확인
+const NET_DATA = hashStr(JSON.stringify([112, E.CHARS, E.SPELLS, E.RULES, E.SUPPER_BEATS], (k, v) => (/^(text|traitText|_full|_fullT)$/.test(k) ? undefined : v))); // 게임 파일(인물·마법·규칙)이 같은지 확인
 const PEER_PREFIX = 'tornlib-' + NET_PROTO + '-';
 const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function peerOpts() {
@@ -115199,7 +115203,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 111;
+const APP_VERSION = 112;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');

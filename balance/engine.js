@@ -1385,6 +1385,7 @@
     };
     for (let sd = 0; sd < 2; sd++) {
       const deck = opts.decks && opts.decks[sd] ? opts.decks[sd].slice() : BASE_DECK.slice();
+      s.sides[sd].hasMyth = deck.some(id=>id.startsWith('u:') && CHAR[id.slice(2)]?.rar==='myth');
       s.sides[sd].deck = shuffle(s, deck);
       // 모험의 주인공 카드는 첫 손패에 포함한다. 카드 추가나 비용 할인은 없다.
       const focus = s.sides[sd].plan?.debut;
@@ -1393,6 +1394,7 @@
         if (at >= 0) stack.push(...stack.splice(at, 1));
       }
       const form = (opts.formations && opts.formations[sd]) || START_FORMATION;
+      if(Object.values(form).some(id=>CHAR[id]?.rar==='myth')) s.sides[sd].hasMyth=true;
       for (const k in form) spawnUnit(s, sd, form[k], +k, 'start');
       for(const u of aliveUnits(s,sd)) windShield(s,u); // 시작 편성은 동시에 등장
     }
@@ -1813,6 +1815,7 @@
       sides: s.sides.map(x => ({
         ink: x.ink,
         tempInk: x.tempInk,
+        hasMyth: x.hasMyth,
         specialInk: x.specialInk || 0,
         bank: x.bank,
         spring: x.spring,
@@ -3482,7 +3485,7 @@
     if (!CHAR[u.cid].summon && !bury) s.sides[u.side].grave.push(u.cid);
     s.sides[1 - u.side].kills++;
     const team = s.sides[u.side];
-    if (!CHAR[u.cid].summon) team.specialInk = (team.specialInk || 0) + 1;
+    if (team.hasMyth && !CHAR[u.cid].summon) team.specialInk = (team.specialInk || 0) + 1;
     ev.push({ t: 'death', uid: u.uid, side: u.side, slot: u.slot, cid: u.cid, specialInk: team.specialInk });
     steel(s, u, ev);
     // 영혼 수확(사령술사): 무대에서 누구든 쓰러질 때마다 영혼 +1
@@ -4532,6 +4535,7 @@
         if (!card) return;
         if (dst.hand.length>=RULES.HAND_MAX) ev.push({t:'burn',side,card});
         else {
+          if(card.startsWith('u:') && CHAR[card.slice(2)]?.rar==='myth') dst.hasMyth=true;
           dst.hand.push(card);
           ev.push({t:'transcribe',side,card,handIndex:dst.hand.length-1});
         }

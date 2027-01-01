@@ -287,7 +287,7 @@ console.log('OK Asura');
     assert.equal(v.inside,hunter.uid);
     assert.equal(trial.sides[1].specialInk,0);
     cast(trial,'basic',4);
-    assert.equal(trial.sides[1].specialInk,1);
+    assert.equal(trial.sides[1].specialInk,0);
     assert.equal(hunter.maxhp,maxhp+16);
     assert.equal(hunter.atk,atk+4);
   }
@@ -1136,12 +1136,13 @@ console.log('OK Asura');
   let s,g,foe,ev;
 
   // 아군 사망은 그 편에만 누적된다. 소환물, 교대 및 자리 양보는 제외한다.
-  for (const victim of ['mage','skeleton']) {
+  for (const hasMyth of [false,true]) for (const victim of ['mage','skeleton']) {
     const t=start({0:victim,1:'knight'},{0:'warrior',1:'priest'});
+    t.sides[0].hasMyth=hasMyth;
     at(t,0,0).hp=1;
     const events=use(t,at(t,1,0),'basic',{uid:at(t,0,0).uid});
     assert(events.some(e=>e.t==='death'&&e.cid===victim));
-    assert.deepEqual(t.sides.map(x=>x.specialInk),[victim==='mage'?1:0,0]);
+    assert.deepEqual(t.sides.map(x=>x.specialInk),[hasMyth&&victim==='mage'?1:0,0]);
     assert.equal(E.clone(t).sides[0].specialInk,t.sides[0].specialInk);
   }
   for(const id of ['jesus','shakyamuni','celestial']){
@@ -1162,6 +1163,13 @@ console.log('OK Asura');
     E.act(t,play);
     assert.deepEqual([side.ink,side.tempInk,side.specialInk,side.discount],[0,0,1,3]);
   }
+  const mixed=E.newGame({seed:2,decks:[['u:jesus'],['ward']]});
+  assert.deepEqual(E.clone(mixed).sides.map(x=>x.hasMyth),[true,false]);
+  mixed.current='A1';mixed.phase='author';mixed.sides[1].hand=['palimpsest'];mixed.sides[1].ink=3;
+  mixed.sides[0].lastPlayed='u:jesus';
+  E.act(mixed,{type:'card',hand:0,target:{}});
+  assert.equal(mixed.sides[1].hasMyth,true);
+  assert.equal(mixed.sides[1].specialInk,0);
   console.log('OK myth ink');
   // 흉내쟁이는 빌려 온 스킬의 소환 한도를 따른다.
   E.applyBalance({'c.druid.skill.fx.0.2':1});
