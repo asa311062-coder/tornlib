@@ -854,7 +854,7 @@
   }
 
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
-  const FLOWER_DEBUFF = { calm:1, paintY:1, paintB:1, grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
+  const FLOWER_DEBUFF = { dull:1, calm:1, paintY:1, paintB:1, grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
   const COPY_BAN = { shakyamuni:1, jesus:1, celestial:1, newton:1, darwin:1, gogh:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
@@ -867,6 +867,7 @@
     return Object.assign(MIMIC_DEF[cid], { text: CHAR[cid].skill.text });
   }
   const STATUS_CAP = {
+    dull: 1,
     flip: 1,
     mana: 6,
     link: 2,
@@ -919,6 +920,11 @@
 
   // prettier-ignore
   const SPELLS = [
+  { id:'palimpsest', name:'훔친 한 페이지', cat:'자원', cost:1, rar:'rare', tgt:'none', req:'lastPlayed', fx:[['transcribe']], text:'상대가 마지막으로 낸 카드를 복사해 내 손에 넣음 · 증원도 가능' },
+  { id:'whodunit', name:'거짓 증언', cat:'피해', cost:2, rar:'rare', tgt:'deduce', fx:[['verdict','T',32]], text:'적 1명을 지정하고 세 장 중 상대 손패에 있는 카드를 맞히면 32 피해' },
+  { id:'blunt', name:'무딘 칼날', cat:'방해', cost:1, rar:'common', tgt:'none', req:'enemyAny', fx:[['status','enemies','dull',1]], text:'적 모두의 공격력 -1 · 각자 1번 행동할 동안' },
+  { id:'twinFlare', name:'쌍둥이 불꽃', cat:'피해', cost:1, rar:'rare', tgt:'enemyAny', cond:'canKindle', fx:[['kindle','T',2]], text:'적 1명에게 화염 2 부여 · 차례마다 고정 피해 4 · 카엘의 역린과 연계' },
+  { id:'rime', name:'서리 감옥', cat:'방해', cost:2, rar:'rare', tgt:'enemyAny', cond:'frontIce', fx:[['iceTag','T']], text:'앞줄 적 1명을 빙결시켜 다음 차례를 건너뛰게 함' },
   { id:'ember',     name:'불씨',       cat:'피해',     cost:0, rar:'common', tgt:'enemyAny', fx:[['fixed','T',7]],            text:'적 1명에게 7 피해' },
   { id:'fireball',  name:'화염구',     cat:'피해',     cost:2, rar:'common', tgt:'enemyAny', fx:[['fixed','T',24]],           text:'적 1명에게 24 피해' },
   { id:'chain',     name:'번개 사슬',  cat:'피해',     cost:2, rar:'rare',   tgt:'none', req:'enemyFront', fx:[['fixed','enemyFront',13]], text:'앞줄 적 모두에게 13 피해' },
@@ -1347,6 +1353,7 @@
         echo: 0,
         discount: 0,
         lastSpell: null,
+        lastPlayed: null,
         spellGrave: [],
         deck: [],
         hand: [],
@@ -1449,6 +1456,7 @@
         expose: 0,
         silence: 0,
         weaken: 0,
+        dull: 0,
         haste: 0,
         double: 0,
         warcry: 0,
@@ -1580,7 +1588,8 @@
     const b = Math.max(0, u.atk - (u.st.weaken > 0 ? RULES.WEAKEN : 0) + RULES.EMPOWER * u.st.empower_n);
     const faith=u.cid==='elise'?CHAR.elise.devotionMax*Math.max(0,u.hp)/u.maxhp:0;
     const bonus=faith+(u.st.risen?RULES.RISEN_ATK:0)+(u.st.load>=2*RULES.LOAD_STEP?RULES.LOAD_ATK:0)+(u.st.windup?CHAR.coppelia.ult.clockPower:0)+(u.st.pact?CHAR.morgana.skill.pactAtk:0);
-    return u.st.atkup_n || bonus ? Math.round(b*(1+attackBoost(u)+bonus)*10)/10:b;
+    const atk = u.st.atkup_n || bonus ? Math.round(b*(1+attackBoost(u)+bonus)*10)/10:b;
+    return u.st.dull ? Math.max(0,atk-1) : atk;
   }
   /** 하중(천공의 아틀라스)까지 셈한 방어율 */
   const defOf = u => (u.st.load >= RULES.LOAD_STEP ? u.def * (1 + RULES.LOAD_DEF * (u.st.load >= 2*RULES.LOAD_STEP ? 2 : 1)) : u.def);
@@ -1814,6 +1823,7 @@
         echo: x.echo,
         discount: x.discount,
         lastSpell: x.lastSpell,
+        lastPlayed: x.lastPlayed,
         spellGrave: x.spellGrave.slice(),
         deck: x.deck.slice(),
         hand: x.hand.slice(),
@@ -2634,6 +2644,7 @@
     return v;
   }
   function endTurnTimeline(s, id) {
+    if (s.units[id]?.st.dull) s.units[id].st.dull--;
     const e = s.tl[id];
     if (!e) return;
     if (s.pendingExtra === id) {
@@ -2713,9 +2724,28 @@
     const t = list.filter(x => s.units[x.uid] && s.units[x.uid].st.taunt > 0);
     return t.length ? t : list;
   }
+  // 같은 판을 양쪽에서 보거나 미리보기로 다시 열어도 후보와 순서는 같다.
+  // 전투 난수와 분리하며, 정답과 같은 카드를 손에 또 쥐고 있어도 중복을 만들지 않는다.
+  function testimony(s, side) {
+    const foe=s.sides[1-side];
+    if (!foe.hand.length) return [];
+    const local={rng:s.rng ^ 0x769b4b23 ^ foe.authorTurns};
+    const pick=list=>list[Math.floor(rngNext(local)*list.length)];
+    const answer=pick(foe.hand);
+    const cards=[answer];
+    // 같은 종류로 제시해야 증원 혼자만 다른 그림이라 정답이 드러나지 않는다.
+    const pool=answer.startsWith('u:') ? CHARS.filter(c=>!c.summon).map(c=>'u:'+c.id) : SPELLS.map(sp=>sp.id);
+    const others=pool.filter(id=>!foe.hand.includes(id));
+    while (cards.length<3) cards.push(others.splice(Math.floor(rngNext(local)*others.length),1)[0]);
+    return shuffle(local,cards);
+  }
   function targetsFor(s, side, tgt, actorUid, reach, cond) {
     if ((tgt === 'enemy' || tgt === 'enemyAny') && actorUid != null) return tauntFilter(s, targetsFor(s, side, tgt, null, reach, cond), actorUid);
     switch (tgt) {
+      case 'deduce': {
+        if(!s.sides[1-side].hand.length)return [];
+        return enemyTargets(s,side,'ranged').flatMap(uid=>[0,1,2].map(guess=>({uid,guess})));
+      }
       case 'enemy':
         return enemyTargets(s, side, reach).map(u => ({ uid: u }));
       case 'enemyAny': {
@@ -2728,6 +2758,8 @@
             return w.broken > 0 && !w.pressed;
           });
         if (cond === 'noBomb') l = l.filter(u => !s.units[u].st.bomb && !CHAR[s.units[u].cid].passive);
+        if (cond === 'frontIce') l = l.filter(id => s.units[id].slot < 3 && !s.units[id].st.frozen && !CHAR[s.units[id].cid].passive);
+        if (cond === 'canKindle') l = l.filter(id => s.units[id].st.flame < Math.min(SPELL.twinFlare.fx[0][2],CHAR.kael.flameLimit-1));
         if (cond === 'freezable') l = l.filter(id => !s.units[id].st.frozen && !CHAR[s.units[id].cid].passive);
         return l.map(u => ({ uid: u }));
       }
@@ -2911,6 +2943,7 @@
     if (!req) return true;
     if (req === 'enemyFront') return s.board[1 - side].slice(0, 3).some(x => x != null);
     if (req === 'supper') return !s.sides[side].supper && (s.board[side].some(x => x != null && String(x) !== String(s.current) && !CHAR[s.units[x].cid].summon) || s.sides[side].grave.some(c => !CHAR[c].wide));
+    if (req === 'lastPlayed') return !!s.sides[1-side].lastPlayed;
     if (req === 'never') return false; // 대필: 상대가 아직 마법을 쓰지 않음
     if (req === 'anyAble') return s.board[side].some(x => x != null && ableUnit(s.units[x]));
     if (req === 'allyFront') return s.board[side].slice(0, 3).some(x => x != null);
@@ -3308,7 +3341,7 @@
   }
   /** 오려 붙일 수 있는 나쁜 효과 (피카소) */
   const PASTE = ['mark', 'expose', 'silence', 'weaken', 'corrode', 'burn', 'poison', 'frost', 'dirge', 'bounty', 'fear'];
-  const badKinds = u => [...PASTE, 'flame', 'frozen', 'stun', 'xweak', 'broken', 'bomb', 'snare', 'link', 'puppet', 'flower'].filter(k => u.st[k] > 0).length;
+  const badKinds = u => [...PASTE, 'dull', 'flame', 'frozen', 'stun', 'xweak', 'broken', 'bomb', 'snare', 'link', 'puppet', 'flower'].filter(k => u.st[k] > 0).length;
   /** 훔치기(피카소): 이번 행동으로 때린 적마다 공격력을 빼앗는다 */
   function artTheft(s, u, from, kind, ev) {
     const seen = new Set(),
@@ -4496,6 +4529,30 @@
   function applyFx(s, side, fx, ctx, ev) {
     const op = fx[0];
     switch (op) {
+      case 'transcribe': {
+        const dst=s.sides[side], card=s.sides[1-side].lastPlayed;
+        if (!card) return;
+        if (dst.hand.length>=RULES.HAND_MAX) ev.push({t:'burn',side,card});
+        else {
+          dst.hand.push(card);
+          ev.push({t:'transcribe',side,card,handIndex:dst.hand.length-1});
+        }
+        return;
+      }
+      case 'verdict': {
+        const {answer,chosen,correct}=ctx.verdict;
+        ev.push({t:'verdict',side,chosen,answer,correct,uid:ctx.target.uid});
+        if(correct) applyFx(s,side,['fixed','T',ctx.estimate?Math.round(fx[2]/3):fx[2]],ctx,ev);
+        return;
+      }
+      case 'kindle': {
+        const target=s.units[ctx.target.uid], v=target && bearer(s,target,ev);
+        if(!v || shrug(s,v,ev)) return;
+        // 역린의 마지막 한 중첩은 카엘이 직접 쌓는다.
+        const n=Math.min(CHAR.kael.flameLimit-1,Math.max(v.st.flame||0,fx[2]));
+        if(n>v.st.flame) {v.st.flame=n;ev.push({t:'flameStack',uid:v.uid,n});}
+        return;
+      }
       case 'swallow':{
         const u=s.units[ctx.self];
         const prey=fx[1]?aliveUnits(s,1-side).filter(v=>!CHAR[v.cid].summon).sort((x,y)=>x.hp-y.hp||x.slot-y.slot)[0]:s.units[ctx.target.uid];
@@ -5840,6 +5897,7 @@
             u.st.mark +
             u.st.expose +
             u.st.silence +
+            u.st.dull +
             u.st.weaken +
             u.st.corrode +
             (u.st.flame||0) +
@@ -5864,6 +5922,7 @@
             u.st.mark =
             u.st.expose =
             u.st.silence =
+            u.st.dull =
             u.st.weaken =
             u.st.corrode =
             u.st.flame =
@@ -6751,6 +6810,7 @@
       a.uid2 == b.uid2 &&
       a.slot == b.slot &&
       a.grave == b.grave &&
+      a.guess === b.guess &&
       a.card == b.card &&
       a.cards == b.cards &&
       a.layout == b.layout &&
@@ -6820,6 +6880,13 @@
     if (cardCost(s, sd, ci) > inkOf(s, sd)) throw new Error('ink');
     const legal = cardTargets(s, sd, hi);
     if (!legal.some(t => sameTarget(t, a.target))) throw new Error('illegal card target ' + cid + ' ' + JSON.stringify(a.target));
+    let verdict;
+    if(eid==='whodunit'){
+      // 메아리 두 번째 타격도 처음에 고른 답으로 처리한다.
+      const cards=testimony(s,sd), chosen=cards[a.target.guess];
+      const answer=cards.find(id=>s.sides[1-sd].hand.includes(id));
+      verdict={answer,chosen,correct:!!s.estimateGuess || chosen===answer};
+    }
     side.hand.splice(hi, 1);
     let cost = cardCost(s, sd, ci);
     if (ci.kind === 'unit') side.summoned = (side.summoned || 0) + 1;
@@ -6829,6 +6896,7 @@
     side.ink -= cost;
     if (ci.specialCost) side.specialInk -= ci.specialCost;
     ev.push({ t: 'cardPlay', side: sd, card: cid, copy: ci.copy, specialInk: side.specialInk, hand: hi, target: a.target, ink: side.ink, temp: side.tempInk });
+    side.lastPlayed = cid;
     if (s.stats) s.stats.plays[sd].push(cid);
     if (ci.kind === 'unit') {
       if (side.discount && ci.rar !== 'myth') {
@@ -6842,7 +6910,7 @@
       side.lastSpell = eid;
       // 주문 각인(마검사): 이번 피해 마법에 각인한 마검사들의 공격력을 더한다 (메아리로 두 번 나가면 두 번 다)
       let eng = 0;
-      if (ci.spell.fx.some(f => f[0] === 'fixed') && side.engrave && side.engrave.length) {
+      if (ci.spell.fx.some(f => f[0] === 'fixed' || (f[0] === 'verdict' && verdict.correct)) && side.engrave && side.engrave.length) {
         const by = side.engrave.filter(x => s.units[x]);
         eng = Math.round(by.reduce((acc, x) => acc + effAtk(s.units[x]), 0));
         side.engrave = [];
@@ -6853,7 +6921,7 @@
           if (s.phase === 'over') break;
           ev.push({ t: 'echo', side: sd, card: cid });
         }
-        const ctx = { self: null, target: Object.assign({}, a.target), bonus: 0, spell: eid, engrave: eng };
+        const ctx = { self: null, target: Object.assign({}, a.target), bonus: 0, spell: eid, engrave: eng, verdict, estimate:s.estimateGuess };
         for (const f of ci.spell.fx) {
           if (s.phase === 'over') break;
           applyFx(s, sd, f, ctx, ev);
@@ -6987,6 +7055,7 @@
         st.mark * 1.5 -
         st.expose * 3 -
         st.silence * (2.5 + (u.ult >= ultMaxOf(u) ? 7 : 0)) -
+        (st.dull||0) * 1.1 -
         st.weaken * 2 +
         st.haste * 2.2 +
         (u.guard ? 2 : 0) +
@@ -7338,6 +7407,7 @@
         )
           ? 5
           : -2;
+      case 'palimpsest':
       case 'recall':
         return 3.2;
       case 'invite': {
@@ -7393,11 +7463,23 @@
     if (plays.length) return plays.find(a => (a.target.slot < 3) === (CHAR[cid].row === 'front')) || plays[0];
     if (side.authorTurns === 1) return acts.find(a => a.type === 'end');
   }
+  // AI는 정답 여부를 미리 시험하지 않는다. 기대 피해로 대상을 고르고 후보 번호는 무작위로 고정한다.
+  function aiCandidates(s,rand) {
+    const list=legalActions(s);
+    if(!list.some(a=>a.target?.guess!=null))return list;
+    const guess=Math.floor(rand()*3);
+    return list.filter(a=>a.target?.guess==null||a.target.guess===guess);
+  }
+  function trialAct(c,a){
+    if(a.target?.guess==null)return act(c,a);
+    c.estimateGuess=true;
+    try{return act(c,a);}finally{delete c.estimateGuess;}
+  }
   function aiChoose(s, rand, opts) {
     opts = opts || {};
     rand = rand || Math.random;
     const noise = opts.noise != null ? opts.noise : 0.6;
-    const acts = legalActions(s);
+    const acts = aiCandidates(s,rand);
     const debut = adventureDebut(s, acts);
     if (debut) return debut;
     if (!acts.length) return null;
@@ -7412,7 +7494,7 @@
       else {
         const c = clone(s);
         try {
-          act(c, a);
+          trialAct(c, a);
         } catch (e) {
           continue;
         }
@@ -7459,7 +7541,7 @@
         const a = aiChoose(c, rand, { noise: 0 });
         if (!a) break;
         try {
-          act(c, a);
+          trialAct(c, a);
         } catch (e) {
           break;
         }
@@ -7477,7 +7559,7 @@
     opts = opts || {};
     rand = rand || Math.random;
     const P = Object.assign({}, AI_SMART, opts.smart || {});
-    const acts = legalActions(s);
+    const acts = aiCandidates(s,rand);
     const debut = adventureDebut(s, acts);
     if (debut) return debut;
     if (acts.length <= 1) return acts[0] || null;
@@ -7497,7 +7579,7 @@
         const c = clone(s);
         c.rng = (rand() * 4294967296) | 0;
         try {
-          act(c, a);
+          trialAct(c, a);
         } catch (e) {
           continue;
         }
@@ -7536,7 +7618,7 @@
         const c = determinize(clone(s), sd, seeds[k] + 7);
         const rr = makeRng(seeds[k] ^ 0x5bd1e995);
         try {
-          act(c, x.a);
+          trialAct(c, x.a);
         } catch (e) {
           x.bad = true;
           continue;
@@ -8616,6 +8698,7 @@
     mark: '표식 횟수',
     expose: '약점 노출 횟수',
     silence: '침묵 횟수',
+    dull: '무딘 칼날 지속',
     weaken: '약화 지속',
     corrode: '부식 지속',
     burn: '화상 횟수',
@@ -8671,6 +8754,8 @@
       [2, '피해', 'pct', 0, 10],
       [3, '공격 횟수', 'cnt', 1, 10],
     ],
+    verdict: [[2, '정답 피해', 'num', 0, 200]],
+    kindle: [[2, '화염 중첩', 'cnt', 1, 2]],
     fixed: [[2, '피해', 'num', 0, 200]],
     shield: [[2, '방어막', 'num', 0, 200]],
     heal: [[2, '회복', 'num', 0, 200]],
@@ -8923,6 +9008,7 @@
           const names = {oath:'맹세',rush:'가속',hour:'전체 가속',delayClock:'적 감속',tardy:'시계 감속'};
           return add(path+'.'+i+'.3',f,3,names[f[2]]+' 지속','act',1,12,{sec,text,whole:true});
         }
+        if (f[0] === 'status' && f[2] === 'dull') return add(path+'.'+i+'.3', f, 3, STATUS_NAME.dull, 'act', 1, 12, {sec,text,whole:true,say:n=>[n+'번']});
         if (f[0] === 'status' && STATUS_NAME[f[2]]) return add(`${path}.${i}.3`, f, 3, STATUS_NAME[f[2]], 'act', 1, 12, { sec, text, whole: true });
         if (f[0] === 'sunCost' && !f[1]) return; // 0은 남은 체력을 모두 쓴다는 뜻
         for (const [k, name, kind, min, max] of FX_ARGS[f[0]] || [])
@@ -9180,6 +9266,7 @@
     summonCost,
     inkCost,
     cardTargets,
+    testimony,
     cardInfo,
     predictTimeline,
     barOf,

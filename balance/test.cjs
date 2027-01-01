@@ -4,6 +4,90 @@ const assert=require('node:assert/strict');
 const E=require('./engine.js');
 const sim=require('./sim.js');
 const heroes=E.CHARS.filter(c=>!c.summon);
+// v109 · 마지막으로 낸 카드, 세 후보, 공격력과 상태 지속
+{
+  const fresh=()=>{
+    const t=E.newGame({seed:47,first:0,formations:[{0:'kael',1:'warrior'},{0:'warrior',3:'archer'}]});
+    E.advance(t);
+    return t;
+  };
+  const play=(t,id,target={},sd=0)=>{
+    t.current='A'+sd;t.phase='author';
+    Object.assign(t.sides[sd],{hand:[id],ink:9});
+    return E.act(t,{type:'card',hand:0,target});
+  };
+  const t=fresh(), [me,foe]=t.sides, uid=t.board[1][0], rear=t.board[1][3];
+  me.hand=['palimpsest','whodunit'];me.ink=9;
+  assert(!E.cardTargets(t,0,0).length);
+  assert(E.cardTargets(t,0,1).length && !foe.lastPlayed);
+  play(t,'u:mage',{slot:4},1);
+  assert.equal(foe.lastPlayed,'u:mage');
+  play(t,'palimpsest');
+  assert.deepEqual(me.hand,['u:mage']);
+  assert.equal(t.units[t.board[1][4]].cid,'mage');
+  play(t,'ember',{uid:t.board[0][0]},1);
+  play(t,'palimpsest');
+  assert.deepEqual(me.hand,['ember']);
+  assert.deepEqual(foe.spellGrave,['ember']);
+  me.hand=['whodunit'];
+  assert.equal(E.cardTargets(t,0,0).length,0);
+  for(const hand of [['ward'],['ember','ember'],['u:mage','u:mage'],['u:mage','u:mage','ember'],['ward','delay','inkpot']]){
+    foe.hand=hand;
+    const before=t.rng, options=E.cardTargets(t,0,0).filter(a=>a.uid===uid);
+    assert.equal(before,t.rng);
+    assert.deepEqual(E.cardTargets(E.clone(t),0,0).filter(a=>a.uid===uid),options);
+    const cards=E.testimony(t,0);
+    assert.equal(t.rng,before);
+    assert.deepEqual(E.testimony(E.clone(t),0),cards);
+    assert.equal(new Set(cards).size,3);
+    assert.equal(cards.filter(id=>hand.includes(id)).length,1);
+    assert.equal(options.length,3);
+    for(const target of options){
+      const c=E.clone(t), hp=c.units[uid].hp, ok=hand.includes(cards[target.guess]);
+      const ev=E.act(c,{type:'card',hand:0,target});
+      assert.equal(c.units[uid].hp,hp-(ok?32:0));
+      assert.equal(ev.find(e=>e.t==='verdict').correct,ok);
+      assert.equal(ev.find(e=>e.t==='verdict').chosen,cards[target.guess]);
+      assert.deepEqual(c.sides[1].hand,hand);
+      assert.equal(c.sides[0].ink,me.ink-2);
+    }
+  }
+  assert.throws(()=>E.act(t,{type:'card',hand:0,target:{uid,guess:3}}));
+  for(let i=0;i<3;i++){
+    const trial=E.clone(t);trial.units[uid].hp=4;
+    const a=E.aiChoose(trial,()=>(i+.5)/3,{noise:0});
+    assert.equal(a.target.guess,i);
+  }
+  const echo=E.clone(t);
+  echo.sides[0].echo=1;
+  const guess=E.testimony(t,0).findIndex(id=>foe.hand.includes(id));
+  const ev=E.act(echo,{type:'card',hand:0,target:{uid,guess}});
+  assert.deepEqual(ev.filter(e=>e.t==='verdict').map(e=>e.correct),[true,true]);
+  const actNext=(c,id)=>{
+    c.phase='ready';c.current=null;
+    Object.assign(c.tl[id],{av:0,seq:-1e9});
+    return E.advance(c);
+  };
+  const c=fresh(), u=c.units[uid], back=c.units[rear], a=E.effAtk(u), b=E.effAtk(back);
+  play(c,'blunt');play(c,'blunt');
+  assert.equal(E.effAtk(u),a-1);assert.equal(E.effAtk(back),b-1);
+  actNext(c,uid);assert.equal(E.effAtk(u),a-1);
+  E.act(c,E.legalActions(c).find(x=>x.kind==='basic'));
+  assert.equal(E.effAtk(u),a);assert.equal(E.effAtk(back),b-1);
+  play(c,'cleanrain',{},1);assert.equal(E.effAtk(back),b);
+  play(c,'twinFlare',{uid});assert.equal(u.st.flame,2);assert.equal(u.st.burn,0);
+  const hp=u.hp;actNext(c,uid);assert.equal(hp-u.hp,E.CHAR.kael.flameDmg);
+  const k=c.board[0][0];actNext(c,k);c.sides[0].ink=5;
+  const strike=E.act(c,{type:'unit',kind:'skill',target:{uid}});
+  assert(strike.some(e=>e.t==='flameStack'&&e.n===3));assert.equal(u.st.flame,0);
+  const f=fresh();
+  assert.throws(()=>play(f,'rime',{uid:rear}));
+  play(f,'rime',{uid});assert.equal(f.units[uid].st.frozen,1);
+  actNext(f,uid);assert.equal(f.units[uid].st.frozen,0);assert.equal(f.phase,'ready');
+  console.log('OK five spells');
+}
+
+
 
 for(const d of E.AI_DECKS)assert(E.rareOk(d.chars),d.id);
 
@@ -457,7 +541,7 @@ console.log('OK Asura');
 
 // Adventure progression and recommended decks
 {
- const chars=new Set(E.BASE_UNLOCK_CHARS),spells=new Set([...E.BASE_SPELLS,'bubble','iceTag']);
+ const chars=new Set(E.BASE_UNLOCK_CHARS),spells=new Set([...E.BASE_SPELLS,'bubble','iceTag','palimpsest','whodunit','blunt','twinFlare','rime']);
  const stages=E.ADV_STAGES,main=stages.filter(s=>!s.bonus);
  assert.equal(new Set(stages.map(s=>s.id)).size,stages.length);
  assert.equal(new Set(E.AI_DECKS.map(d=>d.id)).size,E.AI_DECKS.length);
