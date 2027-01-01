@@ -16444,7 +16444,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     chars:["rogue","warrior","cutpurse","engineer","archer","bard"],
     spells:["haste","haste","double","assault","fireball","fireball","ward","invite","heallight","heallight","delay","revive","meteor","siphon"],
     plan:{"core":["cutpurse","engineer"],"setup":[],"hold":["double"]} },
-  { id:'frostfang', name:"쌍월의 사냥", edition:'신규', desc:"살로메가 화상을, 유키가 서리를 남긴다. 두 효과가 겹친 적에게 오르트로스의 마지막 폭발을 맞힌다.",
+  { id:'frostfang', name:"쌍월의 사냥", edition:'신규', desc:"살로메가 불을 붙인 적에게 푸른 늑대의 스킬로 서리 5를 채운다. 화상과 빙결이 겹친 순간에 일식과 월식을 쓰면 마지막 폭발이 강해진다.",
     chars:["bannerman","pyro","yukionna","priest","wind","orthros"],
     spells:["invite","invite","revelation","iceTag","cinders","fieldBlizzard","double","haste","bomb","bomb","ward","fireball","manuscript","expose"],
     plan:{"core":["yukionna","orthros"],"setup":["fieldBlizzard","manuscript","expose"],"hold":["iceTag","cinders","double"]} },
@@ -16476,10 +16476,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     chars:["vampire","duelist","spiritcaller","heimdall","bannerman","morgana"],
     spells:["invite","taunt","mirror","fieldForest","fieldMoon","double","haste","haste","bomb","bomb","fireball","fireball","ward","manuscript"],
     plan:{"core":["heimdall","morgana"],"setup":["taunt","fieldForest","fieldMoon","manuscript"],"hold":["double"]} },
-  { id:'firstsnow', name:"설원의 매복", edition:'신규', desc:"에올이 후열을 끌어내면 유키가 앞줄에 서리를 쌓는다. 오르트로스의 얼음 차례에 맞춰 먹잇감을 얼리자.",
+  { id:'firstsnow', name:'설원의 매복', edition:'보완', desc:'에올이 끌어낸 적에게 유키와 눈보라로 서리를 쌓자. 레이나드와 바통을 터치한 붉은 늑대가 추격하고, 가속으로 푸른 늑대가 곧바로 덮친다.',
     chars:["rogue","wind","yukionna","bard","pyro","orthros"],
-    spells:["invite","revelation","iceTag","iceTag","fieldBlizzard","double","haste","delay","execute","bubble","fireball","fireball","manuscript","expose"],
-    plan:{"core":["yukionna","orthros"],"setup":["fieldBlizzard","manuscript","expose"],"hold":["iceTag","double","execute"]} },
+    spells:["invite","invite","haste","haste","fireball","fireball","manuscript","manuscript","fieldMoon","fieldBlizzard","fieldBlizzard","double","baton","baton"],
+    plan:{"core":["orthros","yukionna"],"setup":["invite","manuscript","fieldMoon","fieldBlizzard"],"hold":["double"]} },
   { id:'reprise', name:"용의 앙코르", edition:'신규', desc:"지크가 합류하면 아리아와 오르페가 차례를 몰아준다. 강화에 필요한 스킬과 궁극기를 빠르게 채우는 용의 군단 변형이다.",
     chars:["bannerman","wind","conductor","marshal","bard","dragoon"],
     spells:["invite","invite","double","double","swift","warcry","haste","haste","expose","fieldMoon","bomb","fireball","fireball","manuscript"],
@@ -16561,7 +16561,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     chars:['bannerman','pyro','igniter','druid','priest','mortis'],
     spells:['expose','expose','fieldBlaze','fieldBlaze','delay','ward','ward','bomb','cinders','haste','haste','fireball','fireball','manuscript'],
     plan:{core:['igniter'],setup:['fieldBlaze','manuscript'],hold:['expose']} },
-  { id:'chessboard', name:'거울 나라의 체스판', edition:'신규', desc:'롤랑의 깃발로 카드 병정을 지켜 하얀 기사까지 지키자. 기사가 두 번 더 공격하면 비숍이나 룩이 된다. 앨리스는 바통 터치로 3잉크에 부르자.',
+  { id:'chessboard', name:'거울 나라의 체스판', edition:'신규', desc:'바통 터치로 앨리스를 부르고 롤랑에게 깃발을 꽂아 병정을 지킨다. 하얀 기사가 두 번 공격하면 비숍이나 룩으로 승급한다.',
     chars:['vampire','bannerman','spiritcaller','alice','coppelia','scribe'],
     spells:['invite','invite','baton','baton','haste','haste','ward','taunt','inspire','barrier','fireball','fireball','bubble','manuscript'],
     plan:{core:['alice'],setup:['invite','manuscript'],hold:['inspire']} },
@@ -16685,14 +16685,31 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     chars:['alchemist','knight','pyro','gogh','marshal','mage'],
     spells:['invite','invite','haste','haste','manuscript','manuscript','fireball','fireball','inspire','inspire','double','ward','meteor','chain'],
     plan:{core:['gogh'],setup:['manuscript','invite'],hold:['inspire','double']} },
+  // 앨리스의 2차 승급 · 오르트로스의 속성 교대
+  { id:'queensbeat', name:'여왕의 앙코르', edition:'신규', desc:'초대장으로 앨리스를 찾고 병정을 부를 두 칸을 남긴다. 병정이 나오면 아리아로 앨리스를 지휘하고 코펠리아의 합주로 말들을 한 번 더 움직인다.',
+    chars:["elise","scribe","coppelia","alice","conductor","bard"],
+    spells:["invite","invite","haste","haste","fireball","fireball","manuscript","manuscript","inspire","inspire","fieldMoon","fieldMoon","baton","baton"],
+    plan:{"core":["alice","coppelia"],"setup":["invite","manuscript","fieldMoon"],"hold":["inspire"]} },
+  { id:'ivorykeep', name:'백색 요새', edition:'신규', desc:'캐서린의 방어막과 결계로 회복할 수 없는 병정을 지킨다. 병정에게 신속을 걸고 하얀 기사가 되면 가속으로 두 번째 공격을 앞당긴다.',
+    chars:["paladin","scribe","coppelia","alice","conductor","bard"],
+    spells:["invite","invite","haste","haste","fireball","fireball","manuscript","manuscript","inspire","fieldMoon","fieldMoon","ward","barrier","swift"],
+    plan:{"core":["alice","coppelia"],"setup":["invite","manuscript","fieldMoon"],"hold":["inspire"]} },
+  { id:'solstice', name:'태엽 늑대의 사냥', edition:'신규', desc:'가웨인과 바통을 터치해 오르트로스를 앞줄에 세운다. 붉은 늑대가 불을 붙이면 코펠리아의 합주로 차례를 당겨 푸른 늑대의 스킬로 같은 적을 얼리자.',
+    chars:["knight","scribe","coppelia","orthros","pyro","priest"],
+    spells:["invite","invite","haste","haste","fireball","fireball","manuscript","manuscript","fieldMoon","fieldBlizzard","fieldBlizzard","double","baton","baton"],
+    plan:{"core":["orthros"],"setup":["invite","manuscript","fieldMoon","fieldBlizzard"],"hold":["double"]} },
+  { id:'lookingmoon', name:'거울 속 쌍월', edition:'신규', desc:'엘리제를 바통 터치로 오르트로스와 교대해 앨리스의 병정 두 칸을 남긴다. 늑대가 적을 얼리면 승급이 한 번 남은 말에 가속을 쓰자.',
+    chars:["elise","scribe","coppelia","alice","orthros","pyro"],
+    spells:["invite","invite","haste","haste","fireball","fireball","manuscript","manuscript","inspire","inspire","fieldMoon","fieldMoon","baton","baton"],
+    plan:{"core":["alice","orthros"],"setup":["invite","manuscript","fieldMoon"],"hold":["haste"]} },
 ];
   /** 정석덱의 갈래 — 밸런스 시뮬레이션에서 갈래끼리의 상성을 볼 때 쓴다 */
   // prettier-ignore
   const DECK_KINDS = [
   ['격파덱', ['belltower', 'crescendo', 'chainmail', 'breaker', 'siege', 'spirit', 'forge', 'shackle']],
-  ['속도덱', ['overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber', 'drumbeat']],
-  ['방어덱', ['soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr', 'noryang']],
-  ['주력 딜러덱', ['bodhi', 'stillpond', 'thirdday', 'upperroom', 'firmament', 'pleiades', 'yellowhouse', 'wheatfield', 'beagle', 'descent', 'principia', 'heavysky', 'guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
+  ['속도덱', ['queensbeat', 'solstice', 'overture', 'winding', 'quickmint', 'daybreak', 'cadence', 'sundial', 'gale', 'shadow', 'cavalry', 'thunder', 'circus', 'legion', 'vanguard', 'unison', 'echochamber', 'drumbeat']],
+  ['방어덱', ['ivorykeep', 'soliloquy', 'bloodoath', 'watchtower', 'vigil', 'bulwark', 'fortress', 'mirrorwall', 'riposte', 'roundtable', 'martyr', 'noryang']],
+  ['주력 딜러덱', ['lookingmoon', 'bodhi', 'stillpond', 'thirdday', 'upperroom', 'firmament', 'pleiades', 'yellowhouse', 'wheatfield', 'beagle', 'descent', 'principia', 'heavysky', 'guernica', 'lever', 'oneblade', 'relativity', 'prodigy', 'twelveships', 'halfcut', 'slowlight', 'critmass', 'wetquill', 'sonata', 'fullsail', 'bluethief', 'bathtub', 'sunmirror', 'chessboard', 'titan', 'redmoon', 'sunrise', 'sixshot', 'firstlight', 'redvow', 'clockwork', 'echoart', 'reprise', 'finale', 'crimson', 'dragon', 'petal', 'spellblade', 'inkflood', 'casino', 'oracle', 'asuraroad', 'sixblades', 'graildragon', 'highroller']],
   ['암살덱', ['lonehunt', 'tidal', 'alleyshot', 'ransom', 'firstsnow', 'pursuit', 'crossfire', 'deadeye', 'fogblade', 'bloodmoon']],
   ['광역·디버프덱', ['wildfire', 'vault', 'lastbell', 'lastvigil', 'frostfang', 'winterink', 'thaw', 'seedstorm', 'blight', 'frostlock', 'inferno', 'storm', 'puppet', 'necro', 'gravethrone', 'twinfate', 'soulbarrage', 'countdown', 'thunderlaw', 'scars']],
 ];
@@ -115498,7 +115515,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 113;
+const APP_VERSION = 114;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');

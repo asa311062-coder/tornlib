@@ -1369,3 +1369,28 @@ console.log('OK Asura');
  assert.equal(hits(use(s,w,'ult',2)).find(h=>h.eclipse)?.eclipse,'normal');
  console.log('OK v113',counts);
 }
+
+// v114 · 모든 추천 덱이 선발 순서 그대로 편성되고 대진표에 한 번씩 등장해야 한다.
+{
+  const ids = E.AI_DECKS.map(d => d.id);
+  assert.equal(ids.length, 2 * sim.LAP);
+  assert.deepEqual(E.DECK_KINDS.flatMap(([,group]) => group).sort(), ids.slice().sort());
+  const lap = Array.from({length:sim.LAP}, (_,i) => sim.pair('deck',i).sides.map(d=>d.id)).flat();
+  assert.deepEqual(lap.sort(), ids.slice().sort());
+  for (const {id,chars,spells,plan} of E.AI_DECKS) {
+    assert.equal(chars.length,6,id);
+    assert.equal(new Set(chars).size,6,id);
+    assert(chars.every(k => E.CHAR[k] && !E.CHAR[k].summon),id);
+    assert.deepEqual(E.startersOf(chars),chars.slice(0,3),id);
+    assert.equal(spells.length,14,id);
+    for (const k of new Set(spells)) {
+      assert(E.SPELL[k],id+' '+k);
+      const max=['epic','legend'].includes(E.SPELL[k].rar)?1:2;
+      assert(spells.filter(x=>x===k).length<=max,id+' '+k);
+    }
+    assert(plan.core.every(k=>chars.includes(k)),id);
+    assert([...plan.setup,...plan.hold].every(k=>spells.includes(k)),id);
+  }
+  assert(E.AI_DECKS.some(d=>d.plan.core.includes('alice')&&d.plan.core.includes('orthros')));
+  console.log('OK recommended decks',ids.length);
+}
