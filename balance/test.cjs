@@ -1321,3 +1321,51 @@ console.log('OK Asura');
   assert(!s.units[g.uid]);assert.equal(hits(ev,'skyfall').length,2);
   console.log('OK myth gods');
 }
+
+// v113 · 거울 나라의 두 승급과 쌍둥이 늑대
+{
+ const next=(s,u)=>{s.current=null;s.phase='ready';s.tl[u.uid]={av:0,seq:-1e9};return E.advance(s);};
+ const start=(mine,seed)=>{const s=E.newGame({seed,formations:[mine,{0:'warrior',1:'warrior',2:'warrior',3:'archer',4:'archer',5:'archer'}]});
+   s.phase='ready';s.stats=null;
+   for(const v of E.aliveUnits(s,1)){v.tough=v.toughMax=0;v.hp=v.maxhp=500+v.slot;}
+   return s;};
+ const use=(s,u,kind,slot=0)=>{
+   s.current=String(u.uid);s.phase='unit';u.ult=E.ultMaxOf(u);s.sides[u.side].ink=5;
+   return E.act(s,{type:'unit',kind,target:{uid:s.board[1][slot]}});
+ };
+ const counts={whitebishop:0,whiterook:0};
+ for(let seed=1;seed<=128;seed++){
+   const s=start({4:'alice'},seed),alice=s.units[s.board[0][4]],n=E.raiseSummon(s,alice,'whiteknight',[]);
+   next(s,n);assert.equal(n.st.march,1);
+   n.st.frozen=1;next(s,n);assert.equal(n.st.march,1);
+   use(s,alice,'ult');assert.equal(n.st.march,1);
+   const cloned=structuredClone(s),ev=next(s,n),p=ev.find(e=>e.t==='promote'),v=s.units[p.uid];
+   assert.equal(next(cloned,cloned.units[n.uid]).find(e=>e.t==='promote').cid,v.cid);
+   assert.equal(v.slot,n.slot);assert.equal(v.owner,alice.uid);assert(!s.tl[n.uid]&&s.tl[v.uid]);
+   counts[v.cid]++;
+   const before=alice.shield;
+   s.units[s.board[1][0]].hp=1;
+   const seq=next(s,v),hits=seq.filter(e=>e.t==='hit'&&e.src===v.uid&&e.kind==='basic');
+   assert.equal(hits.length,2);
+   assert.equal(hits[1].uid,s.board[1][v.cid==='whitebishop'?4:3]);
+   assert.equal(alice.shield-before,v.cid==='whiterook'?8:0);
+   assert(!seq.some(e=>e.t==='promote'));
+   assert.equal(use(s,alice,'ult',1).filter(e=>e.t==='chessMove').length,2);
+   alice.hp=1;alice.shield=0;s.current='A1';s.phase='author';Object.assign(s.sides[1],{hand:['fireball'],ink:5});
+   E.act(s,{type:'card',hand:0,target:{uid:alice.uid}});
+   assert(!s.units[v.uid]&&!s.tl[v.uid]);
+ }
+ assert(counts.whitebishop>0&&counts.whiterook>0);
+ const s=start({1:'orthros'},2),w=s.units[s.board[0][1]],t=s.units[s.board[1][0]];
+ const hits=seq=>seq.filter(e=>e.t==='hit'&&e.src===w.uid);
+ assert.equal(hits(use(s,w,'basic')).length,1);
+ assert.equal(t.st.burn,2);assert.equal(E.elementOf(w),'ice');
+ const seq=use(s,w,'skill');
+ assert(t.st.frozen);assert(hits(seq)[0].crit);assert.equal(E.elementOf(w),'fire');
+ assert.equal(hits(use(s,w,'skill')).length,2);
+ assert.equal(hits(use(s,w,'ult')).find(h=>h.eclipse)?.eclipse,'fusion');
+ use(s,w,'basic',1);use(s,w,'basic',1);
+ assert.equal(s.units[s.board[1][1]].st.frost,3);
+ assert.equal(hits(use(s,w,'ult',2)).find(h=>h.eclipse)?.eclipse,'normal');
+ console.log('OK v113',counts);
+}

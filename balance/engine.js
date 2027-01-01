@@ -533,11 +533,11 @@
     skill:{name:'지각이야!',tgt:'ally',fx:[['gift','T','rush',2],['gift','fastest','delayClock',2]],text:'2행동 동안 아군 한 명 속도 +30 · 가장 빠른 적 속도 -20'},
     ult:{name:'이상한 나라의 시간',tgt:'none',fx:[['gift','allies','hour',2],['gift','enemies','delayClock',2]],text:'2행동 동안 아군 전체 속도 +20 · 적 전체 속도 -20'} },
   { id:'orthros',name:'쌍둥이 늑대',rar:'epic',row:'front',reach:'melee',cost:5,hp:32,atk:15,def:.09,spd:106,trait:'twins',
-    traitName:'쌍성의 사냥',traitText:'행동 후 불 ↔ 얼음 교대. 불은 화상 상태 적에게 50% 추가 공격 1회, 얼음은 빙결 적에게 확정 치명타',
-    basic:{name:'불꽃 송곳니',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
+    traitName:'쌍성의 사냥',traitText:'행동 후 불 ↔ 얼음 교대. 불은 화상·서리·빙결 중 하나라도 있으면 50% 추가타 1회. 얼음은 화상 적에게 서리 2 추가, 빙결 적에게 확정 치명타',
+    basic:{name:'불꽃 송곳니',tgt:'enemy',fx:[['dmg','T',1],['status','T','burn',2]],text:'적 1명에게 100% 피해 + 화상 2'},
     skill:{name:'붉은 늑대',tgt:'enemy',fx:[['dmg','T',1.5],['status','T','burn',3]],text:'150% 피해 + 화상 3 · 행동 후 얼음으로 교대'},
-    iceBasic:{name:'서리 송곳니',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
-    iceSkill:{name:'푸른 늑대',tgt:'enemy',fx:[['dmg','T',1.2],['frost','T',3]],text:'120% 피해 + 서리 3 · 행동 후 불로 교대'},
+    iceBasic:{name:'서리 송곳니',tgt:'enemy',fx:[['frost','T',1],['dmg','T',1]],text:'서리 1 부여 후 100% 피해 · 화상 적은 서리 2 추가'},
+    iceSkill:{name:'푸른 늑대',tgt:'enemy',fx:[['frost','T',3],['dmg','T',1.2]],text:'서리 3 부여 후 120% 피해 · 화상 적은 서리 2 추가로 즉시 빙결'},
     ult:{name:'일식과 월식',tgt:'enemyAny',fx:[['dmg','T',0.25,10],['eclipse','T']],text:'적 한 명에게 25%씩 10회 + 100% 폭발 · 화상과 서리 또는 빙결이 함께 있으면 폭발 160%'} },
   { id:'morgana',name:'생명의 대가',rar:'epic',row:'back',reach:'ranged',cost:5,hp:38.3,atk:11,def:.08,spd:103,trait:'chalice',
     traitName:'붉은 성배',traitText:'아군이 실제로 잃은 체력의 35%를 혈액으로 저장 (최대 72)',
@@ -560,8 +560,8 @@
   // 참고: 체스의 폰 승급 · 거울 나라의 앨리스(하얀 기사)
   { id:'alice', name:'체스 소녀', rar:'epic', row:'back', reach:'ranged', cost:5, hp:38, atk:13, def:0.08, spd:106,
     basic:{ name:'비숍의 사선', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
-    skill:{ name:'병정 행진', tgt:'none', ink:1, req:'raiseRoom', fx:[['raise','pawn',2]], text:'카드 병정 소환 (최대 2명) · 약하지만 3번 행동하면 하얀 기사로 승급' },
-    ult:{ name:'체크메이트', tgt:'enemyAny', fx:[['checkmate',1.8,0.7]], text:'뒷줄 포함 적 1명에게 공격력 180% 피해 + 내 병정·기사 하나마다 70% 피해' } },
+    skill:{ name:'병정 행진', tgt:'none', ink:1, req:'raiseRoom', fx:[['raise','pawn',2]], text:'카드 병정 소환 (최대 2명) · 3번 행동하면 하얀 기사, 이후 2번 공격하면 하얀 비숍 또는 하얀 룩 (각 50%)' },
+    ult:{ name:'체크메이트', tgt:'enemyAny', fx:[['checkmate',1.8,0.7]], text:'뒷줄 포함 적 1명에게 공격력 180% 피해 + 내 체스 말 하나마다 70% 피해' } },
   // ── 전설 인물 ── 정말로 살았던 사람들. 한 편성에 한 명뿐이고 영웅과는 함께 둘 수 없다 (teamLimit)
   { id:'musashi', name:'이천일류 검호', rar:'legend', row:'front', reach:'melee', cost:5, hp:37, atk:15, def:0.12, spd:110, trait:'dread',
     full:'미야모토 무사시', years:'1584 – 1645',
@@ -657,8 +657,16 @@
     traitName:'승급', traitText:'3번 행동하면 하얀 기사로 승급. 앨리스가 쓰러지면 함께 사라짐',
     basic:{ name:'하트 창', tgt:'enemy', fx:[['dmg','T',1]], text:'체력이 가장 낮은 적을 알아서 공격 (공격력 100%)' },
     skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
+  { id:'whitebishop', name:'하얀 비숍', summon:true, auto:true, noHeal:true, row:'front', reach:'ranged', cost:0, hp:46, atk:20, def:0.08, spd:116,
+    traitName:'거울 굴절', traitText:'체력이 가장 낮은 적을 노리고 그 대각선의 적 1명까지 관통. 앨리스와 함께 사라짐',
+    basic:{ name:'보랏빛 굴절', tgt:'enemyAny', fx:[['dmg','T',1.1],['chessLine',.8]], text:'뒷줄 포함 체력이 가장 낮은 적에게 110% 피해. 대각선에서 체력이 가장 낮은 적 1명에게 80% 피해' },
+    skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
+  { id:'whiterook', name:'하얀 룩', summon:true, auto:true, noHeal:true, row:'front', reach:'melee', cost:0, hp:58, atk:18, def:0.16, spd:108,
+    traitName:'캐슬링', traitText:'같은 열을 꿰뚫고 앨리스에게 방어막 8 부여. 앨리스와 함께 사라짐',
+    basic:{ name:'성채 돌진', tgt:'enemy', fx:[['dmg','T',1],['chessLine',.65],['shield','owner',8]], text:'공격할 수 있는 적 중 체력이 가장 낮은 적에게 100%, 바로 뒤 적에게 65% 피해. 앨리스에게 방어막 8' },
+    skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
   { id:'whiteknight', name:'하얀 기사', summon:true, auto:true, noHeal:true, row:'front', reach:'melee', cost:0, hp:48, atk:17, def:0.1, spd:114,
-    traitName:'도약', traitText:'앞줄을 뛰어넘어 뒷줄도 공격. 앨리스가 쓰러지면 함께 사라짐',
+    traitName:'도약', traitText:'뒷줄까지 도약. 2번 공격하면 하얀 비숍 또는 하얀 룩으로 승급 (각 50%). 앨리스와 함께 사라짐',
     basic:{ name:'나이트 도약', tgt:'enemyAny', fx:[['dmg','T',1]], text:'뒷줄 포함 체력이 가장 낮은 적을 알아서 공격 (공격력 100%)' },
     skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
 ];
@@ -696,7 +704,7 @@
   billy:['fire',45], leviathan:['water',75], faust:['dark',45],  gilgamesh:['light',45], kael:['fire',45], phoenix:['fire',45], atlas:['earth',100],
   heimdall:['light',60], lumi:['ice',30], orthros:['fire',45], morgana:['dark',45],
   engineer:['thunder',30], conductor:['wind',45], cutpurse:['dark',30], turret:['thunder',35],
-  skeleton:['dark',20], hunter:['ice',30], igniter:['fire',30], alice:['rock',45], pawn:['rock',15], whiteknight:['rock',30],
+  skeleton:['dark',20], hunter:['ice',30], igniter:['fire',30], alice:['rock',45], pawn:['rock',15], whiteknight:['rock',30], whitebishop:['rock',30], whiterook:['rock',45],
   musashi:['dark',60], einstein:['light',45], mozart:['fire',45], yisunsin:['water',60],
 };
   CHARS.forEach(c => {
@@ -774,7 +782,8 @@
     ['elise','ult','lostPower',0.7,'잃은 체력 비례 피해','pct',0,3],
     ['hunter','trait','loneUp',1,'외톨이 적에게 주는 피해','more',0,5],
     ['igniter','skill','dirgeHit',3,'장송 1중첩의 남은 피해','num',0,20],
-    ['alice','skill','march',3,'승급까지 행동 횟수','cnt',1,9],
+    ['alice','skill','crown',2,'기사 승급까지 공격 횟수','cnt',1,9],
+    ['alice','skill','march',3,'병정 승급까지 행동 횟수','cnt',1,9],
     ['musashi','skill','cutLine',.25,'즉사 기준 체력','pct',0,1],
     ['atlas','trait','secondHit',.5,'두 칸 모두 맞을 때 두 번째 피해','pct',0,1],
     ['kael','trait','flameDmg',4,'화염: 차례마다 피해','num',0,60,v=>['고정 피해 '+v]],
@@ -790,7 +799,8 @@
     ['lumi','skill','rushSpeed',30,'아군 속도 증가','num',0,100],
     ['lumi','skill','enemySlow',20,'적 속도 감소 · 궁극기 공통','num',0,70,v=>['-'+v]],
     ['lumi','ult','teamSpeed',20,'아군 속도 증가','num',0,100,v=>['+'+v]],
-    ['orthros','trait','fireHit',.5,'화상 대상 추가 공격','pct',0,4],
+    ['orthros','trait','coldBonus',2,'화상 대상 추가 서리','num',0,5],
+    ['orthros','trait','fireHit',.5,'화상·서리·빙결 대상 추가 공격','pct',0,4],
     ['orthros','ult','burst',1,'기본 폭발','pct',0,6],
     ['orthros','ult','fusion',1.6,'화상과 서리 동시 폭발','pct',0,8],
     ['morgana','trait','storeRate',0.35,'혈액 저장 비율','pct',0,1],
@@ -1071,7 +1081,9 @@
   '외톨이':'상하좌우 네 칸에 자기 편이 아무도 없는 인물 (대각선은 치지 않음). 소환물이나 허수아비가 붙어 있어도 외톨이가 아니다.',
   '점화':'남은 피해를 미리 당겨 터뜨린다. 화상은 남은 횟수만큼, 독은 다 떨어질 때까지의 합, 장송은 1중첩에 3으로 센다. 방어율은 무시하고 방어막에는 막힌다.',
   '카드 병정':'체력 26 · 공격 6. 체력이 가장 낮은 적을 알아서 공격하고, 3번 행동하면 하얀 기사가 된다. 얼거나 덫에 걸려 쉰 차례는 세지 않는다. 회복할 수 없고, 앨리스가 쓰러지면 사라진다.',
-  '하얀 기사':'체력 48 · 공격 17. 뒷줄까지 뛰어들어 체력이 가장 낮은 적을 공격한다. 회복할 수 없고, 앨리스가 쓰러지면 사라진다.',
+  '하얀 기사':'체력 48 · 공격 17. 뒷줄까지 도약한다. 자신의 차례에 2번 공격하면 하얀 비숍 또는 하얀 룩으로 승급한다 (각 50%). 모든 말은 회복할 수 없고 앨리스와 함께 사라진다.',
+  '하얀 비숍':'체력 46 · 공격 20. 체력이 가장 낮은 적에게 110% 피해. 그 대각선의 적 중 체력이 가장 낮은 1명에게 80% 피해. 회복 불가 · 앨리스와 함께 사라진다.',
+  '하얀 룩':'체력 58 · 공격 18. 한 열의 앞뒤 적에게 각각 100%, 65% 피해를 주고 앨리스에게 방어막 8을 준다. 회복 불가 · 앨리스와 함께 사라진다.',
   '숨은 덫':'상대에게는 어느 칸인지 보이지 않는다. 증원·소환·부활·자리 옮기기로 그 칸에 들어오면 발동하고 사라진다. 이미 서 있던 인물에게는 발동하지 않는다.',
   '덫에 걸림':'다음 차례를 쉰다.',
   '바통 터치':'돌아온 인물은 체력만 기억하고 효과와 게이지는 사라진다. 다시 내려면 증원 비용이 든다. 거인왕은 이 마법으로 나올 수 없다.',
@@ -2406,19 +2418,21 @@
       resolveFU(s, ev);
     }
     if (s.units[u.uid]) afterSimpleAct(s, u, ev);
-    if (u.cid === 'pawn' && s.units[u.uid] && s.phase !== 'over') marchPawn(s, u, ev);
+    if ((u.cid === 'pawn' || (u.cid === 'whiteknight' && tg)) && s.units[u.uid] && s.phase !== 'over') marchPiece(s, u, ev);
     ev.push({ t: 'endTurn', actor: id });
     s.current = null;
     if (s.phase !== 'over') s.phase = 'ready';
   }
-  /** 카드 병정: 행동할 때마다 한 칸 나아가고, 끝까지 가면 그 자리에서 하얀 기사로 바뀐다 */
-  function marchPawn(s, u, ev) {
-    const max = CHAR.alice.skill.march;
+  // 자동 행동에서만 승급한다. 체크메이트 지원, 빙결, 덫은 세지 않는다.
+  function marchPiece(s, u, ev) {
+    const knight = u.cid === 'whiteknight';
+    const max = knight ? CHAR.alice.skill.crown : CHAR.alice.skill.march;
     ev.push({ t: 'march', uid: u.uid, n: ++u.st.march, max });
     if (u.st.march < max) return;
     if (u.linkTo != null) unlink(s, u, ev, 'promote');
     removeUnit(s, u);
-    const k = spawnUnit(s, u.side, 'whiteknight', u.slot, 'raise');
+    const cid = !knight ? 'whiteknight' : rngNext(s) < .5 ? 'whitebishop' : 'whiterook';
+    const k = spawnUnit(s, u.side, cid, u.slot, 'raise');
     k.owner = u.owner;
     ev.push({ t: 'promote', uid: k.uid, from: u.uid, side: k.side, slot: k.slot, cid: k.cid, hp: k.hp });
   }
@@ -3174,6 +3188,10 @@
         return ctx.target && ctx.target.uid != null && s.units[ctx.target.uid] ? [ctx.target.uid] : [];
       case 'self':
         return ctx.self != null && s.units[ctx.self] ? [ctx.self] : [];
+      case 'owner': {
+        const owner = s.units[ctx.self]?.owner;
+        return s.units[owner] ? [owner] : [];
+      }
       case 'belly': {
         const id=s.units[ctx.self]?.st.prey;
         return id&&s.units[id]?[id]:[];
@@ -4379,9 +4397,10 @@
     ev.push({ t: 'stun', uid: u.uid });
   }
   /** 서리 쌓기. 5가 되면 얼어붙고 서리는 0. 이미 얼어 있으면 쌓이지 않는다. */
-  function addFrost(s, u, n, ev) {
+  function addFrost(s, u, n, ev, coldBonus=0) {
     u = bearer(s, u, ev);
     if (!u || u.st.frozen || u.st.shoulder || shrug(s, u, ev)) return;
+    if(u.st.burn) n+=coldBonus;
     u.st.frost = Math.min(RULES.FROST_MAX, u.st.frost + n);
     ev.push({ t: 'status', uid: u.uid, key: 'frost', n, total: u.st.frost });
     if (u.st.frost >= RULES.FROST_MAX) {
@@ -4675,9 +4694,24 @@
         applyFx(s,side,['dmg','enemies',CHAR.morgana.ult.moonAtk],{...ctx,volley:0},ev);
         ctx.bonus=base;return;
       }
+      case 'chessLine': {
+        // 첫 타격으로 대상이 사라져도 원래 칸을 기준으로 관통한다.
+        const at=ctx.targetSlot, bishop=s.units[ctx.self]?.cid==='whitebishop';
+        if(at==null) return;
+        const next=enemyTargets(s,side,'ranged').map(id=>s.units[id])
+          .filter(v=>v.uid!==ctx.target.uid && (bishop
+            ? slotRow(v.slot)!==slotRow(at) && Math.abs(slotCol(v.slot)-slotCol(at))===1
+            : v.slot===at+3))
+          .sort((a,b)=>a.hp-b.hp || a.slot-b.slot)[0];
+        if(next) applyFx(s,side,['dmg','T',fx[1]],{...ctx,target:{uid:next.uid},bonus:0,splash:true},ev);
+        return;
+      }
       case 'eclipse':{
         const t=s.units[ctx.target.uid];if(!t)return;
-        applyFx(s,side,['dmg','T',t.st.burn&&(t.st.frost||t.st.frozen)?CHAR.orthros.ult.fusion:CHAR.orthros.ult.burst],ctx,ev);
+        const fusion=!!(t.st.burn&&(t.st.frost||t.st.frozen)), start=ev.length;
+        applyFx(s,side,['dmg','T',fusion?CHAR.orthros.ult.fusion:CHAR.orthros.ult.burst],ctx,ev);
+        const blast=ev.slice(start).find(e=>e.t==='hit' && e.src===ctx.self && e.kind==='ult');
+        if(blast)blast.eclipse=fusion?'fusion':'normal';
         return;
       }
       case 'bubble':
@@ -5062,7 +5096,7 @@
         return;
       }
       case 'checkmate': {
-        // 앨리스: 병정·기사가 한 명씩 뛰어들고 마지막에 앨리스가 끝낸다. 대상이 쓰러지면 체력이 가장 낮은 적으로
+        // 앨리스: 체스 말이 하나씩 뛰어들고 마지막에 앨리스가 끝낸다. 대상이 쓰러지면 체력이 가장 낮은 적으로
         const src = s.units[ctx.self];
         let t = ctx.target.uid;
         [...summonsOf(s, src.uid).sort((a, b) => a.slot - b.slot), src].forEach((piece, i) => {
@@ -5775,7 +5809,9 @@
         return;
       }
       case 'frost': {
-        for (const t of select(s, side, fx[1], ctx)) addFrost(s, s.units[t], fx[2], ev);
+        const wolf=s.units[ctx.self];
+        const bonus=wolf?.cid==='orthros' && wolf.st.blue ? CHAR.orthros.coldBonus : 0;
+        for (const t of select(s, side, fx[1], ctx)) addFrost(s, s.units[t], fx[2], ev, bonus);
         return;
       }
       case 'shatter': {
@@ -6603,7 +6639,7 @@
     };
     const quarry=s.units[ctx.target.uid];
     const held=u.st.prey;
-    const fiery=u.cid==='orthros'&&!u.st.blue&&quarry?.st.burn;
+    const fiery=u.cid==='orthros'&&!u.st.blue&&quarry && (quarry.st.burn || quarry.st.frost || quarry.st.frozen);
     const ev0 = ev.length;
     for (let r = 0; r < reps; r++) {
       if (r > 0) {
@@ -7979,7 +8015,7 @@
     chars:['bannerman','pyro','igniter','druid','priest','mortis'],
     spells:['expose','expose','fieldBlaze','fieldBlaze','delay','ward','ward','bomb','cinders','haste','haste','fireball','fireball','manuscript'],
     plan:{core:['igniter'],setup:['fieldBlaze','manuscript'],hold:['expose']} },
-  { id:'chessboard', name:'거울 나라의 체스판', edition:'신규', desc:'롤랑의 깃발로 카드 병정을 지켜 하얀 기사로 승급시킨다. 실피의 강화는 병정에게도 닿는다. 앨리스는 바통 터치로 3잉크에 부르자.',
+  { id:'chessboard', name:'거울 나라의 체스판', edition:'신규', desc:'롤랑의 깃발로 카드 병정을 지켜 하얀 기사까지 지키자. 기사가 두 번 더 공격하면 비숍이나 룩이 된다. 앨리스는 바통 터치로 3잉크에 부르자.',
     chars:['vampire','bannerman','spiritcaller','alice','coppelia','scribe'],
     spells:['invite','invite','baton','baton','haste','haste','ward','taunt','inspire','barrier','fireball','fireball','bubble','manuscript'],
     plan:{core:['alice'],setup:['invite','manuscript'],hold:['inspire']} },
@@ -8508,7 +8544,7 @@
   {"id":"hero_soliloquy","hp":1.01,"fields":[],"level":10,"ch":8,"foe":"결말을 지우는 극작가","name":"막이 내리기 전","desc":"방어막을 먼저 벗겨야 독백을 끊을 수 있다. 파우스트가 두 번 움직이기 전에 피해를 입혀라.","deck":"soliloquy","face":"faust"},
   {"id":"hero_lonehunt","hp":0.88,"fields":[],"level":8,"ch":3,"foe":"겨울 하늘의 사냥꾼","name":"외톨이 사냥","desc":"상하좌우에 아군이 없는 인물은 오리온에게 두 배로 맞는다. 붙어 서되, 뭉친 자리에 떨어질 불바다와 눈보라도 대비하자.","deck":"lonehunt","face":"hunter"},
   {"id":"hero_wildfire","hp":0.88,"fields":[],"level":9,"ch":5,"foe":"불씨를 세는 거인","name":"재가 될 때까지","desc":"쌓인 화상과 독과 장송은 수르트가 한꺼번에 터뜨린다. 많이 쌓인 아군부터 정화하자.","deck":"wildfire","face":"igniter"},
-  {"id":"hero_chessboard","hp":1.15,"fields":[],"level":10,"ch":8,"foe":"거울 너머의 소녀","name":"거울 나라의 체스판","desc":"카드 병정은 세 번 움직이면 하얀 기사가 된다. 병정을 먼저 치울지, 앨리스를 쓰러뜨려 한꺼번에 없앨지 고르자.","deck":"chessboard","face":"alice","boss":true},
+  {"id":"hero_chessboard","hp":1.15,"fields":[],"level":10,"ch":8,"foe":"거울 너머의 소녀","name":"거울 나라의 체스판","desc":"카드 병정은 세 번 움직이면 하얀 기사가 된다. 기사가 두 번 공격해 비숍이나 룩이 되기 전에 앨리스를 노리자.","deck":"chessboard","face":"alice","boss":true},
   {"id":"hero_oneblade","hp":1,"fields":[],"level":10,"ch":7,"foe":"예순 번을 이긴 검호","name":"일필휘지","desc":"무사시의 발도술은 체력이 25% 이하인 아군을 한칼에 쓰러뜨린다. 다친 아군부터 회복하고, 두려움이 셋 쌓이기 전에 정화하자.","deck":"oneblade","face":"musashi","boss":true},
   {"id":"hero_prodigy","hp":1,"fields":[],"level":10,"ch":6,"foe":"붉은 막 뒤의 신동","name":"극장의 신동","desc":"아군의 차례가 줄줄이 이어질수록 모차르트의 음악이 멀리 번진다. 가속과 당기기로 상대 차례 사이에 끼어들어 마디를 끊자.","deck":"prodigy","face":"mozart","boss":true},
   {"id":"hero_twelveships","hp":1,"fields":[],"level":10,"ch":7,"foe":"안개 속의 통제사","name":"열두 척의 바다","desc":"이순신은 우리 인물이 더 많을수록 단단해지고, 같은 기술에는 금세 적응한다. 여러 인물의 기술을 번갈아 쓰고, 결의가 쌓이기 전에 이순신부터 쓰러뜨리자.","deck":"twelveships","face":"yisunsin","boss":true},
@@ -8746,7 +8782,8 @@
     aria: [[2,'피해','pct',0,10],[3,'같은 마디의 다른 적 하나당 피해','pct',0,5],[4,'남은 잉크 하나당 피해','num',0,30]],
     crane: [[2,'사격 한 번의 피해','pct',0,10],[3,'열세 하나당 사격 한 번의 피해','pct',0,5]],
     rally: [[2,'방어막','num',0,200],[3,'결의·열세 하나당 방어막','num',0,60],[4,'차례 당김','pct',0,1],[5,'결의·열세 하나당 차례 당김','pct',0,1]],
-    checkmate: [[1,'앨리스의 피해','pct',0,10],[2,'병정·기사 하나당 피해','pct',0,10]],
+    chessLine: [[1,'관통 피해','pct',0,4]],
+    checkmate: [[1,'앨리스의 피해','pct',0,10],[2,'체스 말 하나당 피해','pct',0,10]],
     hurl:[[1,'던져진 적 피해','pct',0,10],[2,'충돌한 적 피해','pct',0,10]],
     quake:[[1,'준비 후 피해','pct',0,10]],
     royal:[[2,'검 한 자루당 피해','pct',0,5],[3,'상하좌우 피해','pct',0,3]],
@@ -9076,6 +9113,7 @@
         const main = part==='trait', obj = main ? c : c[part];
         const text = [id+'.'+part];
         if (key==='enemySlow'||key==='conductPower') text.push(id+'.ult');
+        if (key==='crown') text.push('whiteknight.trait','kw.하얀 기사');
         if (key==='march') text.push('pawn.trait','kw.카드 병정');
         if (key==='dirgeHit') text.push('kw.점화');
         const title = {basic:'기본기',skill:'전투 스킬',ult:'궁극기'}[part];

@@ -9079,11 +9079,11 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     skill:{name:'지각이야!',tgt:'ally',fx:[['gift','T','rush',2],['gift','fastest','delayClock',2]],text:'2행동 동안 아군 한 명 속도 +30 · 가장 빠른 적 속도 -20'},
     ult:{name:'이상한 나라의 시간',tgt:'none',fx:[['gift','allies','hour',2],['gift','enemies','delayClock',2]],text:'2행동 동안 아군 전체 속도 +20 · 적 전체 속도 -20'} },
   { id:'orthros',name:'쌍둥이 늑대',rar:'epic',row:'front',reach:'melee',cost:5,hp:32,atk:15,def:.09,spd:106,trait:'twins',
-    traitName:'쌍성의 사냥',traitText:'행동 후 불 ↔ 얼음 교대. 불은 화상 상태 적에게 50% 추가 공격 1회, 얼음은 빙결 적에게 확정 치명타',
-    basic:{name:'불꽃 송곳니',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
+    traitName:'쌍성의 사냥',traitText:'행동 후 불 ↔ 얼음 교대. 불은 화상·서리·빙결 중 하나라도 있으면 50% 추가타 1회. 얼음은 화상 적에게 서리 2 추가, 빙결 적에게 확정 치명타',
+    basic:{name:'불꽃 송곳니',tgt:'enemy',fx:[['dmg','T',1],['status','T','burn',2]],text:'적 1명에게 100% 피해 + 화상 2'},
     skill:{name:'붉은 늑대',tgt:'enemy',fx:[['dmg','T',1.5],['status','T','burn',3]],text:'150% 피해 + 화상 3 · 행동 후 얼음으로 교대'},
-    iceBasic:{name:'서리 송곳니',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
-    iceSkill:{name:'푸른 늑대',tgt:'enemy',fx:[['dmg','T',1.2],['frost','T',3]],text:'120% 피해 + 서리 3 · 행동 후 불로 교대'},
+    iceBasic:{name:'서리 송곳니',tgt:'enemy',fx:[['frost','T',1],['dmg','T',1]],text:'서리 1 부여 후 100% 피해 · 화상 적은 서리 2 추가'},
+    iceSkill:{name:'푸른 늑대',tgt:'enemy',fx:[['frost','T',3],['dmg','T',1.2]],text:'서리 3 부여 후 120% 피해 · 화상 적은 서리 2 추가로 즉시 빙결'},
     ult:{name:'일식과 월식',tgt:'enemyAny',fx:[['dmg','T',0.25,10],['eclipse','T']],text:'적 한 명에게 25%씩 10회 + 100% 폭발 · 화상과 서리 또는 빙결이 함께 있으면 폭발 160%'} },
   { id:'morgana',name:'생명의 대가',rar:'epic',row:'back',reach:'ranged',cost:5,hp:38.3,atk:11,def:.08,spd:103,trait:'chalice',
     traitName:'붉은 성배',traitText:'아군이 실제로 잃은 체력의 35%를 혈액으로 저장 (최대 72)',
@@ -9106,8 +9106,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   // 참고: 체스의 폰 승급 · 거울 나라의 앨리스(하얀 기사)
   { id:'alice', name:'체스 소녀', rar:'epic', row:'back', reach:'ranged', cost:5, hp:38, atk:13, def:0.08, spd:106,
     basic:{ name:'비숍의 사선', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
-    skill:{ name:'병정 행진', tgt:'none', ink:1, req:'raiseRoom', fx:[['raise','pawn',2]], text:'카드 병정 소환 (최대 2명) · 약하지만 3번 행동하면 하얀 기사로 승급' },
-    ult:{ name:'체크메이트', tgt:'enemyAny', fx:[['checkmate',1.8,0.7]], text:'뒷줄 포함 적 1명에게 공격력 180% 피해 + 내 병정·기사 하나마다 70% 피해' } },
+    skill:{ name:'병정 행진', tgt:'none', ink:1, req:'raiseRoom', fx:[['raise','pawn',2]], text:'카드 병정 소환 (최대 2명) · 3번 행동하면 하얀 기사, 이후 2번 공격하면 하얀 비숍 또는 하얀 룩 (각 50%)' },
+    ult:{ name:'체크메이트', tgt:'enemyAny', fx:[['checkmate',1.8,0.7]], text:'뒷줄 포함 적 1명에게 공격력 180% 피해 + 내 체스 말 하나마다 70% 피해' } },
   // ── 전설 인물 ── 정말로 살았던 사람들. 한 편성에 한 명뿐이고 영웅과는 함께 둘 수 없다 (teamLimit)
   { id:'musashi', name:'이천일류 검호', rar:'legend', row:'front', reach:'melee', cost:5, hp:37, atk:15, def:0.12, spd:110, trait:'dread',
     full:'미야모토 무사시', years:'1584 – 1645',
@@ -9203,8 +9203,16 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     traitName:'승급', traitText:'3번 행동하면 하얀 기사로 승급. 앨리스가 쓰러지면 함께 사라짐',
     basic:{ name:'하트 창', tgt:'enemy', fx:[['dmg','T',1]], text:'체력이 가장 낮은 적을 알아서 공격 (공격력 100%)' },
     skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
+  { id:'whitebishop', name:'하얀 비숍', summon:true, auto:true, noHeal:true, row:'front', reach:'ranged', cost:0, hp:46, atk:20, def:0.08, spd:116,
+    traitName:'거울 굴절', traitText:'체력이 가장 낮은 적을 노리고 그 대각선의 적 1명까지 관통. 앨리스와 함께 사라짐',
+    basic:{ name:'보랏빛 굴절', tgt:'enemyAny', fx:[['dmg','T',1.1],['chessLine',.8]], text:'뒷줄 포함 체력이 가장 낮은 적에게 110% 피해. 대각선에서 체력이 가장 낮은 적 1명에게 80% 피해' },
+    skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
+  { id:'whiterook', name:'하얀 룩', summon:true, auto:true, noHeal:true, row:'front', reach:'melee', cost:0, hp:58, atk:18, def:0.16, spd:108,
+    traitName:'캐슬링', traitText:'같은 열을 꿰뚫고 앨리스에게 방어막 8 부여. 앨리스와 함께 사라짐',
+    basic:{ name:'성채 돌진', tgt:'enemy', fx:[['dmg','T',1],['chessLine',.65],['shield','owner',8]], text:'공격할 수 있는 적 중 체력이 가장 낮은 적에게 100%, 바로 뒤 적에게 65% 피해. 앨리스에게 방어막 8' },
+    skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
   { id:'whiteknight', name:'하얀 기사', summon:true, auto:true, noHeal:true, row:'front', reach:'melee', cost:0, hp:48, atk:17, def:0.1, spd:114,
-    traitName:'도약', traitText:'앞줄을 뛰어넘어 뒷줄도 공격. 앨리스가 쓰러지면 함께 사라짐',
+    traitName:'도약', traitText:'뒷줄까지 도약. 2번 공격하면 하얀 비숍 또는 하얀 룩으로 승급 (각 50%). 앨리스와 함께 사라짐',
     basic:{ name:'나이트 도약', tgt:'enemyAny', fx:[['dmg','T',1]], text:'뒷줄 포함 체력이 가장 낮은 적을 알아서 공격 (공격력 100%)' },
     skill:{ name:'—', tgt:'none', fx:[], text:'없음' }, ult:{ name:'—', tgt:'none', fx:[], text:'없음' } },
 ];
@@ -9242,7 +9250,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   billy:['fire',45], leviathan:['water',75], faust:['dark',45],  gilgamesh:['light',45], kael:['fire',45], phoenix:['fire',45], atlas:['earth',100],
   heimdall:['light',60], lumi:['ice',30], orthros:['fire',45], morgana:['dark',45],
   engineer:['thunder',30], conductor:['wind',45], cutpurse:['dark',30], turret:['thunder',35],
-  skeleton:['dark',20], hunter:['ice',30], igniter:['fire',30], alice:['rock',45], pawn:['rock',15], whiteknight:['rock',30],
+  skeleton:['dark',20], hunter:['ice',30], igniter:['fire',30], alice:['rock',45], pawn:['rock',15], whiteknight:['rock',30], whitebishop:['rock',30], whiterook:['rock',45],
   musashi:['dark',60], einstein:['light',45], mozart:['fire',45], yisunsin:['water',60],
 };
   CHARS.forEach(c => {
@@ -9320,7 +9328,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ['elise','ult','lostPower',0.7,'잃은 체력 비례 피해','pct',0,3],
     ['hunter','trait','loneUp',1,'외톨이 적에게 주는 피해','more',0,5],
     ['igniter','skill','dirgeHit',3,'장송 1중첩의 남은 피해','num',0,20],
-    ['alice','skill','march',3,'승급까지 행동 횟수','cnt',1,9],
+    ['alice','skill','crown',2,'기사 승급까지 공격 횟수','cnt',1,9],
+    ['alice','skill','march',3,'병정 승급까지 행동 횟수','cnt',1,9],
     ['musashi','skill','cutLine',.25,'즉사 기준 체력','pct',0,1],
     ['atlas','trait','secondHit',.5,'두 칸 모두 맞을 때 두 번째 피해','pct',0,1],
     ['kael','trait','flameDmg',4,'화염: 차례마다 피해','num',0,60,v=>['고정 피해 '+v]],
@@ -9336,7 +9345,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ['lumi','skill','rushSpeed',30,'아군 속도 증가','num',0,100],
     ['lumi','skill','enemySlow',20,'적 속도 감소 · 궁극기 공통','num',0,70,v=>['-'+v]],
     ['lumi','ult','teamSpeed',20,'아군 속도 증가','num',0,100,v=>['+'+v]],
-    ['orthros','trait','fireHit',.5,'화상 대상 추가 공격','pct',0,4],
+    ['orthros','trait','coldBonus',2,'화상 대상 추가 서리','num',0,5],
+    ['orthros','trait','fireHit',.5,'화상·서리·빙결 대상 추가 공격','pct',0,4],
     ['orthros','ult','burst',1,'기본 폭발','pct',0,6],
     ['orthros','ult','fusion',1.6,'화상과 서리 동시 폭발','pct',0,8],
     ['morgana','trait','storeRate',0.35,'혈액 저장 비율','pct',0,1],
@@ -9617,7 +9627,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   '외톨이':'상하좌우 네 칸에 자기 편이 아무도 없는 인물 (대각선은 치지 않음). 소환물이나 허수아비가 붙어 있어도 외톨이가 아니다.',
   '점화':'남은 피해를 미리 당겨 터뜨린다. 화상은 남은 횟수만큼, 독은 다 떨어질 때까지의 합, 장송은 1중첩에 3으로 센다. 방어율은 무시하고 방어막에는 막힌다.',
   '카드 병정':'체력 26 · 공격 6. 체력이 가장 낮은 적을 알아서 공격하고, 3번 행동하면 하얀 기사가 된다. 얼거나 덫에 걸려 쉰 차례는 세지 않는다. 회복할 수 없고, 앨리스가 쓰러지면 사라진다.',
-  '하얀 기사':'체력 48 · 공격 17. 뒷줄까지 뛰어들어 체력이 가장 낮은 적을 공격한다. 회복할 수 없고, 앨리스가 쓰러지면 사라진다.',
+  '하얀 기사':'체력 48 · 공격 17. 뒷줄까지 도약한다. 자신의 차례에 2번 공격하면 하얀 비숍 또는 하얀 룩으로 승급한다 (각 50%). 모든 말은 회복할 수 없고 앨리스와 함께 사라진다.',
+  '하얀 비숍':'체력 46 · 공격 20. 체력이 가장 낮은 적에게 110% 피해. 그 대각선의 적 중 체력이 가장 낮은 1명에게 80% 피해. 회복 불가 · 앨리스와 함께 사라진다.',
+  '하얀 룩':'체력 58 · 공격 18. 한 열의 앞뒤 적에게 각각 100%, 65% 피해를 주고 앨리스에게 방어막 8을 준다. 회복 불가 · 앨리스와 함께 사라진다.',
   '숨은 덫':'상대에게는 어느 칸인지 보이지 않는다. 증원·소환·부활·자리 옮기기로 그 칸에 들어오면 발동하고 사라진다. 이미 서 있던 인물에게는 발동하지 않는다.',
   '덫에 걸림':'다음 차례를 쉰다.',
   '바통 터치':'돌아온 인물은 체력만 기억하고 효과와 게이지는 사라진다. 다시 내려면 증원 비용이 든다. 거인왕은 이 마법으로 나올 수 없다.',
@@ -10952,19 +10964,21 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       resolveFU(s, ev);
     }
     if (s.units[u.uid]) afterSimpleAct(s, u, ev);
-    if (u.cid === 'pawn' && s.units[u.uid] && s.phase !== 'over') marchPawn(s, u, ev);
+    if ((u.cid === 'pawn' || (u.cid === 'whiteknight' && tg)) && s.units[u.uid] && s.phase !== 'over') marchPiece(s, u, ev);
     ev.push({ t: 'endTurn', actor: id });
     s.current = null;
     if (s.phase !== 'over') s.phase = 'ready';
   }
-  /** 카드 병정: 행동할 때마다 한 칸 나아가고, 끝까지 가면 그 자리에서 하얀 기사로 바뀐다 */
-  function marchPawn(s, u, ev) {
-    const max = CHAR.alice.skill.march;
+  // 자동 행동에서만 승급한다. 체크메이트 지원, 빙결, 덫은 세지 않는다.
+  function marchPiece(s, u, ev) {
+    const knight = u.cid === 'whiteknight';
+    const max = knight ? CHAR.alice.skill.crown : CHAR.alice.skill.march;
     ev.push({ t: 'march', uid: u.uid, n: ++u.st.march, max });
     if (u.st.march < max) return;
     if (u.linkTo != null) unlink(s, u, ev, 'promote');
     removeUnit(s, u);
-    const k = spawnUnit(s, u.side, 'whiteknight', u.slot, 'raise');
+    const cid = !knight ? 'whiteknight' : rngNext(s) < .5 ? 'whitebishop' : 'whiterook';
+    const k = spawnUnit(s, u.side, cid, u.slot, 'raise');
     k.owner = u.owner;
     ev.push({ t: 'promote', uid: k.uid, from: u.uid, side: k.side, slot: k.slot, cid: k.cid, hp: k.hp });
   }
@@ -11720,6 +11734,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         return ctx.target && ctx.target.uid != null && s.units[ctx.target.uid] ? [ctx.target.uid] : [];
       case 'self':
         return ctx.self != null && s.units[ctx.self] ? [ctx.self] : [];
+      case 'owner': {
+        const owner = s.units[ctx.self]?.owner;
+        return s.units[owner] ? [owner] : [];
+      }
       case 'belly': {
         const id=s.units[ctx.self]?.st.prey;
         return id&&s.units[id]?[id]:[];
@@ -12925,9 +12943,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     ev.push({ t: 'stun', uid: u.uid });
   }
   /** 서리 쌓기. 5가 되면 얼어붙고 서리는 0. 이미 얼어 있으면 쌓이지 않는다. */
-  function addFrost(s, u, n, ev) {
+  function addFrost(s, u, n, ev, coldBonus=0) {
     u = bearer(s, u, ev);
     if (!u || u.st.frozen || u.st.shoulder || shrug(s, u, ev)) return;
+    if(u.st.burn) n+=coldBonus;
     u.st.frost = Math.min(RULES.FROST_MAX, u.st.frost + n);
     ev.push({ t: 'status', uid: u.uid, key: 'frost', n, total: u.st.frost });
     if (u.st.frost >= RULES.FROST_MAX) {
@@ -13221,9 +13240,24 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         applyFx(s,side,['dmg','enemies',CHAR.morgana.ult.moonAtk],{...ctx,volley:0},ev);
         ctx.bonus=base;return;
       }
+      case 'chessLine': {
+        // 첫 타격으로 대상이 사라져도 원래 칸을 기준으로 관통한다.
+        const at=ctx.targetSlot, bishop=s.units[ctx.self]?.cid==='whitebishop';
+        if(at==null) return;
+        const next=enemyTargets(s,side,'ranged').map(id=>s.units[id])
+          .filter(v=>v.uid!==ctx.target.uid && (bishop
+            ? slotRow(v.slot)!==slotRow(at) && Math.abs(slotCol(v.slot)-slotCol(at))===1
+            : v.slot===at+3))
+          .sort((a,b)=>a.hp-b.hp || a.slot-b.slot)[0];
+        if(next) applyFx(s,side,['dmg','T',fx[1]],{...ctx,target:{uid:next.uid},bonus:0,splash:true},ev);
+        return;
+      }
       case 'eclipse':{
         const t=s.units[ctx.target.uid];if(!t)return;
-        applyFx(s,side,['dmg','T',t.st.burn&&(t.st.frost||t.st.frozen)?CHAR.orthros.ult.fusion:CHAR.orthros.ult.burst],ctx,ev);
+        const fusion=!!(t.st.burn&&(t.st.frost||t.st.frozen)), start=ev.length;
+        applyFx(s,side,['dmg','T',fusion?CHAR.orthros.ult.fusion:CHAR.orthros.ult.burst],ctx,ev);
+        const blast=ev.slice(start).find(e=>e.t==='hit' && e.src===ctx.self && e.kind==='ult');
+        if(blast)blast.eclipse=fusion?'fusion':'normal';
         return;
       }
       case 'bubble':
@@ -13608,7 +13642,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         return;
       }
       case 'checkmate': {
-        // 앨리스: 병정·기사가 한 명씩 뛰어들고 마지막에 앨리스가 끝낸다. 대상이 쓰러지면 체력이 가장 낮은 적으로
+        // 앨리스: 체스 말이 하나씩 뛰어들고 마지막에 앨리스가 끝낸다. 대상이 쓰러지면 체력이 가장 낮은 적으로
         const src = s.units[ctx.self];
         let t = ctx.target.uid;
         [...summonsOf(s, src.uid).sort((a, b) => a.slot - b.slot), src].forEach((piece, i) => {
@@ -14321,7 +14355,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         return;
       }
       case 'frost': {
-        for (const t of select(s, side, fx[1], ctx)) addFrost(s, s.units[t], fx[2], ev);
+        const wolf=s.units[ctx.self];
+        const bonus=wolf?.cid==='orthros' && wolf.st.blue ? CHAR.orthros.coldBonus : 0;
+        for (const t of select(s, side, fx[1], ctx)) addFrost(s, s.units[t], fx[2], ev, bonus);
         return;
       }
       case 'shatter': {
@@ -15149,7 +15185,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     };
     const quarry=s.units[ctx.target.uid];
     const held=u.st.prey;
-    const fiery=u.cid==='orthros'&&!u.st.blue&&quarry?.st.burn;
+    const fiery=u.cid==='orthros'&&!u.st.blue&&quarry && (quarry.st.burn || quarry.st.frost || quarry.st.frozen);
     const ev0 = ev.length;
     for (let r = 0; r < reps; r++) {
       if (r > 0) {
@@ -16525,7 +16561,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     chars:['bannerman','pyro','igniter','druid','priest','mortis'],
     spells:['expose','expose','fieldBlaze','fieldBlaze','delay','ward','ward','bomb','cinders','haste','haste','fireball','fireball','manuscript'],
     plan:{core:['igniter'],setup:['fieldBlaze','manuscript'],hold:['expose']} },
-  { id:'chessboard', name:'거울 나라의 체스판', edition:'신규', desc:'롤랑의 깃발로 카드 병정을 지켜 하얀 기사로 승급시킨다. 실피의 강화는 병정에게도 닿는다. 앨리스는 바통 터치로 3잉크에 부르자.',
+  { id:'chessboard', name:'거울 나라의 체스판', edition:'신규', desc:'롤랑의 깃발로 카드 병정을 지켜 하얀 기사까지 지키자. 기사가 두 번 더 공격하면 비숍이나 룩이 된다. 앨리스는 바통 터치로 3잉크에 부르자.',
     chars:['vampire','bannerman','spiritcaller','alice','coppelia','scribe'],
     spells:['invite','invite','baton','baton','haste','haste','ward','taunt','inspire','barrier','fireball','fireball','bubble','manuscript'],
     plan:{core:['alice'],setup:['invite','manuscript'],hold:['inspire']} },
@@ -17054,7 +17090,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   {"id":"hero_soliloquy","hp":1.01,"fields":[],"level":10,"ch":8,"foe":"결말을 지우는 극작가","name":"막이 내리기 전","desc":"방어막을 먼저 벗겨야 독백을 끊을 수 있다. 파우스트가 두 번 움직이기 전에 피해를 입혀라.","deck":"soliloquy","face":"faust"},
   {"id":"hero_lonehunt","hp":0.88,"fields":[],"level":8,"ch":3,"foe":"겨울 하늘의 사냥꾼","name":"외톨이 사냥","desc":"상하좌우에 아군이 없는 인물은 오리온에게 두 배로 맞는다. 붙어 서되, 뭉친 자리에 떨어질 불바다와 눈보라도 대비하자.","deck":"lonehunt","face":"hunter"},
   {"id":"hero_wildfire","hp":0.88,"fields":[],"level":9,"ch":5,"foe":"불씨를 세는 거인","name":"재가 될 때까지","desc":"쌓인 화상과 독과 장송은 수르트가 한꺼번에 터뜨린다. 많이 쌓인 아군부터 정화하자.","deck":"wildfire","face":"igniter"},
-  {"id":"hero_chessboard","hp":1.15,"fields":[],"level":10,"ch":8,"foe":"거울 너머의 소녀","name":"거울 나라의 체스판","desc":"카드 병정은 세 번 움직이면 하얀 기사가 된다. 병정을 먼저 치울지, 앨리스를 쓰러뜨려 한꺼번에 없앨지 고르자.","deck":"chessboard","face":"alice","boss":true},
+  {"id":"hero_chessboard","hp":1.15,"fields":[],"level":10,"ch":8,"foe":"거울 너머의 소녀","name":"거울 나라의 체스판","desc":"카드 병정은 세 번 움직이면 하얀 기사가 된다. 기사가 두 번 공격해 비숍이나 룩이 되기 전에 앨리스를 노리자.","deck":"chessboard","face":"alice","boss":true},
   {"id":"hero_oneblade","hp":1,"fields":[],"level":10,"ch":7,"foe":"예순 번을 이긴 검호","name":"일필휘지","desc":"무사시의 발도술은 체력이 25% 이하인 아군을 한칼에 쓰러뜨린다. 다친 아군부터 회복하고, 두려움이 셋 쌓이기 전에 정화하자.","deck":"oneblade","face":"musashi","boss":true},
   {"id":"hero_prodigy","hp":1,"fields":[],"level":10,"ch":6,"foe":"붉은 막 뒤의 신동","name":"극장의 신동","desc":"아군의 차례가 줄줄이 이어질수록 모차르트의 음악이 멀리 번진다. 가속과 당기기로 상대 차례 사이에 끼어들어 마디를 끊자.","deck":"prodigy","face":"mozart","boss":true},
   {"id":"hero_twelveships","hp":1,"fields":[],"level":10,"ch":7,"foe":"안개 속의 통제사","name":"열두 척의 바다","desc":"이순신은 우리 인물이 더 많을수록 단단해지고, 같은 기술에는 금세 적응한다. 여러 인물의 기술을 번갈아 쓰고, 결의가 쌓이기 전에 이순신부터 쓰러뜨리자.","deck":"twelveships","face":"yisunsin","boss":true},
@@ -17292,7 +17328,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     aria: [[2,'피해','pct',0,10],[3,'같은 마디의 다른 적 하나당 피해','pct',0,5],[4,'남은 잉크 하나당 피해','num',0,30]],
     crane: [[2,'사격 한 번의 피해','pct',0,10],[3,'열세 하나당 사격 한 번의 피해','pct',0,5]],
     rally: [[2,'방어막','num',0,200],[3,'결의·열세 하나당 방어막','num',0,60],[4,'차례 당김','pct',0,1],[5,'결의·열세 하나당 차례 당김','pct',0,1]],
-    checkmate: [[1,'앨리스의 피해','pct',0,10],[2,'병정·기사 하나당 피해','pct',0,10]],
+    chessLine: [[1,'관통 피해','pct',0,4]],
+    checkmate: [[1,'앨리스의 피해','pct',0,10],[2,'체스 말 하나당 피해','pct',0,10]],
     hurl:[[1,'던져진 적 피해','pct',0,10],[2,'충돌한 적 피해','pct',0,10]],
     quake:[[1,'준비 후 피해','pct',0,10]],
     royal:[[2,'검 한 자루당 피해','pct',0,5],[3,'상하좌우 피해','pct',0,3]],
@@ -17622,6 +17659,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         const main = part==='trait', obj = main ? c : c[part];
         const text = [id+'.'+part];
         if (key==='enemySlow'||key==='conductPower') text.push(id+'.ult');
+        if (key==='crown') text.push('whiteknight.trait','kw.하얀 기사');
         if (key==='march') text.push('pawn.trait','kw.카드 병정');
         if (key==='dirgeHit') text.push('kw.점화');
         const title = {basic:'기본기',skill:'전투 스킬',ult:'궁극기'}[part];
@@ -18006,7 +18044,7 @@ const SHORT_DESC = {
   'phoenix.trait':'인간 → 화염 기사 → 불사조', 'phoenix.basic':'적 1명 100%', 'phoenix.skill':'적 1명 130% · 체력 10 소모', 'phoenix.ult':'생명 소모 · 전체 100% / 150% / 190%',
   'heimdall.skill':'2행동 피해 -25% · 반격 +50%', 'heimdall.ult':'아군 모두 다음 피격에 반격',
     'lumi.skill':'아군 속도 +30 · 빠른 적 -20','lumi.ult':'아군 +20 · 적 -20',
-    'orthros.skill':'불 150% 화상 · 얼음 120% 서리','orthros.ult':'25% 10회 + 폭발 100~160%',
+    'orthros.basic':'불 100% 화상 2 · 얼음 서리 1 + 100%','orthros.skill':'불 150% 화상 3 · 얼음 서리 3 + 120%','orthros.ult':'25% 10회 + 폭발 100~160%',
     'morgana.skill':'체력 20% 소모 · 공격력 +60% · 치명 +30%','morgana.ult':'혈액 소모 · 전체 회복과 피해',
     'engineer.skill':'5회 튕김 · 각 50%', 'engineer.ult':'빈칸에 자동 터렛 1기 설치',
   'conductor.skill':'아군과 소환수 즉시 행동 · 공격력 +30%', 'conductor.ult':'아군 게이지 +35 · 공격력 +30% · 자신 재행동',
@@ -18025,7 +18063,7 @@ const SHORT_DESC = {
   'celestial.trait':'최대 체력 10%만큼 다칠 때마다 하중 1 · 하중 3마다 적 모두에게 반동 · 쓰러지면 하늘이 무너짐','celestial.basic':'적 1명 110% · 상하좌우 50%','celestial.skill':'2행동 동안 다른 아군의 피해 60%를 대신 받고 40% 줄임','celestial.ult':'적 모두 300% · 하중마다 +30% · 방어막 파괴 · 하중 10이면 기절',
   'gogh.trait':'4번 행동할 때마다 적 모두에게 두 색을 칠해 터뜨림 (80%)','gogh.basic':'적 1명 100% · 노랑','gogh.skill':'적 모두 55% · 파랑','gogh.ult':'적 모두 110% · 색이 칠해진 적 +60%',
   'darwin.trait':'맞을 때마다 그 적의 속성에 적응 +1 · 적응 1마다 그 속성 피해 10% 감소','darwin.basic':'적 1명 100%','darwin.skill':'적을 공격하고 그 속성에 적응 +1 · 적응 3개마다 진화','darwin.stages.0':'적 1명 130% · 적응 1','darwin.stages.1':'적 3명 90% · 적응 1','darwin.stages.2':'적 1명 210% (뒷줄 가능) · 적응 1','darwin.stages.3':'적 3명 120% · 아군 1명도 함께 공격 · 적응 1','darwin.ult':'적 모두 90% · 적응 1마다 +6% (15개까지)',
-  'alice.basic':'적 1명 100%','alice.skill':'카드 병정 소환 · 3번 행동하면 하얀 기사','alice.ult':'적 1명 180% + 병정·기사마다 70%',
+  'alice.basic':'적 1명 100%','alice.skill':'병정 3회 → 기사 2회 → 비숍 또는 룩','alice.ult':'적 1명 180% + 체스 말마다 70%',
   'sp.trap':'상대 칸에 덫 · 새로 들어온 적은 다음 차례 쉼','sp.baton':'내 인물 1명과 손의 인물 1명을 교대',
   'sp.palimpsest':'상대의 마지막 카드 복사', 'sp.whodunit':'상대 손패를 맞히면 32 피해',
   'sp.blunt':'적 전체 공격력 -1 · 1턴', 'sp.twinFlare':'적 1명 화염 2',
@@ -19200,9 +19238,9 @@ const Sfx = (() => { const kaelSounds={};
    2. 카드 그림 — canvas 2D 회화풍 일러스트 + 카드 아틀라스
    이미지 슬롯: ART_SLOTS[id] 에 이미지 URL을 넣으면 그 그림으로 교체된다.
    ===================================================================== */
-const ART_SLOTS = {"kael":"art/kael.webp","kaelFlare":"art/kaelFlare.webp","knight":"art/knight.webp","rogue":"art/rogue.webp","mage":"art/mage.webp","monk":"art/monk.webp","warrior":"art/warrior.webp","archer":"art/archer.webp","priest":"art/priest.webp","bard":"art/bard.webp","alchemist":"art/alchemist.webp","lancer":"art/lancer.webp","scribe":"art/scribe.webp","pyro":"art/pyro.webp","wind":"art/wind.webp","duelist":"art/duelist.webp","bladedancer":"art/bladedancer.webp","paladin":"art/paladin.webp","bannerman":"art/bannerman.webp","vampire":"art/vampire.webp","cavalry":"art/cavalry.webp","hussar":"art/hussar.webp","blacksmith":"art/blacksmith.webp","miko":"art/miko.webp","hexer":"art/hexer.webp","marshal":"art/marshal.webp","astrologer":"art/astrologer.webp","dummy":"art/dummy.webp","skeleton":"art/skeleton.webp","assassin":"art/assassin.jpg","yukionna":"art/yukionna.webp","druid":"art/druid.webp","sniper":"art/sniper.webp","ninja":"art/ninja.webp","berserker":"art/berserker.webp","puppeteer":"art/puppeteer.webp","spiritcaller":"art/spiritcaller.webp","chrono":"art/chrono.webp","necromancer":"art/necromancer.webp","gambler":"art/gambler.webp","grail":"art/grail.webp","mimic":"art/mimic.webp","stormgod":"art/stormgod.webp","dragoon":"art/dragoon.webp","bladesaint":"art/bladesaint.webp","spellblade":"art/spellblade.webp","prophet":"art/prophet.webp","asura":"art/asura.webp","timestop":"art/timestop.webp","cleanrain":"art/cleanrain.webp","blink":"art/blink.webp","rewrite":"art/rewrite.webp","cinders":"art/cinders.webp","renewal":"art/renewal.webp","barrier":"art/barrier.webp","cheer":"art/cheer.webp","clearSky":"art/clearSky.webp","chain":"art/chain.webp","execute":"art/execute.webp","meteor":"art/meteor.webp","gale":"art/gale.webp","swift":"art/swift.webp","expose":"art/expose.webp","inspire":"art/inspire.webp","revelation":"art/revelation.webp","keeneye":"art/keeneye.webp","fog":"art/fog.webp","fieldFog":"art/fieldFog.webp","fieldStorm":"art/fieldStorm.webp","fieldBlaze":"art/fieldBlaze.webp","fieldForest":"art/fieldForest.webp","fieldBlizzard":"art/fieldBlizzard.webp","fieldMoon":"art/fieldMoon.webp","imbue":"art/imbue.webp","press":"art/press.webp","shatter":"art/shatter.webp","revive":"art/revive.webp","awaken":"art/awaken.webp","echo":"art/echo.webp","assault":"art/assault.webp","fieldSwap":"art/fieldSwap.webp","strategist":"art/strategist.webp","acrobat":"art/acrobat.webp","catapult":"art/catapult.webp","storm":"art/storm.webp","inkpot":"art/inkpot.webp","ward":"art/ward.webp","ember":"art/ember.webp","fireball":"art/fireball.webp","heallight":"art/heallight.webp","haste":"art/haste.webp","delay":"art/delay.webp","manuscript":"art/manuscript.webp","double":"art/double.webp","royalty":"art/royalty.webp","invite":"art/invite.webp","scarecrow":"art/scarecrow.webp","bomb":"art/bomb.webp","warcry":"art/warcry.webp","whet":"art/whet.webp","silence":"art/silence.webp","mirror":"art/mirror.webp","recall":"art/recall.webp","shove":"art/shove.webp","siphon":"art/siphon.webp","taunt":"art/taunt.webp","fieldBreak":"art/fieldBreak.webp","wall":"art/wall.webp","aim":"art/aim.webp","swap":"art/swap.webp","ghostwrite":"art/ghostwrite.webp","weaken":"art/weaken.webp","lumi":"art/lumi.jpg","orthros":"art/orthros.jpg","morgana":"art/morgana.jpg","engineer":"art/engineer.jpg","cutpurse":"art/cutpurse.jpg","conductor":"art/conductor.jpg","heimdall":"art/heimdall.jpg","iceTag":"art/iceTag.jpg","bubble":"art/bubble.jpg","turret":"art/turret.jpg","coppelia":"art/coppelia-69.webp","mortis":"art/mortis-69.webp","elise":"art/elise-69.webp","billy":"art/billy-69.webp","leviathan":"art/leviathan-69.webp","faust":"art/faust-69.webp","gilgamesh":"art/gilgamesh-69.webp","phoenix":"art/phoenix-69.webp","musashi":"art/musashi-90.jpg","einstein":"art/einstein-90.jpg","mozart":"art/mozart-90.jpg","yisunsin":"art/yisunsin-90.jpg","picasso":"art/picasso-90.jpg","archimedes":"art/archimedes-90.jpg","baton":"art/baton-90.jpg","trap":"art/trap-90.jpg","pawn":"art/pawn-90.jpg","whiteknight":"art/whiteknight-90.jpg","igniter":"art/igniter-90.jpg","hunter":"art/hunter-90.jpg","alice":"art/alice-90.jpg","shakyamuni":"art/shakyamuni-101.jpg","jesus":"art/jesus-101.jpg","celestial":"art/celestial-101.jpg","tomb":"art/tomb-101.jpg","newton":"art/newton-100.jpg","darwin":"art/darwin-100.jpg","gogh":"art/gogh-100.jpg"}; // { knight: 'data:image/png;base64,...', fireball: 'art/fireball.png', ... }
+const ART_SLOTS = {"kael":"art/kael.webp","kaelFlare":"art/kaelFlare.webp","knight":"art/knight.webp","rogue":"art/rogue.webp","mage":"art/mage.webp","monk":"art/monk.webp","warrior":"art/warrior.webp","archer":"art/archer.webp","priest":"art/priest.webp","bard":"art/bard.webp","alchemist":"art/alchemist.webp","lancer":"art/lancer.webp","scribe":"art/scribe.webp","pyro":"art/pyro.webp","wind":"art/wind.webp","duelist":"art/duelist.webp","bladedancer":"art/bladedancer.webp","paladin":"art/paladin.webp","bannerman":"art/bannerman.webp","vampire":"art/vampire.webp","cavalry":"art/cavalry.webp","hussar":"art/hussar.webp","blacksmith":"art/blacksmith.webp","miko":"art/miko.webp","hexer":"art/hexer.webp","marshal":"art/marshal.webp","astrologer":"art/astrologer.webp","dummy":"art/dummy.webp","skeleton":"art/skeleton.webp","assassin":"art/assassin.jpg","yukionna":"art/yukionna.webp","druid":"art/druid.webp","sniper":"art/sniper.webp","ninja":"art/ninja.webp","berserker":"art/berserker.webp","puppeteer":"art/puppeteer.webp","spiritcaller":"art/spiritcaller.webp","chrono":"art/chrono.webp","necromancer":"art/necromancer.webp","gambler":"art/gambler.webp","grail":"art/grail.webp","mimic":"art/mimic.webp","stormgod":"art/stormgod.webp","dragoon":"art/dragoon.webp","bladesaint":"art/bladesaint.webp","spellblade":"art/spellblade.webp","prophet":"art/prophet.webp","asura":"art/asura.webp","timestop":"art/timestop.webp","cleanrain":"art/cleanrain.webp","blink":"art/blink.webp","rewrite":"art/rewrite.webp","cinders":"art/cinders.webp","renewal":"art/renewal.webp","barrier":"art/barrier.webp","cheer":"art/cheer.webp","clearSky":"art/clearSky.webp","chain":"art/chain.webp","execute":"art/execute.webp","meteor":"art/meteor.webp","gale":"art/gale.webp","swift":"art/swift.webp","expose":"art/expose.webp","inspire":"art/inspire.webp","revelation":"art/revelation.webp","keeneye":"art/keeneye.webp","fog":"art/fog.webp","fieldFog":"art/fieldFog.webp","fieldStorm":"art/fieldStorm.webp","fieldBlaze":"art/fieldBlaze.webp","fieldForest":"art/fieldForest.webp","fieldBlizzard":"art/fieldBlizzard.webp","fieldMoon":"art/fieldMoon.webp","imbue":"art/imbue.webp","press":"art/press.webp","shatter":"art/shatter.webp","revive":"art/revive.webp","awaken":"art/awaken.webp","echo":"art/echo.webp","assault":"art/assault.webp","fieldSwap":"art/fieldSwap.webp","strategist":"art/strategist.webp","acrobat":"art/acrobat.webp","catapult":"art/catapult.webp","storm":"art/storm.webp","inkpot":"art/inkpot.webp","ward":"art/ward.webp","ember":"art/ember.webp","fireball":"art/fireball.webp","heallight":"art/heallight.webp","haste":"art/haste.webp","delay":"art/delay.webp","manuscript":"art/manuscript.webp","double":"art/double.webp","royalty":"art/royalty.webp","invite":"art/invite.webp","scarecrow":"art/scarecrow.webp","bomb":"art/bomb.webp","warcry":"art/warcry.webp","whet":"art/whet.webp","silence":"art/silence.webp","mirror":"art/mirror.webp","recall":"art/recall.webp","shove":"art/shove.webp","siphon":"art/siphon.webp","taunt":"art/taunt.webp","fieldBreak":"art/fieldBreak.webp","wall":"art/wall.webp","aim":"art/aim.webp","swap":"art/swap.webp","ghostwrite":"art/ghostwrite.webp","weaken":"art/weaken.webp","lumi":"art/lumi.jpg","orthros":"art/orthros.jpg","morgana":"art/morgana.jpg","engineer":"art/engineer.jpg","cutpurse":"art/cutpurse.jpg","conductor":"art/conductor.jpg","heimdall":"art/heimdall.jpg","iceTag":"art/iceTag.jpg","bubble":"art/bubble.jpg","turret":"art/turret.jpg","coppelia":"art/coppelia-69.webp","mortis":"art/mortis-69.webp","elise":"art/elise-69.webp","billy":"art/billy-69.webp","leviathan":"art/leviathan-69.webp","faust":"art/faust-69.webp","gilgamesh":"art/gilgamesh-69.webp","phoenix":"art/phoenix-69.webp","musashi":"art/musashi-90.jpg","einstein":"art/einstein-90.jpg","mozart":"art/mozart-90.jpg","yisunsin":"art/yisunsin-90.jpg","picasso":"art/picasso-90.jpg","archimedes":"art/archimedes-90.jpg","baton":"art/baton-90.jpg","trap":"art/trap-90.jpg","pawn":"art/pawn-90.jpg","whiteknight":"art/whiteknight-90.jpg","whitebishop":"art/whitebishop-113.webp","whiterook":"art/whiterook-113.webp","igniter":"art/igniter-90.jpg","hunter":"art/hunter-90.jpg","alice":"art/alice-90.jpg","shakyamuni":"art/shakyamuni-101.jpg","jesus":"art/jesus-101.jpg","celestial":"art/celestial-101.jpg","tomb":"art/tomb-101.jpg","newton":"art/newton-100.jpg","darwin":"art/darwin-100.jpg","gogh":"art/gogh-100.jpg"}; // { knight: 'data:image/png;base64,...', fireball: 'art/fireball.png', ... }
 const ART_IMAGES = {};
-const ART_FOCUS = {"picasso":[0.44,0.32],"archimedes":[0.54,0.23],"musashi":[0.55,0.27],"einstein":[0.6,0.34],"mozart":[0.49,0.29],"yisunsin":[0.51,0.26],"kael":[0.52,0.35],"kaelFlare":[0.48,0.39],"assassin":[0.55,0.28],"yukionna":[0.44,0.28],"druid":[0.6,0.3],"sniper":[0.4,0.44],"chrono":[0.43,0.29],"necromancer":[0.49,0.28],"gambler":[0.56,0.28],"grail":[0.43,0.24],"mimic":[0.6,0.31],"stormgod":[0.55,0.24],"dragoon":[0.53,0.29],"bladesaint":[0.53,0.27],"spellblade":[0.59,0.24],"prophet":[0.47,0.3],"asura":[0.52,0.32],"knight":[0.57,0.21],"mage":[0.49,0.3],"rogue":[0.5,0.32],"warrior":[0.56,0.32],"archer":[0.51,0.28],"priest":[0.54,0.29],"bard":[0.48,0.29],"monk":[0.4,0.22],"alchemist":[0.4,0.3],"lancer":[0.55,0.3],"scribe":[0.49,0.32],"strategist":[0.45,0.24],"pyro":[0.49,0.28],"storm":[0.45,0.26],"wind":[0.59,0.25],"duelist":[0.58,0.26],"bladedancer":[0.58,0.28],"paladin":[0.51,0.28],"bannerman":[0.55,0.4],"vampire":[0.55,0.32],"cavalry":[0.52,0.25],"hussar":[0.46,0.29],"acrobat":[0.58,0.55],"blacksmith":[0.52,0.21],"catapult":[0.39,0.36],"miko":[0.48,0.28],"hexer":[0.52,0.28],"marshal":[0.54,0.26],"astrologer":[0.47,0.3],"dummy":[0.47,0.36],"skeleton":[0.46,0.32],"ninja":[0.81,0.34],"berserker":[0.61,0.27],"puppeteer":[0.67,0.3],"spiritcaller":[0.41,0.36],"engineer":[0.43,0.32],"heimdall":[0.5,0.44],"cutpurse":[0.73,0.32],"conductor":[0.61,0.34],"turret":[0.52,0.53],"lumi":[0.4,0.39],"orthros":[0.47,0.47],"morgana":[0.63,0.39],"coppelia":[0.47,0.4],"mortis":[0.52,0.42],"elise":[0.55,0.4],"billy":[0.55,0.44],"leviathan":[0.44,0.47],"faust":[0.51,0.38],"gilgamesh":[0.54,0.36],"phoenix":[0.53,0.4],"baton":[0.5,0.5],"trap":[0.5,0.5],"pawn":[0.52,0.29],"whiteknight":[0.45,0.26],"igniter":[0.52,0.32],"hunter":[0.41,0.31],"alice":[0.5,0.35],"shakyamuni":[0.5,0.32],"jesus":[0.5,0.32],"celestial":[0.5,0.32],"tomb":[0.5,0.45],"newton":[0.55,0.18],"darwin":[0.5,0.27],"gogh":[0.5,0.25]};
+const ART_FOCUS = {"picasso":[0.44,0.32],"archimedes":[0.54,0.23],"musashi":[0.55,0.27],"einstein":[0.6,0.34],"mozart":[0.49,0.29],"yisunsin":[0.51,0.26],"kael":[0.52,0.35],"kaelFlare":[0.48,0.39],"assassin":[0.55,0.28],"yukionna":[0.44,0.28],"druid":[0.6,0.3],"sniper":[0.4,0.44],"chrono":[0.43,0.29],"necromancer":[0.49,0.28],"gambler":[0.56,0.28],"grail":[0.43,0.24],"mimic":[0.6,0.31],"stormgod":[0.55,0.24],"dragoon":[0.53,0.29],"bladesaint":[0.53,0.27],"spellblade":[0.59,0.24],"prophet":[0.47,0.3],"asura":[0.52,0.32],"knight":[0.57,0.21],"mage":[0.49,0.3],"rogue":[0.5,0.32],"warrior":[0.56,0.32],"archer":[0.51,0.28],"priest":[0.54,0.29],"bard":[0.48,0.29],"monk":[0.4,0.22],"alchemist":[0.4,0.3],"lancer":[0.55,0.3],"scribe":[0.49,0.32],"strategist":[0.45,0.24],"pyro":[0.49,0.28],"storm":[0.45,0.26],"wind":[0.59,0.25],"duelist":[0.58,0.26],"bladedancer":[0.58,0.28],"paladin":[0.51,0.28],"bannerman":[0.55,0.4],"vampire":[0.55,0.32],"cavalry":[0.52,0.25],"hussar":[0.46,0.29],"acrobat":[0.58,0.55],"blacksmith":[0.52,0.21],"catapult":[0.39,0.36],"miko":[0.48,0.28],"hexer":[0.52,0.28],"marshal":[0.54,0.26],"astrologer":[0.47,0.3],"dummy":[0.47,0.36],"skeleton":[0.46,0.32],"ninja":[0.81,0.34],"berserker":[0.61,0.27],"puppeteer":[0.67,0.3],"spiritcaller":[0.41,0.36],"engineer":[0.43,0.32],"heimdall":[0.5,0.44],"cutpurse":[0.73,0.32],"conductor":[0.61,0.34],"turret":[0.52,0.53],"lumi":[0.4,0.39],"orthros":[0.47,0.47],"morgana":[0.63,0.39],"coppelia":[0.47,0.4],"mortis":[0.52,0.42],"elise":[0.55,0.4],"billy":[0.55,0.44],"leviathan":[0.44,0.47],"faust":[0.51,0.38],"gilgamesh":[0.54,0.36],"phoenix":[0.53,0.4],"baton":[0.5,0.5],"trap":[0.5,0.5],"pawn":[0.52,0.29],"whiteknight":[0.45,0.26],"whitebishop":[0.51,0.31],"whiterook":[0.53,0.22],"igniter":[0.52,0.32],"hunter":[0.41,0.31],"alice":[0.5,0.35],"shakyamuni":[0.5,0.32],"jesus":[0.5,0.32],"celestial":[0.5,0.32],"tomb":[0.5,0.45],"newton":[0.55,0.18],"darwin":[0.5,0.27],"gogh":[0.5,0.25]};
 // 로컬 파일에서 열면 WebGL에 사용할 수 있는 내장 원본을 읽는다. 웹에서는 기존 art/*.webp를 사용한다.
 if (location.protocol === 'file:') {
   await new Promise(resolve => {
@@ -36130,6 +36168,8 @@ const SIGIL = {
     c.strokeRect(29, 8, 42, 84);
     c.fill(new Path2D('M50 70Q22 48 36 35Q46 29 50 42Q54 29 64 35Q78 48 50 70Z'));
   }],
+  whitebishop: ['#281140','#b686fa',c=>c.fill(new Path2D('M28 87H72V80H66L58 55H65V49H58Q76 40 61 24L45 41L56 19L50 10Q21 37 42 49H35V55H42L34 80H28Z'))],
+  whiterook: ['#501c10','#efb657',c=>c.fill(new Path2D('M26 87H74V78H67L62 40L72 34V15H62V24H55V15H45V24H38V15H28V34L38 40L33 78H26Z'))],
   whiteknight: ['#20283a', '#8fa6c8', c => {
     c.fill(new Path2D('M30 88H72V80H66Q70 52 58 34Q54 22 40 16L42 26Q30 34 24 52L32 60L46 50Q46 62 36 80H30Z'));
   }],
@@ -37920,7 +37960,9 @@ function drawCardFront(ctx, mctx, cardId) {
             ...({
               turret: ['체력 낮은 적 자동 조준', '기술자와 함께 무너짐'],
               pawn: [`${E.CHAR.alice.skill.march}번 행동하면 하얀 기사로 승급`, '앨리스와 함께 사라짐'],
-              whiteknight: ['앞줄을 뛰어넘어 뒷줄도 공격', '앨리스와 함께 사라짐'],
+              whiteknight: ['뒷줄까지 도약', E.CHAR.alice.skill.crown+'번 공격 후 비숍 또는 룩'],
+              whitebishop: ['대각선으로 한 명 더 공격', '앨리스와 함께 사라짐'],
+              whiterook: ['같은 열 관통 · 앨리스 보호', '앨리스와 함께 사라짐'],
               tomb: ['공격할 수 없는 무덤', '사흘 뒤 예수 부활'],
             }[c.id] || ['드루이드 궁극기로만 회복', '드루이드와 함께 무너짐']).map(t => ['특성', t]),
           ]
@@ -41540,6 +41582,8 @@ class UnitView {
     if (this.v.deflect) list.push(['deflect', '', '#fff0c0']);
     if (this.v.stealth) list.push(['stealth', '', '#c8a8ff']);
     if (st.poison) list.push(['poison', st.poison, '#7aff5a']);
+    if (this.cid === 'whiteknight') list.push(['march', (st.march || 0) + '/' + E.CHAR.alice.skill.crown, '#e4c3ff']);
+    if (this.cid === 'orthros') list.push([st.blue?'frost':'burn',st.blue?'얼음':'불',st.blue?'#96ecff':'#ffa067']);
     if (this.cid === 'pawn') list.push(['march', (st.march || 0) + '/' + E.CHAR.alice.skill.march, '#ffe2a0']);
     if (st.snare) list.push(['snare', '', '#e0b85a']);
     if (st.stun) list.push(['stun', '', '#ffc46a']);
@@ -44002,7 +44046,7 @@ function unitKeywordHTML(c) {
       mimic: ['되받은 소리'],
       bolt: ['번개 구슬'],
       lone: ['외톨이'],
-    }[c.trait] || { shakyamuni: ['신화', '업보', '꿈'], jesus: ['신화', '대속', '무덤', '영생'], celestial: ['신화', '하중'], tomb: ['무덤'], gogh: ['물감'], darwin: ['속성 적응', '진화'], newton: ['중력', '떠오름', '중력장'], musashi: ['두려움', '즉사'], einstein: ['질량'], mozart: ['마디', '강한 음', '기절'], yisunsin: ['열세', '효과 저항', '결의', '적응', '버팀'], igniter: ['점화'], alice: ['카드 병정', '하얀 기사'] }[c.id] || []
+    }[c.trait] || { shakyamuni: ['신화', '업보', '꿈'], jesus: ['신화', '대속', '무덤', '영생'], celestial: ['신화', '하중'], tomb: ['무덤'], gogh: ['물감'], darwin: ['속성 적응', '진화'], newton: ['중력', '떠오름', '중력장'], musashi: ['두려움', '즉사'], einstein: ['질량'], mozart: ['마디', '강한 음', '기절'], yisunsin: ['열세', '효과 저항', '결의', '적응', '버팀'], igniter: ['점화'], alice: ['카드 병정', '하얀 기사', '하얀 비숍', '하얀 룩'] }[c.id] || []
   )
     .map(k => `<div class="tt-kw gl" style="color:#ffe6b0">${k}: ${E.KEYWORDS[k]}</div>`)
     .join('');
@@ -44339,10 +44383,15 @@ function unitEffects(u) {
     add(info, `속도 ${E.unitSpeed(u)}`, c.trait === 'gallop' ? K['질주'] : K['추격'], '', '', '#ffd23a');
   if (u.stealth && !E.isHidden(s, u)) add(info, '투명 (통하지 않음)', '혼자 남아 투명이 통하지 않는다', '', '', '#a898c8');
   if (s.pulled[u.uid]) add(info, '이미 당겨짐', '이번 작가 차례에는 다시 당길 수 없다', '', '', '#a8a098');
+  if (u.cid === 'whiteknight') add(info, '승급까지 공격 '+(E.CHAR.alice.skill.crown-u.st.march)+'번', '자신의 차례에 공격하면 한 칸 전진. 하얀 비숍과 하얀 룩이 각각 50% 확률로 등장한다.', '', '', '#deb5ff');
+  if (u.cid === 'alice') {
+    add(info,'하얀 비숍 · 50%',K['하얀 비숍'],'','','#d8afff');
+    add(info,'하얀 룩 · 50%',K['하얀 룩'],'','','#ffda86');
+  }
   if (u.cid === 'pawn') add(info, `승급까지 ${E.CHAR.alice.skill.march - u.st.march}번`, `행동한 횟수 ${u.st.march}/${E.CHAR.alice.skill.march} · 다 채우면 하얀 기사가 된다. 쉰 차례는 세지 않는다.`, '', '', '#ffe2a0');
   if (E.dotLeft(u) && aliveCid('igniter', 1 - u.side)) add(bad, `점화하면 피해 ${Math.round(E.dotLeft(u) * E.CHAR.igniter.skill.fx[0][2])}`, '남은 화상·독·장송을 수르트가 터뜨릴 수 있다 (방어율 무시)', '', '', '#ff8a4a');
   if (aliveCid('hunter', 1 - u.side) && !c.passive && E.isAlone(s, u)) add(bad, '외톨이', '상하좌우에 아군이 없어 오리온에게 두 배로 맞는다', '', '', '#9cc4ff');
-  if (c.summon && c.auto) add(info, '소환물', { turret: c.traitText, pawn: K['카드 병정'], whiteknight: K['하얀 기사'] }[c.id] || K['해골 병사'], '', '', '#a8a098');
+  if (c.summon && c.auto) add(info, '소환물', { turret: c.traitText, pawn: K['카드 병정'], whiteknight: K['하얀 기사'], whitebishop: K['하얀 비숍'], whiterook: K['하얀 룩'] }[c.id] || K['해골 병사'], '', '', '#a8a098');
   return { good, bad, info };
 }
 function renderUnitStatus() {
@@ -44513,6 +44562,7 @@ function unitTipHTML0(uid) {
   if (u.st.paintY || u.st.paintB) st.push(`${u.st.paintY ? '<b style="color:#ffc928">노랑</b>' : '<b style="color:#6fa2ff">파랑</b>'}: ${u.st.paintY ? '파랑' : '노랑'}을 만나면 터짐`);
   if (c.trait === 'canvas') st.push(`지평선 <b style="color:#ffd86a">${u.st.brush}/${E.RULES.BRUSH_MAX}</b>`);
   if (u.st.fear) st.push(`<b style="color:#f0e8dc">두려움 ${u.st.fear}/${E.RULES.FEAR_MAX}</b>: ${u.st.fear >= E.RULES.FEAR_MAX ? '무사시의 만리일공에 즉사' : '가득 차면 무사시의 만리일공에 즉사'}`);
+  if (u.cid === 'whiteknight') st.push('<b style="color:#e8bcff">승급 '+u.st.march+'/'+E.CHAR.alice.skill.crown+'</b> · 하얀 비숍 또는 하얀 룩');
   if (u.cid === 'pawn') st.push(`<b style="color:#ffe2a0">승급 ${u.st.march}/${E.CHAR.alice.skill.march}</b>: 다 채우면 하얀 기사`);
   if (aliveCid('hunter', 1 - u.side) && !c.passive && E.isAlone(G.state, u)) st.push('<b style="color:#9cc4ff">외톨이</b>: 오리온에게 두 배로 맞음');
   if (u.st.frozen) st.push(`빙결: 다음 차례 쉼`);
@@ -46147,7 +46197,7 @@ function showActionPanel() {
         : '';
   if(u.cid==='faust')$('#hint').textContent=manuscriptLabel(u)+' · '+E.endings[u.st.manuscript].goal;
   if(['kael','leviathan','gilgamesh','phoenix'].includes(u.cid))$('#hint').textContent=heroPhase(u);
-  if(u.cid==='orthros')$('#hint').textContent=(u.st.blue?'푸른 늑대 · 빙결 적 확정 치명타':'붉은 늑대 · 화상 적 추가 공격')+' · 행동 후 교대';
+  if(u.cid==='orthros')$('#hint').textContent=(u.st.blue?'푸른 늑대 · 화상에 서리 +2 · 빙결 시 치명타':'붉은 늑대 · 화상·서리·빙결에 추가타')+' · 행동 후 교대';
   if(u.cid==='morgana')$('#hint').textContent='혈액 '+(u.st.blood||0)+'/'+E.CHAR.morgana.cupMax+' · 전체 회복 '+(E.CHAR.morgana.ult.moonHeal+Math.round(u.st.blood*E.CHAR.morgana.ult.healRate))+' · 추가 피해 '+Math.round(u.st.blood*E.CHAR.morgana.ult.damageRate);
   if (c.trait === 'coins') $('#hint').textContent = '코인 '+u.st.coins+'개 · 추가 공격까지 '+(E.CHAR.cutpurse.coinStep-u.st.coins%E.CHAR.cutpurse.coinStep)+'개';
 }
@@ -50262,7 +50312,7 @@ async function applyGeneric(ev, o) {
         const cv = units[ev.uid];
         if (cv && cv.alive) {
           cv.alive = false;
-          if (ev.cid === 'pawn' || ev.cid === 'whiteknight') await Tale.scatter(cv);
+          if (['pawn','whiteknight','whitebishop','whiterook'].includes(ev.cid)) await Tale.scatter(cv);
           else await crumbleView(cv);
         }
       }
@@ -82049,7 +82099,7 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
     });
   }
   function switchWolf(v,blue,instant=false){
-    v.v.st.blue=blue;v.el=blue?'ice':'fire';v.weak=E.WEAK[v.el];v.drawElBadge();v.drawHud();
+    v.v.st.blue=blue;v.el=blue?'ice':'fire';v.weak=E.WEAK[v.el];v.drawElBadge();v.drawHud();v.drawStatus();
     if(!instant){
       const col=blue?cyan:ember;glints(point(v,.13),col,15,.75);
       popLabel(v.worldTop,blue?'푸른 늑대':'붉은 늑대','buff');
@@ -82282,6 +82332,13 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
       part(head,-.114,-.036,.15*sign,.236,.097,.057,fire,.19);
       part(head,.341,-.129,.074*sign,.025,.075,.025,eye,.27);
     }
+    // 서리 갈기는 유리처럼 각진 결정, 불꽃 갈기는 뒤로 휘는 불씨.
+    for(let j=0;j<6;j++){
+      const crest=mesh(body,blue?new T.OctahedronGeometry(1):new T.ConeGeometry(1,2,6),j%2?fire:ruff);
+      crest.position.set(.47-j*.157,.428-j*.047,0);
+      crest.scale.set(.071,.328-j*.027,.08);
+      crest.rotation.z=blue?.57+.09*j:1.13;
+    }
     tail.position.set(-.49,.05,0);
     part(tail,-.38,.04,0,.49,.146,.15,ruff,-.17);
     part(tail,-.76,.184,0,.337,.1,.097,fire,-.46);
@@ -82297,6 +82354,7 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
     }
     return (p,dir,scale,t,leap)=>{
       root.position.copy(p);root.rotation.y=Math.atan2(-dir.z,dir.x);
+      root.rotation.z=clamp(Math.atan2(dir.y,Math.hypot(dir.x,dir.z))*.63,-.79,.49);
       root.scale.setScalar(scale);root.visible=scale>.018;
       body.rotation.x=-.26*cos(root.rotation.y);body.rotation.z=.138*sin(t)+.13*leap;body.position.y=.055*cos(t*2);
       head.rotation.z=.12-.21*leap;tail.rotation.z=.29*sin(t-.83);
@@ -82308,30 +82366,133 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
       });
     };
   }
+  // 일월 공명 때만 서로 반대 방향으로 수축하는 두 반원.
+  function twinCorona(p,ms){
+    const g=group(),sides=[-1,1].map(sign=>{
+      const root=group(g),col=sign<0?ember:cyan;
+      const arc=ring(root,1.42,.034,col,pi*.94);
+      for(let j=0;j<9;j++){
+        const a=.09+j*.36;
+        const tip=jewel(root,V3(1.43*cos(a),1.43*sin(a),0),.046,.15+(j%2)*.16,.066,col);
+        tip.rotation.z=a-pi*.5;
+      }
+      return {root,sign};
+    });
+    play(g,ms,(k,t)=>{
+      g.position.copy(add(p,0,.79,-.39));face(g);
+      const grab=smooth(phase(t,1850,2220)),q=smooth(phase(t,480,1120));
+      for(const {root,sign} of sides){
+        root.rotation.z=(sign>0?pi:0)+q*2.8+grab*3.6;
+        root.position.x=sign*(1-q)*1.19;
+        root.scale.setScalar(q*(1-grab)*(1+.13*sin(k*19)));
+      }
+    });
+  }
+  // 불은 지면을 핥고 지나가며 발자국이 타오른다. 얼음은 바닥부터 잠근 후 급강하한다.
   async function fang(c){
     const u=c.uv,v=c.tv;if(!v)return;
-    const blue=!!u.v.st.blue,p=point(v,.66),g=group(),beast=hound(g,blue),skill=c.a.kind==='skill';
-    const col=blue?cyan:ember,d=dirTo(u,v),z=u.side?-1:1;
-    const a=point(u,.71),path=swoop(a,p,skill? .77:.4,skill?1.31*z:.57*z);
-    lens(a.clone().lerp(p,.63),skill?6.76:8.54,1.16*z,.61,7);
-    Sfx.whoosh();castPose(u,621,.39);
-    if(skill){seal(point(u,.14),blue?'snow':'iris',col,1.48,827);dim('drg',1140,.54);}
-    const dur=skill?628:436;
-    flight(path,col,dur,.48,11);
-    await play(g,dur+125,(k,t,cue)=>{
-      const q=sat(t/dur);
-      const pt=path(q),dir=path(sat(q+.02)).sub(path(sat(q-.02)));
-      beast(pt,dir,(skill?1:.72)*envelope(k,.22,.79),q*9,sin(q*pi));
-      cue(dur-72,()=>claw(p,blue?-.8:.75,1.31,z));
-      cue(dur,()=>{
-        c.impact(c.hits.slice(0,1),{shake:.28,hitstop:53});
-        if(skill){spires(point(v,.09),col,524,blue?1:-1,.63);fracture(p,1.03,405,false,.24,col);}
-        if(blue){Sfx.ice();iceShards(p,15,.58);}else{Sfx.burn();glints(p,ember,18,.71);}
+    const blue=!!u.v.st.blue,skill=c.a.kind==='skill',z=u.side?-1:1,
+      p=point(v,.66),a=point(u,.68),g=group(),beast=hound(g,blue),
+      dir=dirTo(u,v),side=V3(dir.z,0,-dir.x),col=blue?cyan:ember,
+      launch=blue?170:skill?185:95,land=blue?(skill?850:650):(skill?676:483),
+      stop=land+215,freeze=c.seg.some(e=>e.t==='freeze');
+    const path=blue?swoop(a,p,skill?1.61:1.28,-.47*z):swoop(a,p,.16,(skill?1.03:.56)*z);
+    const tracks=[-1,1].map(sign=>strip(g,q=>path(q).addScaledVector(side,sign*.32*sin(q*pi)).add(V3(0,blue?.1:-.34,0)),blue?.24:.38,sign<0?col:blue?pearl:gold));
+    const motes=[];
+    const n=blue?6:skill?19:12;
+    for(let j=0;j<n;j++){
+      const q=(j+.5)/n,angle=tau*q,sign=j%2?-1:1,base=group(g);
+      if(blue){
+        base.position.copy(add(p,.91*cos(angle),-.59,.91*sin(angle)));
+        base.rotation.set(.32*sin(angle),angle,-.27*cos(angle));
+        const prism=mesh(base,new T.OctahedronGeometry(1),new T.MeshPhongMaterial({
+          color:0x65bfff,emissive:0x163687,specular:0xd9faff,shininess:70,flatShading:true,transparent:true,opacity:.85}));
+        prism.scale.set(.158,.93,.188);prism.position.y=.6;
+        jewel(base,V3(.046,.65,.074),.034,.75,.051,cyan);
+      }else{
+        base.position.copy(path(q)).addScaledVector(side,.26*sign).setY(.105);
+        base.rotation.y=Math.atan2(-dir.z,dir.x);
+        const tongue=mesh(base,new T.ConeGeometry(.17,.9,5),light(ember,.75));
+        tongue.position.y=.4;tongue.rotation.z=.32;
+        const core=mesh(base,new T.ConeGeometry(.088,.61,5),light(gold,.91));core.position.y=.29;
+        flare(base,ember,.73).material.opacity=.35;
+      }
+      motes.push({base,q,angle});
+    }
+    // 스킬은 옆에서 따라가 두 늑대의 실루엣과 고도 차이를 보여준다.
+    if(skill){
+      const mid=a.clone().lerp(p,.54).setY(blue?1.74:.72);
+      const span=clamp(.92/camera.aspect,1,1.72);
+      CamRig.tLook.copy(mid);
+      CamRig.tPos.copy(mid).addScaledVector(side,(blue?-7.14:5.87)*z*span)
+        .addScaledVector(dir,-1.08*span).setY(blue?4.67:2.92);
+      CamRig.tFov=43;CamRig.lambda=8.2*clamp(playSpeed,.8,2.4);
+    }else lens(a.clone().lerp(p,.61),8.1,(blue?-2.75:2.75)*z,blue?1.29:.55,7);
+    castPose(u,land,.37);
+    if(skill)dim('drg',stop+197,.57);
+    if(blue){
+      Sfx.ice();seal(point(v,.12),'snow',cyan,skill?1.75:1.24,stop,false,-.94);
+      ringBurst(point(v,.1),_Y,cyan.clone(),2.38,537);
+    }else{
+      Sfx.burn();seal(point(u,.12),'iris',ember,skill?1.44:1.08,land);
+      glints(a,ember,13,.67);
+    }
+    let statuses;
+    await play(g,stop,(k,t,cue)=>{
+      const f=(t-launch)/(land-launch),q=sat(f),h=blue?smooth(q):q*q*(1.71-.71*q);
+      const pt=path(h),tangent=path(sat(h+.013)).sub(path(sat(h-.013)));
+      if(skill)CamRig.tLook.lerpVectors(a,p,.38+.49*h).setY(blue?1.02+1.07*sin(pi*h):.68);
+      const scale=smooth(phase(t,0,launch))*(1-smooth(phase(t,land-32,land+158)));
+      beast(pt,tangent,scale*(skill?1.11:.86),q*(blue?6:13),blue?sin(q*pi):q*.63);
+      for(const track of tracks)track(h+phase(t,land,stop)*.68,.58,.82);
+      for(const {base,q:r,angle} of motes){
+        const k=blue?phase(t,88+135*r,stop):phase(h+phase(t,land,stop)*.59,r,r+.59);
+        const e=envelope(k,.2,blue?.69:.43);
+        base.scale.set(e,e*(blue?(freeze?1.27:.82):.71+.36*sin(angle*4+t*.021)),e);
+      }
+      cue(launch,()=>{Sfx.whoosh();});
+      if(!blue)for(let i=0;i<(skill?5:3);i++){
+        const f=(i+.25)/(skill?5:3);
+        cue(launch+(land-launch)*f,()=>{
+          const at=path(f*f*(1.71-.71*f)).setY(.1);
+          firePillar(at,{h:skill?1.28:.75,r:skill?.29:.18,dur:435});
+          glints(at,gold,6,.47);
+        });
+      }
+      if(blue)cue(land*.49,()=>{
+        statuses=c.applyType(['status','freeze']);
+        if(freeze){
+          Sfx.glass();spires(point(v,.08),cyan,585,1,.81);
+          popLabel(point(v,1.96),'급속 빙결','critl');
+        }
+      });
+      cue(land-81,()=>{
+        if(blue){cut(p,1.43,-1.2,cyan,374,-1);cut(p,1.14,1.16,frost,336);}
+        else{claw(p,.63,1.32,z);cut(p,1.47,.12,ember,344);}
+      });
+      cue(land,()=>{
+        if(blue){
+          Sfx.shatter();iceShards(p,freeze?32:18,.84);
+          fracture(p,1.59,501,false,.5,cyan);
+          ringBurst(point(v,.11),_Y,cyan.clone(),2.86,506);
+        }else{
+          Sfx.burn();glints(p,ember,28,.91);
+          shockwave(point(v,.1),ember.clone(),skill?2.74:1.88,431);
+          flashLight(add(p,0,.69,0),0xff5715,8,280);
+          if(skill){Sfx.explode();detonation(p,true,1.97,505);firePillar(p,{h:2.28,r:.51,dur:485});}
+        }
+        c.impact(c.hits.slice(0,1),{shake:skill?.31:.2,hitstop:freeze?75:47});
       });
     });
-    if(c.hits.length>1){cut(p,1.23,-.88,ember,399);Sfx.slash(false);await wait(87);c.impact(c.hits.slice(1),{hitstop:40});}
-    await c.applyType(['status','freeze']);await wait(219);
+    if(statuses)await statuses;
+    if(c.hits.length>1){
+      Sfx.slash(false);cut(p,1.47,-.91,ember,428);cut(p,1.38,.88,gold,383,-1);
+      popLabel(point(v,1.8),'불꽃 추격','critl');
+      await wait(95);c.impact(c.hits.slice(1),{hitstop:54,shake:.26});
+    }
+    await c.applyType(['status','freeze']);await wait(132);
   }
+
   async function eclipse(c){
     const u=c.uv,v=c.tv;if(!v)return;
     const g=group(),p=point(v,.64),a=point(u,.82),z=u.side?-1:1;
@@ -82347,7 +82508,13 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
     const helix=[spiral(g,point(v,.14),2.42,ember,1,1.39),spiral(g,point(v,.1),2.42,cyan,-1,1.39)];
     lens(mid,8.32,1.45*z,.88,6);dim('drg',3270,1);Sfx.souls();castPose(u,922,.46);
     seal(point(u,.09),'snow',cyan,1.29,1210);seal(point(u,.11),'iris',ember,1.8,1250);
-    const bites=c.hits.slice(0,8);
+    const blast=c.hits.find(h=>h.eclipse),fusion=blast?.eclipse==='fusion';
+    const bites=c.hits.slice(0,blast?c.hits.indexOf(blast):Math.min(10,c.hits.length));
+    const last=blast?c.hits.slice(bites.length+1):c.hits.slice(bites.length);
+    if(fusion){
+      seal(point(v,.12),'iris',ember,2.54,2510,false,-1.7);
+      twinCorona(p,2420);
+    }
     await play(g,3050,(k,t,cue)=>{
       const x=sat(t/2420);
       const vis=envelope(x,.157,.845);
@@ -82362,7 +82529,7 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
       cue(392,()=>{Sfx.gust();lens(p,6.65,-1.41*z,.92,5);});
       cue(761,()=>{Sfx.omen();seal(point(v,.113),'snow',cyan,2.09,1914,false,1.65);});
       bites.forEach((h,i)=>{
-        const at=944+i*148,col=i%2?cyan:ember,sign=i%2?-1:1;
+        const at=863+i*1140/Math.max(1,bites.length-1),col=i%2?cyan:ember,sign=i%2?-1:1;
         cue(at-59,()=>{
           const from=paths[i%2]((at-59)/2420);
           flight(swoop(from,p,.09,.24*sign),col,94,.32);
@@ -82385,10 +82552,15 @@ Object.assign(CHOREO,{engineer:{basic:snipe,skill:ricochet,ult:install},turret:{
         ringBurst(point(v,.16),_Y,cyan,4.71,728);iceShards(p,31,1.03);
         cut(p,2.35,.48,ember,698);cut(p,2.35,-.48,cyan,698,-1);
         glints(p,ember,48,1.5);
-        c.impact(c.hits.slice(8,9),{heavy:true,shake:.23,knock:.41,hitstop:104});
+        if(blast)c.impact([blast],{heavy:true,shake:fusion?.38:.23,knock:.41,hitstop:fusion?125:84});
+        if(fusion){
+          popLabel(point(v,1.95),'일월 공명','critl');
+          shockwave(point(v,.16),cyan.clone(),6.2,810);
+          glints(p,pearl,30,1.73);
+        }
       });
       cue(2320,()=>{Sfx.pitch(73.4,.73,.19);ringBurst(point(v,.29),_Y,gold,5.32,712);});
-      cue(2433,()=>{if(c.hits.length>9){claw(p,.94,1.65,-1,true);c.impact(c.hits.slice(9),{hitstop:38});}});
+      cue(2433,()=>{if(last.length){cut(p,1.63,.94,ember,380);c.impact(last,{hitstop:38});}});
     });
   }
   CHOREO.orthros={basic:fang,skill:fang,ult:eclipse};
@@ -86007,7 +86179,7 @@ function renderBench() {
   if(c.id==='gilgamesh')extra.push(['ult','six','왕의 심판 · 여섯 검','여섯 칸을 모두 심판한다'],['basic','returnSix','귀환 · 여섯 검','각 칸의 검을 모두 회수한다'],['skill','focusThree','왕의 명령 · 집중','한 명에게 검 세 자루를 날린다']);
   if(c.id==='phoenix')extra.push(['skill','flame','화염 기사 · 홍련의 날개','앞줄 전체 공격'],['skill','soar','불사조 · 불멸의 비상','적 전체 공격'],['ult','lastSun','불사조 · 최후의 태양','마지막 생명으로 250% 피해']);
   if(c.id==='morgana')extra.push(['ult','fullCup','영원한 밤 · 혈액 60','성배를 가득 채우고 사용']);
-  if(c.id==='orthros')extra.push(['skill','frostWolf','푸른 늑대','얼음으로 교대 후 전투 스킬'],['ult','eclipse','일식과 월식 · 공명','화상과 서리가 있는 적을 공격']);
+  if(c.id==='orthros')extra.push(['skill','fireWolf','붉은 늑대 · 추격','서리 적을 불꽃으로 추격'],['skill','frostWolf','푸른 늑대 · 급속 빙결','화상 적을 얼린 뒤 내려찍는다'],['ult','eclipse','일식과 월식 · 공명','화상과 서리가 있는 적을 공격']);
   if (c.trait === 'coins') {
     extra.push(['skill', 'coinFollow', '전리품 추가 공격', '코인 9개를 가진 상태에서 슬쩍 사용']);
     extra.push(['ult', 'coinUlt', '황금 일격 · 20개', '코인 20개를 모두 소모해 공격']);
@@ -86021,7 +86193,8 @@ function renderBench() {
     extra.push(['basic', 'arrive', '거인왕 강림', '전장에 등장하는 장면']);
   }
   if (c.id === 'hunter') extra.push(['skill', 'alone', '덤불 매복 · 외톨이', '상하좌우에 아군이 없는 적에게 피해 2배']);
-  if (c.id === 'alice') extra.push(['ult', 'court', '체크메이트 · 병정과 기사', c.ult.text], ['basic', 'crown', '승급 · 하얀 기사', '카드 병정이 세 번째로 행동해 하얀 기사가 되는 장면']);
+  if(c.id==='alice')extra.push(['basic','knightCrown','승급 · 비숍 또는 룩','기사가 마지막 공격을 마치면 무작위로 승급'],['basic','whitebishop','비숍 · 보랏빛 굴절',E.CHAR.whitebishop.basic.text],['basic','whiterook','룩 · 성채 돌진',E.CHAR.whiterook.basic.text]);
+  if (c.id === 'alice') extra.push(['ult', 'court', '체크메이트 · 비숍과 룩', c.ult.text], ['basic', 'crown', '승급 · 하얀 기사', '카드 병정이 세 번째로 행동해 하얀 기사가 되는 장면']);
   if (c.trait === 'canvas') extra.push(['basic', 'horizon', '지평선', '세 번 행동한 채로 기본기 → 네 번째 행동에 특성이 열림'], ['skill', 'pop', '밤하늘 한 획 · 색 폭발', '노랑이 칠해진 적들에게 파랑을 칠해 터뜨림'], ['ult', 'lit', '별이 빛나는 밤 · 물든 적', '색이 칠해진 적들에게 궁극기']);
   if (c.trait === 'evolve') extra.push(...[1, 2, 3].map(i => ['skill', 'evo' + i, `진화 · ${c.stages[i].name}`, c.stages[i].text]), ['ult', 'evo5', '종의 기원 · 적응 15', '적응을 가득 모은 궁극기']);
   if (c.trait === 'gravity') extra.push(['basic', 'gravity', '중력장', '체력이 절반 이하인 채로 행동 → 중력장이 펼쳐짐'], ['ult', 'heavy', '하늘이 내려앉는다 · 중력 5', '떠 있고 중력이 가득 찬 적들에게 궁극기']);
@@ -86166,17 +86339,18 @@ async function benchUnit(side, slot, kind, preferUid) {
         const lone = E.aliveUnits(s, 1 - side).filter(x => E.isAlone(s, x));
         preferUid = (lone.find(x => String(x.uid) === String(B.target)) || lone[0] || {}).uid ?? preferUid;
       }
-      if (u.cid === 'alice' && (mode === 'court' || mode === 'crown')) {
+      if (u.cid==='alice' && ['court','crown','knightCrown','whitebishop','whiterook'].includes(mode)) {
         for (const x of E.aliveUnits(s, side)) if (x.owner === u.uid) { delete s.units[x.uid]; delete s.tl[x.uid]; s.board[side][x.slot] = null; }
-        E.raiseSummon(s, u, 'whiteknight', []);
-        const b = E.raiseSummon(s, u, 'pawn', []);
+        const id=mode==='court'?'whitebishop':mode==='crown'?'pawn':mode==='knightCrown'?'whiteknight':mode;
+        const b=E.raiseSummon(s,u,id,[]);
+        if(mode==='court')E.raiseSummon(s,u,'whiterook',[]);
+        if(b && mode==='crown') b.st.march=E.CHAR.alice.skill.march-1;
+        if(b && mode==='knightCrown') b.st.march=E.CHAR.alice.skill.crown-1;
         reconcile();
-        if (mode === 'crown' && b) {
-          b.st.march = E.CHAR.alice.skill.march - 1;
-          s.tl[b.uid].av = 0;
-          s.tl[b.uid].seq = -1e15;
-          await present(E.advance(s));
-          return;
+        if(mode!=='court'&&b){
+          s.current=null;s.phase='ready';
+          s.tl[b.uid].av=0;s.tl[b.uid].seq=-1e15;
+          await present(E.advance(s));return;
         }
       }
       if(u.cid==='mortis' && kind==='ult'){
@@ -86218,7 +86392,13 @@ async function benchUnit(side, slot, kind, preferUid) {
         if(v){v.hp=Math.min(v.hp,Math.max(1,Math.floor(v.maxhp*E.CHAR.leviathan.skill.eatBelow)));preferUid=v.uid;units[v.uid]?.setHP(v.hp);}
       }
       if(mode==='fullCup')u.st.blood=E.CHAR.morgana.cupMax;
-      if(mode==='frostWolf'){u.st.blue=1;RareStage.switchWolf(vv,1,true);}
+      if(mode==='frostWolf'||mode==='fireWolf'){
+        const blue=mode==='frostWolf';
+        u.st.blue=+blue;RareStage.switchWolf(vv,+blue,true);
+        const prey=E.aliveUnits(s,1-side).filter(t=>t.slot<3);
+        const target=prey.find(t=>t.uid==B.target)||prey[0]||E.aliveUnits(s,1-side)[0];
+        if(target){preferUid=target.uid;target.st[blue?'burn':'frost']=2;target.st.frozen=0;reconcile();}
+      }
       if(mode==='eclipse'){
         const prey=s.units[B.target]?.side===1?s.units[B.target]:s.units[s.board[1].find(x=>x!=null)];
         if(prey){prey.st.burn=3;prey.st.frost=3;preferUid=prey.uid;}
@@ -90855,7 +91035,17 @@ const Tale = (() => {
     popLabel(v.worldTop, `승급까지 ${ev.max - ev.n}번`, 'buff');
     await wait(220);
   }
-  /** 승급: 끝줄에 닿은 폰이 빛기둥 속에서 하얀 기사로 다시 깎인다 */
+  const chessKind = cid => ({whiteknight:'knight',whitebishop:'bishop',whiterook:'rook'})[cid] || 'pawn';
+  const amethyst=C(1.8,.43,4.4), amber=C(4.2,1.3,.16);
+  function ivory(kind,scale) {
+    const p=piece(kind,true,scale);
+    if(kind==='bishop'||kind==='rook'){
+      p.u.rim.value.copy(kind==='bishop'?amethyst:amber).multiplyScalar(.66);
+      p.u.vein.value.copy(kind==='bishop'?amethyst:GILT).multiplyScalar(.64);
+    }
+    return p;
+  }
+  // 기사의 승급은 두 후보가 궤도를 돌다가 선택된 말의 이동 방향으로 바닥이 열린다.
   async function promote(ev) {
     const old = units[ev.from];
     if (!old) {
@@ -90871,15 +91061,19 @@ const Tale = (() => {
     }
     const at = old.home.clone(),
       g = stageGroup(),
-      P = piece('pawn', true, 0.95),
-      N = piece('knight', true, 1.25);
+      kind=chessKind(ev.cid), advanced=kind!=='knight', title=E.CHAR[ev.cid].name,
+      tint=kind==='bishop'?amethyst:kind==='rook'?amber:GILT,
+      P = piece(chessKind(old.cid), true, 0.95),
+      N = ivory(kind,kind==='rook'?1.57:1.25),
+      choices=advanced?['bishop','rook'].map(k=>ivory(k,.76)):[];
+    for(const m of choices)g.add(m.g);
     P.g.position.copy(up(at, 0.09));
     N.g.position.copy(up(at, 0.09));
     N.g.rotation.y = 0.35;
     g.add(P.g, N.g);
     let nv = null;
     const swap = 1180;
-    log(`${nameOfView(old)} <b>승급</b> — 하얀 기사`);
+    log(`${nameOfView(old)} <b>승급</b> — ${title}`);
     CamRig.focus(at, 0.42);
     Sfx.fate();
     old.setRing(false);
@@ -90899,7 +91093,24 @@ const Tale = (() => {
         N.g.position.y = 0.09 + 0.85 * (1 - fall * fall);
         N.u.gain.value = 1 + 2.4 * (1 - phase(t, swap, swap + 420));
         N.u.a.value = 1 - smooth(phase(t, 1800, 2050));
-        // 세 걸음의 별이 모여든다
+        P.u.y0.value=P.g.position.y;
+        N.u.y0.value=N.g.position.y;
+        choices.forEach((m,i)=>{
+          const k=phase(t,0,swap), angle=i*Math.PI+Math.PI*2*smooth(k), radius=1.32*(1-smooth(phase(k,.78,1)));
+          m.show(smooth(k*4)*(1-smooth(phase(k,.85,1))));
+          m.g.position.copy(at).add(V3(radius*Math.cos(angle),.38+.27*Math.sin(k*Math.PI),.74*radius*Math.sin(angle)));
+          m.g.rotation.y=angle;
+          m.u.y0.value=m.g.position.y;
+          m.u.gain.value=1+2*phase(k,.5,1);
+        });
+        if(advanced)cue(1390,()=>{
+          const dir=kind==='bishop'?1:0;
+          for(const x of [-1,1])for(const z of [-1,1]){
+            const end=at.clone().add(dir?V3(x*2,0,z*2):x<0?V3(z*2.7,0,0):V3(0,0,z*2.7));
+            litPath(at,end,tint,410);
+          }
+        });
+        // 걸음의 별이 모여든다
         for (let i = 0; i < 3; i++)
           cue(120 + i * 170, () => {
             Sfx.pitch(523 * 2 ** ((i * 4) / 12), 0.9, 0.12);
@@ -90908,7 +91119,7 @@ const Tale = (() => {
           });
         cue(620, () => {
           Sfx.charge();
-          haloPillar(at, GILT.clone().multiplyScalar(0.8), { height: 5, rings: 3, dur: 1000, width: 0.9 });
+          haloPillar(at, tint.clone().multiplyScalar(0.8), { height: 5, rings: 3, dur: 1000, width: 0.9 });
           swirlSprites(at, { n: 16, tex: TEX.diamond, color: IVORY.clone().multiplyScalar(0.6), r: 1.1, h: 2, dur: 620, size: 0.12, spin: 3.4 });
         });
         cue(swap, () => {
@@ -90938,10 +91149,11 @@ const Tale = (() => {
             wait((Math.abs(x) + Math.abs(z)) * 70).then(() => litTile(at.clone().add(V3(x * 0.95, 0, z * 0.95)), (x + z) % 2 ? GILT : ROYAL, 760, 0.9));
           stoneHit(up(at, 0.3), 1.4, GILT);
           crack(at, 1.7);
-          popLabel(up(at, 1.9), '승급! 하얀 기사', 'critl');
+          popLabel(up(at, 1.9), '승급! '+title, 'critl');
         });
       },
       () => {
+        choices.forEach(m=>m.free());
         P.free();
         N.free();
         if (nv) {
@@ -91007,7 +91219,7 @@ const Tale = (() => {
     tr.fade(240);
     await returnHome(uv, 380);
   }
-  /** 앨리스가 떠나면 병정과 기사는 카드 더미로 흩어진다 */
+  /** 앨리스가 떠나면 체스 말은 카드 더미로 흩어진다 */
   async function scatter(cv) {
     cv.setRing(false);
     popLabel(cv.worldTop, '흩어짐', 'kill');
@@ -91035,6 +91247,89 @@ const Tale = (() => {
     );
     cv.dispose();
   }
+  // 비숍은 첫 표적에 거울을 세워 광선을 꺾고, 룩은 같은 열을 따라 성벽을 전진시킨다.
+  async function royalAttack(c) {
+    const {uv,tv,hits}=c;
+    if(!tv||!hits.length)return;
+    const bishop=uv.cid==='whitebishop',kind=chessKind(uv.cid),col=bishop?amethyst:amber,
+      next=units[hits[1]?.uid], a=up(uv.home,.08), b=up(tv.home,.08), end=next?up(next.home,.08):b,
+      g=stageGroup(), main=ivory(kind,bishop?1.04:1.35), dir=dirTo(uv,tv),
+      guard=c.seg.find(e=>e.t==='shield'),owner=units[guard?.uid],
+      rail=V3(b.x,.08,a.z), mid=a.clone().lerp(b,.48);
+    g.add(main.g);
+    const mir=[];
+    if(bishop){
+      for(const [i,v] of [tv,next].entries())if(v){
+        const pivot=new T.Group();g.add(pivot);pivot.position.copy(up(v.home,.88));
+        const edge=new T.Mesh(new T.TorusGeometry(.72,.026,6,4),new T.MeshBasicMaterial({color:i?IVORY:amethyst}));
+        const face=new T.Mesh(new T.CircleGeometry(.71,4),new T.MeshBasicMaterial({color:0x8f56ee,transparent:true,opacity:.27,depthWrite:false,side:T.DoubleSide}));
+        pivot.add(edge,face);mir.push(pivot);
+      }
+    }
+    const wings=bishop?[]:[-1,1].map(sign=>{
+      const m=ivory('rook',.74);g.add(m.g);return {m,sign};
+    });
+    const origin=up(a.clone().addScaledVector(dir,.63),2.03),post=up(b,.88);
+    cam(mid,bishop?-1.1:1.15,5.3,5.5,{y:.65,z:0},45,5);
+    litTile(a,col,670);
+    if(bishop)Sfx.magic();else Sfx.horn();
+    const ray=(p,q,k)=>beam(p,q,{width:k,color:col.clone(),core:IVORY.clone(),dur:260,light:5,lightColor:0xbb78ff});
+    const contact=(i,v)=>{
+      if(!v||!hits[i])return;
+      const p=up(v.home,.74);
+      if(bishop){
+        Sfx.glass();
+        starFlash(p,{size:1.32,rays:4,rot:Math.PI/4,color:col.clone(),core:IVORY.clone(),dur:340});
+        for(const s of [-1,1])crescent(p,{roll:s*.77,size:1.23,color:col.clone(),rim:IVORY.clone(),ink:C(.09,.01,.13),dur:118,fade:270});
+        sparks(p,few(27),{speed:4.8,up:1.3,life:.62,w:.027,colors:[amethyst,IVORY,ROYAL],gravity:4});
+      }else{
+        Sfx.land();Sfx.clang();stoneHit(p,i?1:1.25,col);
+        crack(v.home,1.38);shockwave(up(p,.09),GILT.clone(),2.21,420);
+      }
+      c.impact([hits[i]],{heavy:!bishop,shake:bishop?.18:.39,hitstop:bishop?48:71,sparks:false,knock:bishop?.18:.37});
+    };
+    await play(g,1230,(p,t,cue)=>{
+      const rise=smooth(phase(t,0,260)),fade=1-smooth(phase(t,936,1225));
+      main.show(rise);
+      main.u.a.value=fade;
+      if(bishop){
+        main.g.position.copy(origin).setY(.08+.33*rise+.07*Math.sin(p*TAU));
+        main.g.rotation.y=2.6*rise+.7*p;
+        main.u.gain.value=1+1.35*Math.sin(Math.PI*phase(t,180,584));
+        mir.forEach((m,i)=>{
+          const q=smooth(phase(t,175+i*255,480+i*255))*(1-smooth(phase(t,600+i*240,900+i*240)));
+          facing(m);m.rotateZ((1-q)*Math.PI*.5);m.scale.set(q,1.33*q,q);
+        });
+        cue(285,()=>starFlash(origin,{size:.93,color:amethyst.clone(),core:IVORY.clone(),dur:305}));
+        cue(455,()=>{Sfx.shing();ray(origin,post,.26);litPath(a,b,amethyst,180);});
+        cue(574,()=>contact(0,tv));
+        if(next)cue(690,()=>{Sfx.pitch(988,.33,.095);ray(post,up(end,.88),.33);litPath(b,end,col,190);});
+      }else{
+        const align=smooth(phase(t,160,370)),dash=phase(t,370,574),through=smooth(phase(t,574,812));
+        const pt=a.clone().lerp(rail,align).lerp(b,dash*dash).lerp(end,through);
+        main.g.position.copy(pt);
+        main.g.rotation.y=Math.PI*.5*align;
+        wings.forEach(({m,sign})=>{
+          m.show(rise);m.u.a.value=fade*.77;m.g.position.copy(pt).add(V3(sign*.64*rise,0,dir.z*-.32));
+        });
+        cue(154,()=>litPath(a,rail,col,245));
+        cue(354,()=>{Sfx.boulder();litPath(rail,end,GILT,410);});
+        cue(574,()=>contact(0,tv));
+        cue(870,()=>{
+          if(!owner)return;
+          Sfx.shing();litTile(owner.home,GILT,670);
+          ringBurst(up(owner.home,.24),_Y,GILT.clone(),1.42,570);
+          for(const x of [-1,1])haloPillar(owner.home.clone().add(V3(x*.51,0,0)),amber.clone().multiplyScalar(.58),{height:1.48,width:.25,rings:2,dur:530});
+        });
+      }
+      main.u.y0.value=main.g.position.y;
+      if(next)cue(812,()=>contact(1,next));
+    },()=>{main.free();wings.forEach(x=>x.m.free());});
+    if(guard)await c.applyType(['shield']);
+  }
+  CHOREO.whitebishop={basic:royalAttack};
+  CHOREO.whiterook={basic:royalAttack};
+
   CHOREO.pawn = { basic: pawnThrust };
   CHOREO.whiteknight = { basic: knightLeap };
 
@@ -91175,7 +91470,7 @@ const Tale = (() => {
     CamRig.reset(2.4);
   }
   RareStage.arrivals.alice = arrival;
-  /** 체크메이트: 거울 나라의 체스판. 병정과 기사가 차례로 뛰어들고, 마지막에 여왕이 판을 가로질러 검은 왕을 쓰러뜨린다 */
+  /** 체크메이트: 거울 나라의 체스판. 체스 말이 차례로 뛰어들고, 마지막에 여왕이 판을 가로질러 검은 왕을 쓰러뜨린다 */
   async function checkmate(c) {
     const { uv } = c,
       moves = c.seg
@@ -91217,7 +91512,7 @@ const Tale = (() => {
     for (const x of [-5, -3, 3, 5]) court.push(add('pawn', false, 1.5, at.clone().add(V3(x * S, 0, -2 * S))));
     const king = add('king', false, 1.45, at.clone().add(V3(0, 0, -0.98))),
       queen = add('queen', true, 1.6, uv.home.clone()),
-      men = moves.slice(0, -1).map(m => ({ ...m, P: add(m.v.cid === 'whiteknight' ? 'knight' : 'pawn', true, m.v.cid === 'whiteknight' ? 1.35 : 1.15, m.v.home.clone(), Math.PI * 0.2 * -fz) }));
+      men = moves.slice(0, -1).map(m => ({ ...m, P: add(chessKind(m.v.cid), true, m.v.cid === 'pawn' ? 1.15 : 1.35, m.v.home.clone(), Math.PI * 0.2 * -fz) }));
     const tr = makeTrail({ width: 0.95, c1: IVORY.clone().multiplyScalar(0.6), c2: GILT.clone().multiplyScalar(0.7), wave: 0.02, n: 34 });
     const rel = p => [p.x - at.x, p.z - at.z];
     const run = (a, b) => u.uRun.value.set(...rel(a), ...rel(b));
@@ -91252,7 +91547,7 @@ const Tale = (() => {
         king.g.position.copy(at).add(V3(sx * 0.55 * (1 - Math.cos(tilt)) + sx * 0.5 * phase(t, HIT, HIT + 260), Math.sin(tilt) * 0.5, -0.98));
         king.u.rim.value.setRGB(1.5 + 2.4 * phase(t, Q, HIT), 0.16, 0.38);
         king.g.position.x += 0.03 * Math.sin(t * 0.09) * phase(t, Q + 300, HIT) * (t < HIT ? 1 : 0);
-        // 병정과 기사
+        // 앨리스의 체스 말
         men.forEach((m, i) => {
           const t0 = R0 + i * GAP,
             a = m.v.home,
@@ -112210,7 +112505,7 @@ const cleanNick = t =>
       .trim()
       .slice(0, 10),
   myNick = () => (Cloud.user() ? cleanNick(SETTINGS.nick) : ''); // 닉네임은 로그인했을 때만 쓴다
-const NET_DATA = hashStr(JSON.stringify([112, E.CHARS, E.SPELLS, E.RULES, E.SUPPER_BEATS], (k, v) => (/^(text|traitText|_full|_fullT)$/.test(k) ? undefined : v))); // 게임 파일(인물·마법·규칙)이 같은지 확인
+const NET_DATA = hashStr(JSON.stringify([113, E.CHARS, E.SPELLS, E.RULES, E.SUPPER_BEATS], (k, v) => (/^(text|traitText|_full|_fullT)$/.test(k) ? undefined : v))); // 게임 파일(인물·마법·규칙)이 같은지 확인
 const PEER_PREFIX = 'tornlib-' + NET_PROTO + '-';
 const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function peerOpts() {
@@ -115203,7 +115498,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 112;
+const APP_VERSION = 113;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
