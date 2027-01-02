@@ -8350,7 +8350,7 @@ body.compact #decks .dk:has(details[open]) p { display:block; }
 #skin-picker button:focus-visible{outline:2px solid #f3cf88}
 #skin-picker .sp-count{margin-left:auto;color:#bad0e5;font-variant-numeric:tabular-nums}
 #skin-picker .sp-stage{position:relative;overflow:hidden;background:#070d16;display:grid;place-items:center;touch-action:pan-y;user-select:none;height:min(62dvh,66vw,670px);min-height:130px}
-.sp-stage img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;pointer-events:none}
+
 #skin-picker .sp-arrow{position:absolute;top:50%;transform:translateY(-50%);height:64px;width:48px;font:32px/1 var(--sans);padding:0;background:#091525c9;border-color:#c3ddff50}
 #skin-picker .sp-prev{left:12px}#skin-picker .sp-next{right:12px}
 #skin-picker footer{background:linear-gradient(110deg,#1b3149,#101927);justify-content:space-between}
@@ -8359,6 +8359,25 @@ body.compact #decks .dk:has(details[open]) p { display:block; }
 #skin-picker .sp-apply:enabled:hover{background:#ffe3ae}
 #skin-picker .sp-apply:disabled{background:#263b51;color:#bbcadb;cursor:default}
 @media(max-width:620px),(max-height:540px){#skin-picker header,#skin-picker footer{padding:9px 12px;gap:8px}#skin-picker .sp-arrow{width:34px;height:48px}#skin-picker .sp-prev{left:4px}#skin-picker .sp-next{right:4px}#skin-picker .sp-apply{padding:0 12px;font-size:13px}#skin-picker .sp-stage{height:min(68vw,calc(94dvh - 145px))}}
+#skin-picker{background:transparent;border:0;box-shadow:none;scrollbar-width:none}
+#skin-picker::backdrop{background:radial-gradient(ellipse at 50% 40%,#192a40eb,#02050bf7 78%);backdrop-filter:blur(9px)}
+#skin-picker header,#skin-picker footer{background:none;max-width:720px;margin:auto;box-sizing:border-box}
+#skin-picker header{border-bottom:1px solid #e5c58942}
+#skin-picker footer{border-top:1px solid #e5c58942}
+#skin-picker .sp-stage{height:min(70dvh,calc(94dvh - 162px),102vw,790px);perspective:1300px;isolation:isolate;background:radial-gradient(ellipse at center,#b2905826,transparent 66%)}
+#skin-picker .sp-card{position:absolute;height:88%;aspect-ratio:384/538;border-radius:6.2% / 4.5%;pointer-events:none;box-shadow:0 0 0 2px var(--rim),0 0 0 5px #0c111b,0 0 0 6px var(--rim),0 20px 38px #000b,0 0 46px color-mix(in srgb,var(--rim) 23%,transparent);transition:transform .32s cubic-bezier(.21,.74,.25,1),filter .32s,opacity .32s}
+.sp-card canvas{width:100%;height:100%;display:block;border-radius:inherit}
+.sp-card[data-pos="0"]{z-index:3;transform:translateX(0)}
+.sp-card[data-pos="-1"],.sp-card[data-pos="1"]{z-index:1;filter:brightness(.56) saturate(.72);opacity:.9}
+.sp-card[data-pos="-1"]{transform:translateX(-76%) rotateY(23deg) rotateZ(-7deg) scale(.8)}
+.sp-card[data-pos="1"]{transform:translateX(76%) rotateY(-23deg) rotateZ(7deg) scale(.8)}
+.sp-card::before,.sp-card::after{content:"";position:absolute;left:50%;width:26%;height:3.4%;background:linear-gradient(125deg,var(--rim),#fff8dc 45%,var(--rim) 56%,#7b6340);clip-path:polygon(0 50%,38% 34%,50% 0,62% 34%,100% 50%,62% 66%,50% 100%,38% 66%);transform:translate(-50%,-50%)}
+.sp-card::after{top:100%}.sp-card::before{top:0}
+#skin-picker .sp-arrow{z-index:5;border-radius:50%;height:48px;width:48px;min-height:0;border-color:#e8d0a580;color:#f5dfb5;background:#101725db}
+#skin-picker .sp-msg{z-index:4;pointer-events:none}
+#skin-picker .sp-meta{color:var(--tone,#efce91)}
+@media(max-width:620px){#skin-picker .sp-arrow{width:33px;height:33px;padding:0;font-size:24px}#skin-picker .sp-stage{height:min(98vw,calc(94dvh - 155px))}}
+@media(prefers-reduced-motion:reduce){#skin-picker .sp-card{transition:none}}
 #skin-room .skin-line{flex-wrap:wrap;row-gap:2px}
 #skin-room .skin-line small{font-size:.9em;color:#a3b6cc}
 @media(max-width:540px){#skin-room nav{gap:10px;font-size:13px}#skin-sort{font-size:12px;padding:6px 3px;max-width:46%}.deck-skin{font-size:12px}}
@@ -48500,29 +48519,55 @@ function openSkinPicker(cid,items,update){
   const choices=[null,...items];
   let index=Math.max(0,choices.indexOf(items.find(isWearing))),start=null;
   find('h2').textContent=E.CHAR[cid].name+' · 스킨';
+  const faces=new Map(), rims={'일반':'#d2b893','희귀':'#91d7ff','영웅':'#f4ca77','전설':'#cba2ff','신화':'#ffdfa3'};
+  let turn=0;
+  function cardFace(i){
+    if(faces.has(i))return faces.get(i);
+    const item=choices[i],base=baseCardImages[cid];
+    const source=item?skinSource(item):(base?.src||skinSource({url:ART_SLOTS[cid]}));
+    const job=(!item&&base?.naturalWidth?Promise.resolve(base):grabArt(source,20000)).then(img=>{
+      const cv=document.createElement('canvas');
+      cv.width=CW*2;cv.height=CH*2;
+      const ctx=cv.getContext('2d');ctx.scale(2,2);
+      drawCardFront(ctx,maskSink.getContext('2d'),'u:'+cid,{img,item:item||{full:false,x:.5,cid}});
+      return cv;
+    }).catch(err=>{faces.delete(i);throw err;});
+    faces.set(i,job);return job;
+  }
   function draw(dir){
-    const item=choices[index], current=items.find(isWearing)||null;
+    const ticket=++turn,item=choices[index],current=items.find(isWearing)||null;
     const owned=!item||ADV.skinOrders.includes(item.id);
-    const name=item?.name||'기본 스킨';
     find('.sp-count').textContent=(index+1)+' / '+choices.length;
     find('.sp-meta').textContent=item?item.grade+' 스킨'+(owned?'':' · 미보유'):'기본';
-    find('h3').textContent=name;
+    find('h3').textContent=item?.name||'기본 스킨';
     action.textContent=current===item?'장착 중':!owned?'미보유':item?'장착하기':'스킨 해제';
     action.disabled=true;
-    stage.querySelector('img')?.remove();
-    const img=new Image();
-    img.alt=name;img.draggable=false;img.style.visibility='hidden';
-    msg.textContent='불러오는 중…';
-    stage.prepend(img);
-    img.onload=()=>{
-      if(!img.isConnected)return;
-      msg.textContent='';img.style.visibility='visible';
-      action.disabled=!owned||current===item;
-      if(dir&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-        img.animate([{transform:'translateX('+dir*24+'%)',opacity:.3},{transform:'translateX(0)',opacity:1}],{duration:210,easing:'ease-out'});
-    };
-    img.onerror=()=>{if(img.isConnected)msg.textContent='그림을 불러오지 못했어요.';};
-    img.src=item?skinSource(item):(baseCardImages[cid]?.src||skinSource({url:ART_SLOTS[cid]}));
+    msg.textContent='';
+    const old=[...stage.querySelectorAll('.sp-card')];
+    for(const pos of [0,-1,1]){
+      const i=(index+pos+choices.length)%choices.length;
+      const rim=rims[choices[i]?.grade||RAR_NAME[E.CHAR[cid].rar||'common']]||'#dfc597';
+      if(!pos)dialog.style.setProperty('--tone',rim);
+      let node=old.find(el=>Number(el.dataset.pos)===pos+dir&&Number(el.dataset.i)===i);
+      if(node)old.splice(old.indexOf(node),1);
+      else{
+        node=document.createElement('div');node.className='sp-card';node.dataset.i=i;
+        node.style.setProperty('--rim',rim);stage.prepend(node);
+        if(dir&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          node.animate([{opacity:0},{opacity:.9}],{duration:300});
+      }
+      node.dataset.pos=pos;node.setAttribute('aria-hidden',String(pos!==0));
+      if(!pos&&!node.firstChild)msg.textContent='불러오는 중…';
+      cardFace(i).then(cv=>{
+        if(ticket!==turn||!node.isConnected)return;
+        if(!node.firstChild){
+          const copy=cv.cloneNode();copy.getContext('2d').drawImage(cv,0,0);
+          copy.setAttribute('aria-label',choices[i]?.name||'기본 스킨');node.append(copy);
+        }
+        if(!pos){msg.textContent='';action.disabled=!owned||current===item;}
+      }).catch(()=>{if(ticket===turn&&!pos)msg.textContent='카드를 불러오지 못했어요.';});
+    }
+    old.forEach(el=>el.remove());
   }
   function move(dir){
     index=(index+dir+choices.length)%choices.length;
@@ -48540,12 +48585,16 @@ function openSkinPicker(cid,items,update){
   dialog.onclick=e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();};
   stage.onpointerdown=e=>{
     if(e.target.closest('button')||!e.isPrimary||e.button!==0)return;
-    start=[e.clientX,e.clientY,e.pointerId];stage.setPointerCapture(e.pointerId);
+    const side=[...stage.querySelectorAll('.sp-card')].find(el=>{
+      const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom&&el.dataset.pos==='0';
+    });
+    start=[e.clientX,e.clientY,e.pointerId,side?0:Math.sign(e.clientX-stage.getBoundingClientRect().left-stage.clientWidth/2)];stage.setPointerCapture(e.pointerId);
   };
   stage.onpointercancel=()=>{start=null;};
   stage.onpointerup=e=>{
     if(!start||e.pointerId!==start[2])return;
-    const dx=e.clientX-start[0],dy=e.clientY-start[1];start=null;
+    const dx=e.clientX-start[0],dy=e.clientY-start[1],tap=start[3];start=null;
+    if(tap&&Math.hypot(dx,dy)<8)move(tap);
     if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.3)move(dx<0?1:-1);
   };
   action.onclick=()=>{
@@ -48553,7 +48602,7 @@ function openSkinPicker(cid,items,update){
     if(item===current||!wearSkin(item||current))return;
     Sfx.click();update();dialog.close();
   };
-  dialog.onclose=()=>{stage.querySelector('img')?.remove();start=null;};
+  dialog.onclose=()=>{turn++;faces.clear();stage.querySelectorAll('.sp-card').forEach(el=>el.remove());start=null;};
   Sfx.click();dialog.showModal();draw(0);
 }
 function refreshSkinArt(cid){
@@ -115997,7 +116046,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 121;
+const APP_VERSION = 122;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
