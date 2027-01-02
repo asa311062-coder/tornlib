@@ -8342,6 +8342,39 @@ body.compact #decks .dk:has(details[open]) p { display:block; }
 #skin-shelf article{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #skin-shelf article button{border:1px solid #887553;border-radius:6px;padding:6px 12px}
 #skin-shelf button:disabled{opacity:.6;cursor:default}
+#skin-room{width:min(920px,95vw);overscroll-behavior:contain;touch-action:pan-y}
+#skin-shelf{padding:18px 0}
+#skin-shelf [hidden]{display:none!important}
+#skin-room [data-grade]{--accent:#acd7ff}
+#skin-room [data-grade="영웅"]{--accent:#f4ce89}
+#skin-room [data-grade="전설"]{--accent:#e0beff}
+.skin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#skin-room .skin-grid button{overflow:hidden;padding:0 0 12px;border-radius:10px;background:#0c1523;text-align:left;border:1px solid #ffffff28;transition:border-color .15s}
+#skin-room .skin-grid button:hover,#skin-room .skin-grid button:focus-visible{border-color:var(--accent)}
+.skin-grid img{display:block;width:100%;aspect-ratio:1.46;object-fit:cover;margin-bottom:9px}
+.skin-line,.skin-name{display:flex;align-items:center;margin:0 12px;gap:7px;color:#c4d1e4;font-size:13px}
+.skin-line strong{margin-left:auto}
+.skin-rank{color:var(--accent);font-weight:700}
+.skin-name{font:700 17px/1.4 var(--serif);color:#fff;margin-top:4px;word-break:keep-all}
+.skin-view{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:22px}
+.skin-stage{display:grid;place-items:center;min-height:190px}
+.skin-stage img,.skin-stage canvas{display:block;max-width:100%;max-height:59dvh;height:auto;width:auto;border-radius:12px;box-shadow:0 10px 30px #03091380}
+.skin-details{text-align:left}
+#skin-room .skin-details h3{font:700 clamp(20px,2.7vw,28px)/1.4 var(--serif);word-break:keep-all;color:#fff;margin:5px 0}
+.skin-details p{margin:0 0 10px}
+#skin-room .skin-return{margin-bottom:15px}
+#skin-room .skin-flip,#skin-room .skin-action{display:block;width:100%;border:1px solid #ffffff40;border-radius:8px;margin:8px 0}
+#skin-room .skin-action{background:var(--accent);color:#101a2a;font-weight:800}
+@media(max-width:680px){
+.skin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.skin-line,.skin-name{margin:3px 6px;gap:4px;font-size:11px}.skin-name{font-size:14px}
+.skin-view{display:flex;flex-direction:column;gap:10px;position:relative;padding-top:30px}
+.skin-details{text-align:center;width:100%}
+#skin-room .skin-return{position:absolute;top:-10px;left:0}
+.skin-stage img,.skin-stage canvas{max-height:42dvh}
+#skin-room header{gap:8px;font-size:12px}
+#skin-room h2{font-size:22px}
+}
 #testimony{color:#ffedcb;position:fixed;inset:0;margin:auto;border:1px solid #d1a665;border-radius:16px;padding:clamp(14px,4vh,35px) clamp(10px,3vw,36px);background:radial-gradient(ellipse at top,#482435,#1e1624 48%,#0d0d19);width:min(680px,94vw);max-width:96vw;max-height:95dvh;box-sizing:border-box;text-align:center;box-shadow:inset 0 0 0 5px #21171a,inset 0 0 0 6px #876246,0 18px 66px #000b;pointer-events:auto}
 #testimony::backdrop{background:#060713bf;backdrop-filter:blur(5px)}
 #testimony .case-no{font-size:clamp(11px,1.8vw,14px);letter-spacing:.24em;color:#ffc886;font-weight:700}
@@ -19287,7 +19320,8 @@ const Sfx = (() => { const kaelSounds={};
    이미지 슬롯: ART_SLOTS[id] 에 이미지 URL을 넣으면 그 그림으로 교체된다.
    ===================================================================== */
 const ART_SLOTS = {"kael":"art/kael.webp","kaelFlare":"art/kaelFlare.webp","knight":"art/knight.webp","rogue":"art/rogue.webp","mage":"art/mage.webp","monk":"art/monk.webp","warrior":"art/warrior.webp","archer":"art/archer.webp","priest":"art/priest.webp","bard":"art/bard.webp","alchemist":"art/alchemist.webp","lancer":"art/lancer.webp","scribe":"art/scribe.webp","pyro":"art/pyro.webp","wind":"art/wind.webp","duelist":"art/duelist.webp","bladedancer":"art/bladedancer.webp","paladin":"art/paladin.webp","bannerman":"art/bannerman.webp","vampire":"art/vampire.webp","cavalry":"art/cavalry.webp","hussar":"art/hussar.webp","blacksmith":"art/blacksmith.webp","miko":"art/miko.webp","hexer":"art/hexer.webp","marshal":"art/marshal.webp","astrologer":"art/astrologer.webp","dummy":"art/dummy.webp","skeleton":"art/skeleton.webp","assassin":"art/assassin.jpg","yukionna":"art/yukionna.webp","druid":"art/druid.webp","sniper":"art/sniper.webp","ninja":"art/ninja.webp","berserker":"art/berserker.webp","puppeteer":"art/puppeteer.webp","spiritcaller":"art/spiritcaller.webp","chrono":"art/chrono.webp","necromancer":"art/necromancer.webp","gambler":"art/gambler.webp","grail":"art/grail.webp","mimic":"art/mimic.webp","stormgod":"art/stormgod.webp","dragoon":"art/dragoon.webp","bladesaint":"art/bladesaint.webp","spellblade":"art/spellblade.webp","prophet":"art/prophet.webp","asura":"art/asura.webp","timestop":"art/timestop.webp","cleanrain":"art/cleanrain.webp","blink":"art/blink.webp","rewrite":"art/rewrite.webp","cinders":"art/cinders.webp","renewal":"art/renewal.webp","barrier":"art/barrier.webp","cheer":"art/cheer.webp","clearSky":"art/clearSky.webp","chain":"art/chain.webp","execute":"art/execute.webp","meteor":"art/meteor.webp","gale":"art/gale.webp","swift":"art/swift.webp","expose":"art/expose.webp","inspire":"art/inspire.webp","revelation":"art/revelation.webp","keeneye":"art/keeneye.webp","fog":"art/fog.webp","fieldFog":"art/fieldFog.webp","fieldStorm":"art/fieldStorm.webp","fieldBlaze":"art/fieldBlaze.webp","fieldForest":"art/fieldForest.webp","fieldBlizzard":"art/fieldBlizzard.webp","fieldMoon":"art/fieldMoon.webp","imbue":"art/imbue.webp","press":"art/press.webp","shatter":"art/shatter.webp","revive":"art/revive.webp","awaken":"art/awaken.webp","echo":"art/echo.webp","assault":"art/assault.webp","fieldSwap":"art/fieldSwap.webp","strategist":"art/strategist.webp","acrobat":"art/acrobat.webp","catapult":"art/catapult.webp","storm":"art/storm.webp","inkpot":"art/inkpot.webp","ward":"art/ward.webp","ember":"art/ember.webp","fireball":"art/fireball.webp","heallight":"art/heallight.webp","haste":"art/haste.webp","delay":"art/delay.webp","manuscript":"art/manuscript.webp","double":"art/double.webp","royalty":"art/royalty.webp","invite":"art/invite.webp","scarecrow":"art/scarecrow.webp","bomb":"art/bomb.webp","warcry":"art/warcry.webp","whet":"art/whet.webp","silence":"art/silence.webp","mirror":"art/mirror.webp","recall":"art/recall.webp","shove":"art/shove.webp","siphon":"art/siphon.webp","taunt":"art/taunt.webp","fieldBreak":"art/fieldBreak.webp","wall":"art/wall.webp","aim":"art/aim.webp","swap":"art/swap.webp","ghostwrite":"art/ghostwrite.webp","weaken":"art/weaken.webp","lumi":"art/lumi.jpg","orthros":"art/orthros.jpg","morgana":"art/morgana.jpg","engineer":"art/engineer.jpg","cutpurse":"art/cutpurse.jpg","conductor":"art/conductor.jpg","heimdall":"art/heimdall.jpg","iceTag":"art/iceTag.jpg","bubble":"art/bubble.jpg","turret":"art/turret.jpg","coppelia":"art/coppelia-69.webp","mortis":"art/mortis-69.webp","elise":"art/elise-69.webp","billy":"art/billy-69.webp","leviathan":"art/leviathan-69.webp","faust":"art/faust-69.webp","gilgamesh":"art/gilgamesh-69.webp","phoenix":"art/phoenix-69.webp","musashi":"art/musashi-90.jpg","einstein":"art/einstein-90.jpg","mozart":"art/mozart-90.jpg","yisunsin":"art/yisunsin-90.jpg","picasso":"art/picasso-90.jpg","archimedes":"art/archimedes-90.jpg","baton":"art/baton-90.jpg","trap":"art/trap-90.jpg","pawn":"art/pawn-90.jpg","whiteknight":"art/whiteknight-90.jpg","whitebishop":"art/whitebishop-113.webp","whiterook":"art/whiterook-113.webp","igniter":"art/igniter-90.jpg","hunter":"art/hunter-90.jpg","alice":"art/alice-90.jpg","shakyamuni":"art/shakyamuni-101.jpg","jesus":"art/jesus-101.jpg","celestial":"art/celestial-101.jpg","tomb":"art/tomb-101.jpg","newton":"art/newton-100.jpg","darwin":"art/darwin-100.jpg","gogh":"art/gogh-100.jpg"}; // { knight: 'data:image/png;base64,...', fireball: 'art/fireball.png', ... }
-const ART_IMAGES = {};
+const skinPics = Object.create(null);
+const ART_IMAGES = new Proxy({}, { get(base,key){ return skinPics[key]?.img || base[key]; } });
 const ART_FOCUS = {"picasso":[0.44,0.32],"archimedes":[0.54,0.23],"musashi":[0.55,0.27],"einstein":[0.6,0.34],"mozart":[0.49,0.29],"yisunsin":[0.51,0.26],"kael":[0.52,0.35],"kaelFlare":[0.48,0.39],"assassin":[0.55,0.28],"yukionna":[0.44,0.28],"druid":[0.6,0.3],"sniper":[0.4,0.44],"chrono":[0.43,0.29],"necromancer":[0.49,0.28],"gambler":[0.56,0.28],"grail":[0.43,0.24],"mimic":[0.6,0.31],"stormgod":[0.55,0.24],"dragoon":[0.53,0.29],"bladesaint":[0.53,0.27],"spellblade":[0.59,0.24],"prophet":[0.47,0.3],"asura":[0.52,0.32],"knight":[0.57,0.21],"mage":[0.49,0.3],"rogue":[0.5,0.32],"warrior":[0.56,0.32],"archer":[0.51,0.28],"priest":[0.54,0.29],"bard":[0.48,0.29],"monk":[0.4,0.22],"alchemist":[0.4,0.3],"lancer":[0.55,0.3],"scribe":[0.49,0.32],"strategist":[0.45,0.24],"pyro":[0.49,0.28],"storm":[0.45,0.26],"wind":[0.59,0.25],"duelist":[0.58,0.26],"bladedancer":[0.58,0.28],"paladin":[0.51,0.28],"bannerman":[0.55,0.4],"vampire":[0.55,0.32],"cavalry":[0.52,0.25],"hussar":[0.46,0.29],"acrobat":[0.58,0.55],"blacksmith":[0.52,0.21],"catapult":[0.39,0.36],"miko":[0.48,0.28],"hexer":[0.52,0.28],"marshal":[0.54,0.26],"astrologer":[0.47,0.3],"dummy":[0.47,0.36],"skeleton":[0.46,0.32],"ninja":[0.81,0.34],"berserker":[0.61,0.27],"puppeteer":[0.67,0.3],"spiritcaller":[0.41,0.36],"engineer":[0.43,0.32],"heimdall":[0.5,0.44],"cutpurse":[0.73,0.32],"conductor":[0.61,0.34],"turret":[0.52,0.53],"lumi":[0.4,0.39],"orthros":[0.47,0.47],"morgana":[0.63,0.39],"coppelia":[0.47,0.4],"mortis":[0.52,0.42],"elise":[0.55,0.4],"billy":[0.55,0.44],"leviathan":[0.44,0.47],"faust":[0.51,0.38],"gilgamesh":[0.54,0.36],"phoenix":[0.53,0.4],"baton":[0.5,0.5],"trap":[0.5,0.5],"pawn":[0.52,0.29],"whiteknight":[0.45,0.26],"whitebishop":[0.51,0.31],"whiterook":[0.53,0.22],"igniter":[0.52,0.32],"hunter":[0.41,0.31],"alice":[0.5,0.35],"shakyamuni":[0.5,0.32],"jesus":[0.5,0.32],"celestial":[0.5,0.32],"tomb":[0.5,0.45],"newton":[0.55,0.18],"darwin":[0.5,0.27],"gogh":[0.5,0.25]};
 // 로컬 파일에서 열면 WebGL에 사용할 수 있는 내장 원본을 읽는다. 웹에서는 기존 art/*.webp를 사용한다.
 if (location.protocol === 'file:') {
@@ -36386,6 +36420,7 @@ for(const k of ['palimpsest','whodunit','blunt','twinFlare'])SPELL_ART[k]=(g,R)=
 
 function paintArt(ctx, id, w, h) {
   ctx.save();
+  if(skinPics[id]) { paintSkin(ctx,skinPics[id],w,h); ctx.restore(); return; }
   const slot = ART_IMAGES[id];
   if (slot && slot.complete && slot.naturalWidth) {
     const s = Math.max(w / slot.naturalWidth, h / slot.naturalHeight);
@@ -37882,10 +37917,53 @@ function mythFrame(c,id,w,h,large) {
   c.restore();
 }
 
-function drawCardFront(ctx, mctx, cardId) {
+function paintSkin(ctx,skin,w,h){
+  const {img,item}=skin;
+  const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+  const sw=img.naturalWidth*scale, sh=img.naturalHeight*scale;
+  const y=item.full ? .1 : .5;
+  ctx.drawImage(img,(w-sw)*item.x,(h-sh)*y,sw,sh);
+}
+function drawSkinFace(ctx,ci,skin){
+  const {item}=skin,c=ci.char,ink=item.grade==='전설',gleam=ink?'#ecf6ff':'#ffe0a0';
+  ctx.save();
+  rrect(ctx,0,0,CW,CH,24); ctx.clip();
+  paintSkin(ctx,skin,CW,CH);
+  ctx.fillStyle=lg(ctx,0,0,0,CH,[[0,'#07081028'],[.24,'#07081000'],[ink ? .55 : .5,'#07081000'],[ink ? .775 : .8,'#050710cf'],[1,'#050710f5']]);
+  ctx.fillRect(0,0,CW,CH);
+  ctx.strokeStyle=lg(ctx,0,0,CW,CH,[[0,gleam],[.22,'#ffffff25'],[.51,gleam],[.81,'#ffffff33'],[1,gleam]]);
+  ctx.lineWidth=2;
+  rrect(ctx,5,5,CW-10,CH-10,20); ctx.stroke();
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.shadowColor='#000'; ctx.shadowBlur=5;
+  const label=(str,x,y,width,sz,col,font=FONT_SANS)=>{
+    ctx.fillStyle=col;
+    fitLine(ctx,str,x,y,width,sz,n=>`bold ${n}px ${font}`);
+  };
+  label(item.name,26,ink?345:328,ink?156:335,18,ink?'#ceddea':gleam,FONT);
+  label(ci.name,25,ink?380:361,167,34,'#fff',FONT);
+  label(RAR_NAME[ci.rar]+' '+(c.job||'인물')+' · '+(c.row==='front'?'앞줄':'뒷줄'),26,ink?408:392,ink?166:332,15,'#f2f5fa');
+  ctx.shadowBlur=0;
+  const rows=[['기본',c.basic.name],['스킬',c.skill.name],['궁극',c.ult.name],['특성',c.traitName]];
+  rows.forEach(([kind,name],i)=>{
+    if(!name)return;
+    const x=i%2?201:24, y=(i<2?429:455)+(ink?14:0);
+    label(kind,x,y,32,15,gleam);
+    label(name,x+36,y,119,16,'#fff');
+  });
+  ctx.restore();
+}
+function drawCardFront(ctx, mctx, cardId, preview) {
   const flare=cardId==='kaelFlare';
   const ci = flare?{...E.cardInfo('u:kael'),cid:'kaelFlare',char:{...E.CHAR.kael,...E.CHAR.kael.awakened,job:'염룡왕'}}:E.cardInfo(cardId),
     rar = ci.rar, myth = rar === 'myth' && MYTH_GEMS[ci.cid];
+  const skin = ci.kind==='unit' ? preview || skinPics[ci.cid] : null;
+  const full=skin?.item.full, ab=ART_BOX, by=292;
+  if(full){
+    drawSkinFace(ctx,ci,skin);
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+  }else{
   const R = prng(hashStr(cardId) + 99);
   // 테두리
   rrect(ctx, 0, 0, CW, CH, 24);
@@ -37918,11 +37996,12 @@ function drawCardFront(ctx, mctx, cardId) {
     ctx.fill();
   }
   // 그림 칸
-  const ab = ART_BOX;
+
   const art = document.createElement('canvas');
   art.width = ab.w;
   art.height = ab.h;
-  paintArt(art.getContext('2d'), ci.kind === 'unit' ? ci.cid : cardId, ab.w, ab.h);
+  if (skin) paintSkin(art.getContext('2d'),skin,ab.w,ab.h);
+  else paintArt(art.getContext('2d'), ci.kind === 'unit' ? ci.cid : cardId, ab.w, ab.h);
   ctx.save();
   rrect(ctx, ab.x, ab.y, ab.w, ab.h, 8);
   ctx.clip();
@@ -37946,7 +38025,7 @@ function drawCardFront(ctx, mctx, cardId) {
   ctx.stroke();
   if (!myth && ci.kind === 'unit' && rar !== 'common') rareUnitOrnament(ctx, ab, R, rar);
   // 이름 띠
-  const by = 292;
+
   ctx.fillStyle = myth ? lg(ctx,0,by,CW,by,[[0,myth.mid],[.32,myth.ink],[.68,myth.ink],[1,myth.mid]]) : lg(ctx, 0, by, 0, by + 46, [
     [0, '#2a1a10'],
     [1, '#140a04'],
@@ -38035,8 +38114,9 @@ function drawCardFront(ctx, mctx, cardId) {
   } else {
     fitBlock(ctx, (ci.spell && ci.spell._full) || ci.text, CW / 2, ty + 47, CW - 84, 78, 23, n => `600 ${n}px ${FONT_SANS}`);
   }
+  }
   // 하단 수치
-  const sy = CH - 50;
+  const sy = CH - (skin?.item.grade==='전설' ? 34 : 50);
   if (ci.kind === 'unit') {
     const c = ci.char;
     const stats = [
@@ -38059,7 +38139,7 @@ function drawCardFront(ctx, mctx, cardId) {
         22,
         st[2] === '#4a4e58' ? '#e8ecf2' : st[2] === '#b8202a' ? '#ff6a6a' : st[2] === '#2a5a8a' ? '#8ac0ff' : '#c8e88a',
       );
-      ctx.fillStyle = myth ? '#fff5d4' : '#2a1a0c';
+      ctx.fillStyle = full ? '#ffffff' : myth ? '#fff5d4' : '#2a1a0c';
       ctx.font = `bold 24px ${FONT_SANS}`;
       ctx.textAlign = 'left';
       fitLine(ctx, String(st[1]), cx + 4, sy + 6, 43, 24, n => `bold ${n}px ${FONT_SANS}`);
@@ -38106,7 +38186,7 @@ function drawCardFront(ctx, mctx, cardId) {
     ctx.font = `${rar === 'common' ? 600 : 800} 16px ${FONT_SANS}`;
     ctx.fillText(RAR_NAME[rar], CW / 2 + 12, sy + 2);
   }
-  if (myth) mythFrame(ctx, ci.cid, CW, CH, false);
+  if (myth && !full) mythFrame(ctx, ci.cid, CW, CH, false);
   // 비용 보석 (잉크 방울)
   const gx = 46,
     gy = 46;
@@ -38536,7 +38616,7 @@ function portraitURL(key, sideCol) {
     art.width = 336;
     art.height = 246;
     paintArt(art.getContext('2d'), key, 336, 246);
-    const [x,y] = ART_IMAGES[key] ? ART_FOCUS[key] || [0.5, E.CHAR[key] ? 0.34 : 0.5] : [0.51,0.34];
+    const [x,y] = ART_IMAGES[key] ? skinPics[key] ? (key==='musashi'?[.51,.4]:[.5,.4]) : ART_FOCUS[key] || [0.5, E.CHAR[key] ? 0.34 : 0.5] : [0.51,0.34];
     const size = ART_IMAGES[key] ? (E.CHAR[key] ? 168 : 246) : 142;
     ctx.drawImage(art, Math.max(0,Math.min(336-size,336*x-size/2)),Math.max(0,Math.min(246-size,246*y-size/2)),size,size,0,0,S,S);
   }
@@ -48185,7 +48265,7 @@ function adventureSave(adv, decks) {
       .filter(id => !E.BASE_SPELLS.includes(id) && id !== 'bubble' && id !== 'iceTag'),
   };
 }
-const ADV = { skinWins: [], skinOrders: [], chars: [], spells: [], cleared: [], fresh: [], openAll: false };
+const ADV = { skinGear: {}, skinWins: [], skinOrders: [], chars: [], spells: [], cleared: [], fresh: [], openAll: false };
 Object.assign(ADV, adventureSave(readProfile('tl_adv'), SETTINGS.decks));
 function saveAdv() {
   store('tl_adv', ADV);
@@ -48252,7 +48332,25 @@ function myPicks() {
   return st.length + bench.length === 6 ? st.concat(bench) : E.randomTeam(Math.random, openChars());
 }
 // Receipts are immutable and merged by ID with the adventure profile.
-const SKIN_CATALOG = []; // { id, name, price } — keep prices stable once released
+// Keep prices stable for the order ledger.
+const SKIN_PRICES = { 희귀:200, 영웅:400, 전설:800 };
+const SKIN_CATALOG = [
+  ['lumi','시간을 배달하는 토끼','희귀'],
+  ['alice','딸기 쇼트케이크의 여왕','희귀'],
+  ['yukionna','녹지 않는 여름','희귀'],
+  ['spiritcaller','산호초의 요정','희귀'],
+  ['pyro','사고뭉치 파티시에','희귀'],
+  ['acrobat','네온 롤러걸','희귀'],
+  ['assassin','고양이 괴도','희귀'],
+  ['mimic','거울 속의 또 다른 나','희귀'],
+  ['bladesaint','사계의 검성','영웅',.64],
+  ['coppelia','버려진 인형의 꿈','영웅',.78],
+  ['conductor','세상이 끝난 뒤의 독주회','영웅',.445,'conductor-last'],
+  ['miko','여우비 내리는 밤','영웅'],
+  ['musashi','끝나지 않는 비','전설']
+].map(([cid,name,grade,x=.5,id=cid]) => ({
+  id,cid,name,grade,x,price:SKIN_PRICES[grade],full:grade!=='희귀',url:'art/skins/'+id+'.png'
+}));
 const STAGE_GEMS = 20, WIN_GEMS = 10;
 function skinWallet() {
   const cleared = new Set(ADV.cleared);
@@ -48277,31 +48375,112 @@ function buySkin(id) {
   refreshAdvMenu();
   return true;
 }
-function drawSkinRoom() {
-  const { stages, wins, balance } = skinWallet();
-  const owned = $('#skin-room').dataset.page === 'owned';
-  $('#skin-total').textContent = '♦ ' + balance.toLocaleString() + ' 다이아몬드';
-  $('#skin-adventure').textContent = stages + '단계 · ♦ ' + (stages * STAGE_GEMS).toLocaleString();
-  $('#skin-pvp').textContent = wins + '승 · ♦ ' + (wins * WIN_GEMS).toLocaleString();
-  const shelf = $('#skin-shelf');
-  shelf.replaceChildren();
-  for (const item of SKIN_CATALOG) {
-    if (ADV.skinOrders.includes(item.id) !== owned) continue;
-    const row = document.createElement('article');
-    row.textContent = item.name;
-    if (!owned) {
-      const b = document.createElement('button');
-      b.disabled = balance < item.price;
-      b.textContent = '♦ ' + item.price + (b.disabled ? ' · 잔액 부족' : ' · 구매');
-      b.onclick = () => { if (confirm(item.name + ' 스킨을 다이아몬드 ' + item.price + '개로 구매할까요?')) buySkin(item.id); };
-      row.append(b);
-    }
-    shelf.append(row);
+const skinLoading = new Map();
+const isWearing = item => ADV.skinOrders.includes(item.id) && ADV.skinGear?.[item.cid]?.id === item.id;
+function wearSkin(item) {
+  if(!ADV.skinOrders.includes(item.id)) return false;
+  const id = isWearing(item) ? '' : item.id;
+  ADV.skinGear[item.cid] = {id,at:Date.now()};
+  saveAdv();
+  refreshAdvMenu();
+  return true;
+}
+function refreshSkinArt(cid){
+  refreshArt([cid]);
+  delete artCache[cid];
+  delete veilArtCache[cid];
+  delete cutinArt[cid];
+  if(posterCache[cid]){ posterCache[cid].dispose(); delete posterCache[cid]; }
+  atlasTex.needsUpdate=true;
+  window.dispatchEvent(new Event('tl-art'));
+  renderLoadout();
+}
+const skinSource = item => location.protocol==='file:' ? ART_HOMES[0]+item.url : item.url;
+function syncSkinArt(){
+  for (const [cid,skin] of Object.entries(skinPics)) {
+    if (!isWearing(skin.item)){ delete skinPics[cid]; refreshSkinArt(cid); }
   }
-  if (!shelf.childElementCount) shelf.innerHTML = '<span class="folio" aria-hidden="true">✧</span>' +
-    (owned ? '아직 보유한 스킨이 없습니다.' : '첫 번째 스킨을 준비하고 있습니다.');
+  for(const item of SKIN_CATALOG){
+    const cid=item.cid;
+    if(!isWearing(item) || skinPics[cid]?.item===item || skinLoading.has(item.id)) continue;
+    const req=grabArt(skinSource(item),20000).catch(()=>grabArt(ART_HOMES[0]+item.url,20000));
+    skinLoading.set(item.id,req);
+    req.then(img=>{
+      if(!isWearing(item)) return;
+      skinPics[cid]={img,item};
+      refreshSkinArt(cid);
+    },()=>console.warn('스킨을 불러오지 못했습니다.',item.id)).finally(()=>skinLoading.delete(item.id));
+  }
+}
+window.addEventListener('online',syncSkinArt);
+let skinDetail=null, skinScroll=0;
+
+function drawSkinRoom(){
+  const {stages,wins,balance}=skinWallet();
+  const room=$('#skin-room'),shelf=$('#skin-shelf'),owned=room.dataset.page==='owned';
+  $('#skin-total').textContent='♦ '+balance.toLocaleString()+' 다이아몬드';
+  $('#skin-adventure').textContent=stages+'단계 · ♦ '+(stages*STAGE_GEMS).toLocaleString();
+  $('#skin-pvp').textContent=wins+'승 · ♦ '+(wins*WIN_GEMS).toLocaleString();
+  shelf.replaceChildren();
+  if(skinDetail){
+    const item=skinDetail,has=ADV.skinOrders.includes(item.id),on=isWearing(item);
+    const hero=E.CHAR[item.cid].name;
+    shelf.innerHTML=`<div class="skin-view" data-grade="${item.grade}">
+      <div class="skin-stage"><canvas hidden></canvas><img hidden alt="${item.name}"><span>그림을 불러오는 중…</span></div>
+      <div class="skin-details"><button class="skin-return">← 목록</button>
+      <div class="skin-rank">${item.grade} 스킨 · ${item.full?'전면 일러스트':'기본 프레임'}</div>
+      <h3>${item.name}</h3><p>${hero}${on?' · 장착 중':''}</p>
+      <button class="skin-flip" disabled>일러스트만 보기</button>
+      <button class="skin-action" disabled>${has?(on?'기본 스킨으로 변경':'장착하기'):'♦ '+item.price+' · 구매 후 장착'}</button>
+      <small>${!has&&balance<item.price?'다이아몬드 '+(item.price-balance)+'개 부족<br>':''}${charOpen(item.cid)?'':lockText('c',item.cid)+' · 캐릭터 별도 해금'}</small></div></div>`;
+    const find=q=>shelf.querySelector(q);
+    const cv=find('canvas'),img=find('img'),msg=find('.skin-stage span'),flip=find('.skin-flip'),action=find('.skin-action');
+    find('.skin-return').onclick=()=>{skinDetail=null;drawSkinRoom();room.scrollTop=skinScroll;};
+    action.disabled=!on;
+    action.onclick=()=>{
+      if(!has){
+        if(ADV.skinOrders.includes(item.id) || !confirm(`${hero} 〈${item.name}〉 스킨을 다이아몬드 ${item.price}개로 구매하고 장착할까요?`) || !buySkin(item.id))return;
+        room.dataset.page='owned';
+        room.querySelectorAll('[data-shelf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shelf==='owned')));
+        skinScroll=0;
+      }
+      wearSkin(item);
+    };
+    flip.onclick=()=>{
+      img.hidden=!img.hidden;cv.hidden=!img.hidden;
+      flip.textContent=img.hidden?'일러스트만 보기':'카드로 보기';
+    };
+    img.onload=()=>{
+      if(!cv.isConnected)return;
+      cv.width=CW*2;cv.height=CH*2;
+      const ctx=cv.getContext('2d');ctx.scale(2,2);
+      drawCardFront(ctx,maskSink.getContext('2d'),'u:'+item.cid,{item,img});
+      msg.hidden=true;cv.hidden=false;flip.disabled=false;
+      action.disabled=!has&&balance<item.price;
+    };
+    img.onerror=()=>{msg.textContent='그림을 불러오지 못했어요. 목록에서 다시 열어 주세요.';};
+    img.src=skinSource(item);
+    return;
+  }
+  const list=SKIN_CATALOG.filter(item=>ADV.skinOrders.includes(item.id)===owned);
+  if(!list.length){
+    shelf.textContent=owned?'아직 보유한 스킨이 없습니다.':'모든 스킨을 보유하고 있습니다.';
+    return;
+  }
+  const grid=document.createElement('div');grid.className='skin-grid';
+  for(const item of list){
+    const b=document.createElement('button');
+    b.dataset.grade=item.grade;
+    b.innerHTML=`<img loading="lazy" decoding="async" alt="" src="${skinSource(item)}" style="object-position:${item.x*100}% ${item.cid==='musashi'?8:32}%">
+      <span class="skin-line"><span class="skin-rank">${item.grade}</span> ${E.CHAR[item.cid].name}<strong>${owned?(isWearing(item)?'장착 중':'보유'):'♦ '+item.price}</strong></span>
+      <span class="skin-name">${item.name}</span>`;
+    b.onclick=()=>{skinScroll=room.scrollTop;skinDetail=item;drawSkinRoom();room.scrollTop=0;};
+    grid.append(b);
+  }
+  shelf.append(grid);
 }
 function selectSkinShelf(page) {
+  skinDetail=null; $('#skin-room').scrollTop=0;
   $('#skin-room').dataset.page = page;
   document.querySelectorAll('#skin-room [data-shelf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shelf === page)));
   drawSkinRoom();
@@ -48313,6 +48492,7 @@ $('#btn-skins').onclick = () => {
 $('#skin-close').onclick = () => $('#skin-room').close();
 $('#skin-room').addEventListener('keydown', e => e.stopPropagation());
 function refreshAdvMenu() {
+  syncSkinArt();
   $('#skin-balance').textContent = '♦ ' + skinWallet().balance.toLocaleString();
   if ($('#skin-room').open) drawSkinRoom();
   const i = nextAdvStage();
@@ -115627,7 +115807,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 114;
+const APP_VERSION = 116;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
@@ -115738,6 +115918,10 @@ const Cloud = (() => {
     ADV_LISTS.forEach(k => {
       adv[k] = union(far.adv[k], near.adv[k]);
     });
+    adv.skinGear = {...far.adv.skinGear};
+    for(const [cid,choice] of Object.entries(near.adv.skinGear||{})){
+      if((choice?.at||0)>=(adv.skinGear[cid]?.at||0)) adv.skinGear[cid]=choice;
+    }
     adv.tut = !!(far.adv.tut || near.adv.tut);
     const decks = new Map(far.decks.map(d => [d.id, d]));
     near.decks.forEach(d => {
@@ -115777,6 +115961,7 @@ const Cloud = (() => {
     ADV_LISTS.forEach(k => {
       ADV[k] = (d.adv[k] || []).slice();
     });
+    ADV.skinGear = {...d.adv.skinGear};
     ADV.tut = !!d.adv.tut;
     ADV.openAll = !!d.adv.openAll;
     saveAdv();
