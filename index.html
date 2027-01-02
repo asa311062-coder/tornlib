@@ -8324,58 +8324,113 @@ body.compact #decks .dk:has(details[open]) p { display:block; }
 </style>
 <style>
 #nav-main > .nv{padding-block:.22em}
-#btn-skins small,#skin-room strong,#skin-room footer b,#result .skin-gain{color:#92ddff;font-variant-numeric:tabular-nums}
-#skin-room{position:fixed;inset:0;margin:auto;width:min(680px,94vw);max-height:92dvh;overflow:auto;box-sizing:border-box;padding:clamp(16px,4vw,34px);background:radial-gradient(ellipse at top,#203353,#101724 70%);color:#edf3ff;border:1px solid #897650;border-radius:14px;font:15px/1.55 var(--sans);box-shadow:0 22px 80px #0009}
-#skin-room::backdrop{background:#050912cd;backdrop-filter:blur(6px)}
-#skin-room header,#skin-room nav,#skin-room footer div{display:flex;gap:16px;align-items:center}
-#skin-room h2{margin:0 auto 0 0;font:700 28px var(--serif)}
-#skin-room button{cursor:pointer;color:inherit;background:none;border:none;padding:10px 4px;font:inherit}
-#skin-room nav{border-bottom:1px solid #ffffff24;margin-top:14px;color:#acb9d0}
-#skin-room button[aria-pressed=true]{color:#ffdb99;box-shadow:inset 0 -2px #ebbf74}
+#btn-skins small,#skin-room strong{color:#92ddff;font-variant-numeric:tabular-nums}
+#skin-room{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:var(--sat) var(--sar) var(--sab) var(--sal);border:0;box-sizing:border-box;overflow:hidden;background:radial-gradient(ellipse at 18% 0%,#203c55,transparent 65%),#0c1420;color:#edf5ff;font:15px/1.5 var(--sans);pointer-events:auto;touch-action:pan-y;--edge:clamp(16px,4vw,92px)}
+#skin-room[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+#skin-room::backdrop{background:#0c1420}
+#skin-room header,#skin-room nav{display:flex;align-items:center;padding:0 var(--edge);gap:24px}
+#skin-room header{background:#0b1220cc;padding-block:clamp(10px,2vh,26px)}
+#skin-room h2{margin:0 auto 0 0;font:700 clamp(22px,2vw,36px) var(--serif)}
+#skin-room button{cursor:pointer;border:0;background:transparent;color:inherit;font:inherit;padding:12px 0}
+#skin-room button:focus-visible{outline:2px solid #97ddff;outline-offset:-3px}
+#skin-room #skin-close{border:1px solid #92b9da55;padding:7px 16px;border-radius:4px;background:#29435980}
+#skin-room nav{background:#101e2db0;box-shadow:0 1px #a1bdce29;color:#aac1d4}
+#skin-room [aria-pressed=true]{color:#b8e6ff;box-shadow:inset 0 -3px #79d1ff}
 #skin-room button:hover{color:white}
-#skin-shelf{padding:clamp(18px,5vh,44px) 0;text-align:center;color:#c0cde1}
-#skin-shelf .folio{display:block;width:54px;height:74px;margin:6px auto 24px;border:1px solid #d4b577;border-radius:6px;background:linear-gradient(140deg,#405373,#182337);box-shadow:inset 0 0 0 4px #152032,inset 0 0 0 5px #ab945d,6px 5px #253552,7px 6px #93815e;color:#f1d59d;font:30px/74px var(--serif)}
-#skin-room footer{border-top:1px solid #ffffff24;font-size:clamp(12px,2vw,14px);color:#bdcce4}
-#skin-room h3{font-size:15px;color:#f0d7a3;margin:15px 0 8px}
-#skin-room footer div{justify-content:space-between;gap:4px;flex-wrap:wrap;margin-top:5px}
-#skin-room footer b{white-space:nowrap}
-#skin-shelf article{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#skin-shelf article button{border:1px solid #887553;border-radius:6px;padding:6px 12px}
-#skin-shelf button:disabled{opacity:.6;cursor:default}
-#skin-room{width:min(920px,95vw);overscroll-behavior:contain;touch-action:pan-y}
-#skin-shelf{padding:18px 0}
+#skin-shelf{overflow:auto;overscroll-behavior:contain;padding:clamp(14px,3vh,40px) var(--edge);scrollbar-color:#45617c #0c1420;text-align:center;color:#bdcddd}
 #skin-shelf [hidden]{display:none!important}
-#skin-room [data-grade]{--accent:#acd7ff}
-#skin-room [data-grade="영웅"]{--accent:#f4ce89}
-#skin-room [data-grade="전설"]{--accent:#e0beff}
-.skin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-#skin-room .skin-grid button{overflow:hidden;padding:0 0 12px;border-radius:10px;background:#0c1523;text-align:left;border:1px solid #ffffff28;transition:border-color .15s}
-#skin-room .skin-grid button:hover,#skin-room .skin-grid button:focus-visible{border-color:var(--accent)}
-.skin-grid img{display:block;width:100%;aspect-ratio:1.46;object-fit:cover;margin-bottom:9px}
-.skin-grid button[data-grade="전설"] img{aspect-ratio:5/7;object-fit:contain;background:#101722}
-.skin-line,.skin-name{display:flex;align-items:center;margin:0 12px;gap:7px;color:#c4d1e4;font-size:13px}
+#skin-room [data-grade]{--accent:#9cd9ff}
+#skin-room [data-grade="영웅"]{--accent:#f3cd89}
+#skin-room [data-grade="전설"]{--accent:#dcbaff}
+.skin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(255px,20vw,410px)),1fr));gap:clamp(14px,1.45vw,30px)}
+#skin-room .skin-grid button{min-width:0;overflow:hidden;border-radius:6px;padding:0 0 15px;background:linear-gradient(110deg,#20344a,#132337);text-align:left;box-shadow:0 5px 14px #040a1240;border:1px solid #92b9da22;transition:border-color .18s,transform .18s}
+#skin-room .skin-grid button:hover{border-color:var(--accent);transform:translateY(-3px)}
+.skin-grid img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin-bottom:12px;background:#081321}
+.skin-grid button[data-grade="전설"] img{object-fit:contain}
+.skin-line,.skin-name{display:flex;align-items:center;margin:0 15px;gap:9px;color:#bfd1df;font-size:14px}
 .skin-line strong{margin-left:auto}
 .skin-rank{color:var(--accent);font-weight:700}
-.skin-name{font:700 17px/1.4 var(--serif);color:#fff;margin-top:4px;word-break:keep-all}
-.skin-view{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:22px}
-.skin-stage{display:grid;place-items:center;min-height:190px}
-.skin-stage img,.skin-stage canvas{display:block;max-width:100%;max-height:59dvh;height:auto;width:auto;border-radius:12px;box-shadow:0 10px 30px #03091380}
+.skin-name{font:700 clamp(17px,1.2vw,24px)/1.45 var(--serif);color:white;margin-top:5px;word-break:keep-all}
+.skin-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,26%);align-items:center;gap:4vw;min-height:100%}
+.skin-stage{display:grid;place-items:center;min-width:0}
+.skin-stage img,.skin-stage canvas{display:block;max-width:100%;max-height:calc(100dvh - 205px - var(--sat) - var(--sab));object-fit:contain;box-shadow:0 12px 40px #02081388;border-radius:5px}
+.skin-stage img{width:100%}
 .skin-details{text-align:left}
-#skin-room .skin-details h3{font:700 clamp(20px,2.7vw,28px)/1.4 var(--serif);word-break:keep-all;color:#fff;margin:5px 0}
-.skin-details p{margin:0 0 10px}
-#skin-room .skin-return{margin-bottom:15px}
-#skin-room .skin-flip,#skin-room .skin-action{display:block;width:100%;border:1px solid #ffffff40;border-radius:8px;margin:8px 0}
+#skin-room .skin-details h3{font:700 clamp(24px,2.3vw,44px)/1.4 var(--serif);word-break:keep-all;color:white;margin:10px 0}
+.skin-details p{margin:0 0 26px;font-size:18px}
+#skin-room .skin-return{margin-bottom:20px}
+#skin-room .skin-flip,#skin-room .skin-action{display:block;width:100%;border:1px solid #92b9da66;border-radius:4px;margin:10px 0}
 #skin-room .skin-action{background:var(--accent);color:#101a2a;font-weight:800}
-@media(max-width:680px){
-.skin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.skin-line,.skin-name{margin:3px 6px;gap:4px;font-size:11px}.skin-name{font-size:14px}
-.skin-view{display:flex;flex-direction:column;gap:10px;position:relative;padding-top:30px}
+#skin-shelf button:disabled{opacity:.55;cursor:default}
+@media(max-width:720px){
+#skin-room header{gap:10px;font-size:12px}
+#skin-room #skin-close{padding:6px 9px}
+.skin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.skin-line,.skin-name{margin:3px 7px;gap:4px;font-size:11px;flex-wrap:wrap}.skin-name{font-size:14px}
+.skin-view{display:flex;flex-direction:column;position:relative;padding-top:42px;gap:16px}
 .skin-details{text-align:center;width:100%}
 #skin-room .skin-return{position:absolute;top:-10px;left:0}
-.skin-stage img,.skin-stage canvas{max-height:42dvh}
-#skin-room header{gap:8px;font-size:12px}
-#skin-room h2{font-size:22px}
+.skin-stage img,.skin-stage canvas{max-height:55dvh}
+.skin-details p{margin-bottom:10px}
 }
+@media(max-height:520px) and (orientation:landscape){
+#skin-room header,#skin-room nav button{padding-block:5px}
+.skin-stage img,.skin-stage canvas{max-height:70dvh}
+.skin-view{display:grid;grid-template-columns:minmax(0,1fr) 40%;padding:0}
+#skin-room .skin-return{position:static;margin:0;padding:3px}
+.skin-details p,#skin-room .skin-details h3{margin:0;font-size:17px}
+#skin-room .skin-flip,#skin-room .skin-action{padding:6px;margin:5px 0}
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #testimony{color:#ffedcb;position:fixed;inset:0;margin:auto;border:1px solid #d1a665;border-radius:16px;padding:clamp(14px,4vh,35px) clamp(10px,3vw,36px);background:radial-gradient(ellipse at top,#482435,#1e1624 48%,#0d0d19);width:min(680px,94vw);max-width:96vw;max-height:95dvh;box-sizing:border-box;text-align:center;box-shadow:inset 0 0 0 5px #21171a,inset 0 0 0 6px #876246,0 18px 66px #000b;pointer-events:auto}
 #testimony::backdrop{background:#060713bf;backdrop-filter:blur(5px)}
 #testimony .case-no{font-size:clamp(11px,1.8vw,14px);letter-spacing:.24em;color:#ffc886;font-weight:700}
@@ -8510,10 +8565,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
 <div id="safe"></div><div id="rotate"><div><span class="ico">📱</span><b>휴대폰을 가로로 돌려 주세요</b><button id="rotate-ok">세로로 계속하기</button></div></div>
 <div id="log"><div id="log-head">기록<button class="xbtn" id="log-x" aria-label="닫기">✕</button></div><div id="log-body"></div></div>
 <dialog id="skin-room" aria-labelledby="skin-title">
-<header><h2 id="skin-title">스킨</h2><strong id="skin-total"></strong><button class="back" id="skin-close" autofocus>닫기</button></header>
+<header><h2 id="skin-title">스킨</h2><strong id="skin-total"></strong><button id="skin-close" autofocus>← 로비</button></header>
 <nav aria-label="스킨 메뉴"><button data-shelf="shop" aria-pressed="true">상점</button><button data-shelf="owned" aria-pressed="false">보유 스킨</button></nav>
 <section id="skin-shelf" aria-live="polite"></section>
-<footer><h3>다이아몬드 획득 내역</h3><div>모험 첫 클리어 · 단계당 20개<b id="skin-adventure"></b></div><div>온라인 대전 · 사람 상대 승리당 10개<b id="skin-pvp"></b></div></footer>
+
 </dialog>
 <div id="menu" data-scr="home">
   <div class="scr scr-home">
@@ -48337,6 +48392,13 @@ function myPicks() {
 // Keep prices stable for the order ledger.
 const SKIN_PRICES = { 희귀:200, 영웅:400, 전설:800 };
 const SKIN_CATALOG = [
+  ['dragoon','꺼진 용의 숨결','영웅',.55,'dragoon-ash','jpg'],
+  ['heimdall','마지막 문','영웅',.49,'heimdall-warning','jpg'],
+  ['assassin','빗속의 파수','영웅',.43,'assassin-rain','jpg'],
+  ['conductor','빈 극장의 앙코르','영웅',.79,'conductor-encore','jpg'],
+  ['druid','잎이 진 숲','영웅',.64,'druid-sprout','jpg'],
+  ['engineer','마지막 점검','영웅',.36,'engineer-repair','jpg'],
+  ['monk','폐사의 새벽','영웅',.5,'monk-dawn','jpg'],
   ['lumi','시간을 배달하는 토끼','희귀'],
   ['alice','딸기 쇼트케이크의 여왕','희귀'],
   ['yukionna','녹지 않는 여름','희귀'],
@@ -48349,8 +48411,8 @@ const SKIN_CATALOG = [
   ['conductor','세상이 끝난 뒤의 독주회','영웅',.445,'conductor-last'],
   ['miko','여우비 내리는 밤','영웅'],
   ['musashi','끝나지 않는 비','전설']
-].map(([cid,name,grade,x=.5,id=cid]) => ({
-  id,cid,name,grade,x,price:SKIN_PRICES[grade],full:grade!=='희귀',url:'art/skins/'+id+'.png'+(cid==='musashi'?'?v=117':'')
+].map(([cid,name,grade,x=.5,id=cid,ext='png']) => ({
+  id,cid,name,grade,x,price:SKIN_PRICES[grade],full:grade!=='희귀',url:'art/skins/'+id+'.'+ext+(cid==='musashi'?'?v=117':'')
 }));
 const STAGE_GEMS = 20, WIN_GEMS = 10;
 function skinWallet() {
@@ -48417,11 +48479,11 @@ window.addEventListener('online',syncSkinArt);
 let skinDetail=null, skinScroll=0;
 
 function drawSkinRoom(){
-  const {stages,wins,balance}=skinWallet();
+  const {balance}=skinWallet();
   const room=$('#skin-room'),shelf=$('#skin-shelf'),owned=room.dataset.page==='owned';
   $('#skin-total').textContent='♦ '+balance.toLocaleString()+' 다이아몬드';
-  $('#skin-adventure').textContent=stages+'단계 · ♦ '+(stages*STAGE_GEMS).toLocaleString();
-  $('#skin-pvp').textContent=wins+'승 · ♦ '+(wins*WIN_GEMS).toLocaleString();
+
+
   shelf.replaceChildren();
   if(skinDetail){
     const item=skinDetail,has=ADV.skinOrders.includes(item.id),on=isWearing(item);
@@ -48436,7 +48498,7 @@ function drawSkinRoom(){
       <small>${!has&&balance<item.price?'다이아몬드 '+(item.price-balance)+'개 부족<br>':''}${charOpen(item.cid)?'':lockText('c',item.cid)+' · 캐릭터 별도 해금'}</small></div></div>`;
     const find=q=>shelf.querySelector(q);
     const cv=find('canvas'),img=find('img'),msg=find('.skin-stage span'),flip=find('.skin-flip'),action=find('.skin-action');
-    find('.skin-return').onclick=()=>{skinDetail=null;drawSkinRoom();room.scrollTop=skinScroll;};
+    find('.skin-return').onclick=()=>{skinDetail=null;drawSkinRoom();shelf.scrollTop=skinScroll;};
     action.disabled=!on;
     action.onclick=()=>{
       if(!has){
@@ -48456,7 +48518,7 @@ function drawSkinRoom(){
       cv.width=CW*2;cv.height=CH*2;
       const ctx=cv.getContext('2d');ctx.scale(2,2);
       drawCardFront(ctx,maskSink.getContext('2d'),'u:'+item.cid,{item,img});
-      msg.hidden=true;cv.hidden=false;flip.disabled=false;
+      msg.hidden=true;img.hidden=false;flip.textContent='카드로 보기';flip.disabled=false;
       action.disabled=!has&&balance<item.price;
     };
     img.onerror=()=>{msg.textContent='그림을 불러오지 못했어요. 목록에서 다시 열어 주세요.';};
@@ -48475,13 +48537,13 @@ function drawSkinRoom(){
     b.innerHTML=`<img loading="lazy" decoding="async" alt="" src="${skinSource(item)}" style="object-position:${item.x*100}% ${item.cid==='musashi'?80:32}%">
       <span class="skin-line"><span class="skin-rank">${item.grade}</span> ${E.CHAR[item.cid].name}<strong>${owned?(isWearing(item)?'장착 중':'보유'):'♦ '+item.price}</strong></span>
       <span class="skin-name">${item.name}</span>`;
-    b.onclick=()=>{skinScroll=room.scrollTop;skinDetail=item;drawSkinRoom();room.scrollTop=0;};
+    b.onclick=()=>{skinScroll=shelf.scrollTop;skinDetail=item;drawSkinRoom();shelf.scrollTop=0;};
     grid.append(b);
   }
   shelf.append(grid);
 }
 function selectSkinShelf(page) {
-  skinDetail=null; $('#skin-room').scrollTop=0;
+  skinDetail=null; skinScroll=0; $('#skin-shelf').scrollTop=0;
   $('#skin-room').dataset.page = page;
   document.querySelectorAll('#skin-room [data-shelf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shelf === page)));
   drawSkinRoom();
@@ -48491,7 +48553,10 @@ $('#btn-skins').onclick = () => {
   Sfx.init(); Sfx.click(); selectSkinShelf('shop'); $('#skin-room').showModal();
 };
 $('#skin-close').onclick = () => $('#skin-room').close();
-$('#skin-room').addEventListener('keydown', e => e.stopPropagation());
+$('#skin-room').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if(e.key==='Escape' && skinDetail){e.preventDefault();$('#skin-shelf .skin-return')?.click();}
+});
 function refreshAdvMenu() {
   syncSkinArt();
   $('#skin-balance').textContent = '♦ ' + skinWallet().balance.toLocaleString();
@@ -112623,7 +112688,7 @@ async function showResult() {
   }
   const s = G.state;
   G.over = true;
-  const onlineGems = G.mode === 'online' && s.winner === viewSide() && !NET.bot ? recordSkinWin(NET.mid) : 0;
+  if (G.mode === 'online' && s.winner === viewSide() && !NET.bot) recordSkinWin(NET.mid);
   if (G.mode === 'online') {
     clockStop();
     liveDrop();
@@ -112645,19 +112710,13 @@ async function showResult() {
       ? `${win || !isVs() ? (isVs() ? '상대' : '진 쪽') : draw ? '두' : '내'} 무대의 인물이 모두 쓰러졌습니다 · ${s.round}라운드`
       : `${E.RULES.MAX_ROUNDS}라운드 종료 · 남은 체력 ${hp[0]} : ${hp[1]}`;
   advResult(win);
-  showSkinGain(onlineGems);
+
   $('#result').className = !isVs() || draw ? '' : win ? 'win' : 'lose';
   $('#result').classList.add('show');
 }
 
 /** 결과 화면 — 모험이면 얻은 카드와 다음 단계 버튼을 보여 준다 */
-function showSkinGain(amount) {
-  if (!amount) return;
-  const label = document.createElement('span');
-  label.className = 'skin-gain';
-  label.textContent = ' · 다이아몬드 +' + amount;
-  $('#result .r-sub').append(label);
-}
+
 function advResult(win) {
   hideTip();
   const box = $('#result .r-rew');
@@ -112682,7 +112741,7 @@ function advResult(win) {
       .join('');
   if (win) {
     const rw = winStage(i), next = nextAdvStage(), last = next < 0;
-    if (rw.first) showSkinGain(STAGE_GEMS);
+
     const mainEnd = rw.first && i < mainCount && (last || next >= mainCount);
     const partEnd = !last && E.advPartOf(next) > part && rw.first;
     $('#result .r-title').textContent = last ? '모험 완주!' : mainEnd ? '본편 완주!' : partEnd ? `${E.ADV_PARTS[part].name} 완결` : `${i + 1}단계 클리어`;
@@ -113907,7 +113966,7 @@ function netEnd(how, why) {
   $('#result').className = how === 'stop' ? '' : how;
   $('#result .r-title').textContent = how === 'win' ? '승리' : how === 'lose' ? '패배' : '대전 중단';
   $('#result .r-sub').textContent = why;
-  if (how === 'win' && !NET.bot) showSkinGain(recordSkinWin(NET.mid));
+  if (how === 'win' && !NET.bot) recordSkinWin(NET.mid);
   (how === 'win' ? Sfx.win : how === 'lose' ? Sfx.lose : Sfx.turn)();
   $('#r-again').textContent = '재대결';
   $('#r-again').disabled = true;
@@ -115808,7 +115867,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 118;
+const APP_VERSION = 119;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
