@@ -8335,6 +8335,15 @@ body.compact #decks .dk:has(details[open]) p { display:block; }
 #skin-room button:focus-visible{outline:2px solid #97ddff;outline-offset:-3px}
 #skin-room #skin-close{border:1px solid #92b9da55;padding:7px 16px;border-radius:4px;background:#29435980}
 #skin-room nav{background:#101e2db0;box-shadow:0 1px #a1bdce29;color:#aac1d4}
+#skin-sort,.deck-skin select{color:#e4efff;background:#162940;border:1px solid #527092;border-radius:5px;padding:7px 10px;font:inherit;cursor:pointer;min-width:0}
+#skin-sort{margin-left:auto;font-size:14px}
+#skin-sort:focus-visible,.deck-skin select:focus-visible{outline:2px solid #97ddff}
+.deck-skin{display:flex;align-items:center;gap:10px;color:#adcae4;margin:0 0 12px;font:600 14px var(--sans)}
+.deck-skin select{flex:1;width:0;text-overflow:ellipsis}
+.deck-skin option:disabled{color:#90a0b4}
+#skin-room .skin-line{flex-wrap:wrap;row-gap:2px}
+#skin-room .skin-line small{font-size:.9em;color:#a3b6cc}
+@media(max-width:540px){#skin-room nav{gap:10px;font-size:13px}#skin-sort{font-size:12px;padding:6px 3px;max-width:46%}.deck-skin{font-size:12px}}
 #skin-room [aria-pressed=true]{color:#b8e6ff;box-shadow:inset 0 -3px #79d1ff}
 #skin-room button:hover{color:white}
 #skin-shelf{overflow:auto;overscroll-behavior:contain;padding:clamp(14px,3vh,40px) var(--edge);scrollbar-color:#45617c #0c1420;text-align:center;color:#bdcddd}
@@ -8566,7 +8575,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
 <div id="log"><div id="log-head">기록<button class="xbtn" id="log-x" aria-label="닫기">✕</button></div><div id="log-body"></div></div>
 <dialog id="skin-room" aria-labelledby="skin-title">
 <header><h2 id="skin-title">스킨</h2><strong id="skin-total"></strong><button id="skin-close" autofocus>← 로비</button></header>
-<nav aria-label="스킨 메뉴"><button data-shelf="shop" aria-pressed="true">상점</button><button data-shelf="owned" aria-pressed="false">보유 스킨</button></nav>
+<nav aria-label="스킨 메뉴"><button data-shelf="shop" aria-pressed="true">상점</button><button data-shelf="owned" aria-pressed="false">보유 스킨</button><select id="skin-sort" aria-label="스킨 정렬"><option value="default">기본순</option><option value="skin">스킨 희귀도순</option><option value="hero">인물 희귀도순</option></select></nav>
 <section id="skin-shelf" aria-live="polite"></section>
 
 </dialog>
@@ -47694,6 +47703,7 @@ function renderDeckInfo() {
               .join('')
           : ''
       }${glossHTML([unitKeywordHTML(c)].filter(Boolean))}</div>`;
+    mountDeckSkin(dsc,id);
     const t = SETTINGS.team,
       start = teamSt().includes(id),
       inT = t.includes(id);
@@ -48448,6 +48458,31 @@ function wearSkin(item) {
   refreshAdvMenu();
   return true;
 }
+function mountDeckSkin(dsc,cid){
+  const items=SKIN_CATALOG.filter(item=>item.cid===cid);
+  if(!items.length)return;
+  const label=document.createElement('label'), select=document.createElement('select');
+  label.className='deck-skin';
+  label.textContent='스킨';
+  select.setAttribute('aria-label',E.CHAR[cid].name+' 스킨');
+  select.add(new Option('기본 스킨',''));
+  for(const item of items){
+    const owned=ADV.skinOrders.includes(item.id);
+    const opt=new Option(item.name+(owned?'':' · 미보유'),item.id);
+    opt.disabled=!owned;
+    select.add(opt);
+  }
+  select.value=items.find(isWearing)?.id||'';
+  select.onchange=()=>{
+    const current=items.find(isWearing);
+    const target=select.value?items.find(x=>x.id===select.value):current;
+    if(!target||select.value===(current?.id||''))return;
+    if(wearSkin(target))Sfx.click();
+    select.value=items.find(isWearing)?.id||'';
+  };
+  label.append(select);
+  dsc.querySelector('.dpad').prepend(label);
+}
 function refreshSkinArt(cid){
   refreshArt([cid]);
   delete artCache[cid];
@@ -48457,6 +48492,11 @@ function refreshSkinArt(cid){
   atlasTex.needsUpdate=true;
   window.dispatchEvent(new Event('tl-art'));
   renderLoadout();
+  for(const el of document.querySelectorAll('#team [data-pane="chars"] [data-id="'+cid+'"] img'))el.src=portraitURL(cid,'blue');
+  if(DECK.tab==='chars' && DECK.cur.chars===cid){
+    const art=$('#deck-dt .dart');
+    if(art)art.style.backgroundImage='url('+artURL(cid)+')';
+  }
 }
 const skinSource = item => location.protocol==='file:' ? ART_HOMES[0]+item.url : item.url;
 function syncSkinArt(){
@@ -48477,13 +48517,23 @@ function syncSkinArt(){
 }
 window.addEventListener('online',syncSkinArt);
 let skinDetail=null, skinScroll=0;
-
+function sortedSkins(owned,order){
+  const list=SKIN_CATALOG.filter(item=>ADV.skinOrders.includes(item.id)===owned);
+  const grade={희귀:1,영웅:2,전설:3,신화:4};
+  const bySkin=(a,b)=>grade[b.grade]-grade[a.grade];
+  const byHero=(a,b)=>RAR_RANK(E.CHAR[b.cid])-RAR_RANK(E.CHAR[a.cid]);
+  if(order==='skin')list.sort((a,b)=>bySkin(a,b)||byHero(a,b));
+  if(order==='hero')list.sort((a,b)=>byHero(a,b)||bySkin(a,b));
+  return list;
+}
+$('#skin-sort').onchange=()=>selectSkinShelf($('#skin-room').dataset.page);
 function drawSkinRoom(){
   const {balance}=skinWallet();
   const room=$('#skin-room'),shelf=$('#skin-shelf'),owned=room.dataset.page==='owned';
   $('#skin-total').textContent='♦ '+balance.toLocaleString()+' 다이아몬드';
 
 
+  $('#skin-sort').hidden=!!skinDetail;
   shelf.replaceChildren();
   if(skinDetail){
     const item=skinDetail,has=ADV.skinOrders.includes(item.id),on=isWearing(item);
@@ -48525,7 +48575,7 @@ function drawSkinRoom(){
     img.src=skinSource(item);
     return;
   }
-  const list=SKIN_CATALOG.filter(item=>ADV.skinOrders.includes(item.id)===owned);
+  const list=sortedSkins(owned,$('#skin-sort').value);
   if(!list.length){
     shelf.textContent=owned?'아직 보유한 스킨이 없습니다.':'모든 스킨을 보유하고 있습니다.';
     return;
@@ -48535,7 +48585,7 @@ function drawSkinRoom(){
     const b=document.createElement('button');
     b.dataset.grade=item.grade;
     b.innerHTML=`<img loading="lazy" decoding="async" alt="" src="${skinSource(item)}" style="object-position:${item.x*100}% ${item.cid==='musashi'?80:32}%">
-      <span class="skin-line"><span class="skin-rank">${item.grade}</span> ${E.CHAR[item.cid].name}<strong>${owned?(isWearing(item)?'장착 중':'보유'):'♦ '+item.price}</strong></span>
+      <span class="skin-line"><span class="skin-rank">${item.grade} 스킨</span> ${E.CHAR[item.cid].name}<small>${RAR_NAME[E.CHAR[item.cid].rar||"common"]}</small><strong>${owned?(isWearing(item)?'장착 중':'보유'):'♦ '+item.price}</strong></span>
       <span class="skin-name">${item.name}</span>`;
     b.onclick=()=>{skinScroll=shelf.scrollTop;skinDetail=item;drawSkinRoom();shelf.scrollTop=0;};
     grid.append(b);
@@ -115366,9 +115416,10 @@ resetSpeed();
 syncVol();
 $('#chk-random').checked = !!SETTINGS.randomDeck;
 /* ---------- 내 덱 ----------
-   편성 화면 위쪽의 1·2·3·4 단추로 바로 바꿔 쓴다. 고른 덱을 고치면 그 덱에 저절로 저장된다. (SETTINGS.decks / deckCur) */
-const DECK_MIN = 4,
-  DECK_MAX = 20;
+   다섯 슬롯은 현재 번호에 자동 저장한다. */
+const DECK_MAX = 5;
+
+
 const deckSnap = () => ({ deckSlots: SETTINGS.deckSlots, team: SETTINGS.team.slice(), starters: SETTINGS.starters.slice(), spells: SETTINGS.spells.slice() });
 const deckNew = (name, o) => {
   const d = Object.assign({ id: Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name }, o || deckSnap());
@@ -115378,8 +115429,8 @@ const deckNew = (name, o) => {
 };
 const deckBlank = d => !d.team.length && !d.spells.length;
 const deckCur = () => (SETTINGS.decks || []).find(d => d.id === SETTINGS.deckCur) || (SETTINGS.decks || [])[0];
-const deckName = base => {
-  const N = SETTINGS.decks.map(d => d.name);
+const deckName = (base,except) => {
+  const N = SETTINGS.decks.filter(d=>d!==except).map(d => d.name);
   if (!N.includes(base)) return base;
   for (let i = 2; ; i++) if (!N.includes(`${base} ${i}`)) return `${base} ${i}`;
 };
@@ -115397,10 +115448,36 @@ if (!Array.isArray(SETTINGS.decks) || !SETTINGS.decks.length) {
   if (!deckCur()) deckNew('덱 1');
   SETTINGS.deckCur = deckCur().id;
 }
-/** 덱 단추는 늘 4개 이상 — 모자라면 빈 덱으로 채운다 */
+// 구버전 초과 덱은 프로필별로 백업하고, 편집 중인 덱은 항상 남긴다.
+function limitDecks(list,cur){
+  if(list.length<=DECK_MAX)return list;
+  const keep=list.slice(0,DECK_MAX);
+  const selected=list.find(d=>d.id===cur);
+  if(selected&&!keep.includes(selected)){
+    const free=keep.findIndex(deckBlank);
+    keep[free<0?DECK_MAX-1:free]=selected;
+  }
+  for(const d of list){
+    if(keep.includes(d)||deckBlank(d))continue;
+    const free=keep.findIndex(x=>x!==selected&&deckBlank(x));
+    if(free<0)break;
+    keep[free]=d;
+  }
+  for(const d of list){
+    if(keep.includes(d)||deckBlank(d))continue;
+    const key=profileKey('tl_deck_backup_'+d.id);
+    const old=readLocal(key);
+    if(!old||(d.at||0)>(old.at||0)){
+      try{localStorage.setItem(key,JSON.stringify(d));}
+      catch(e){console.warn('초과 덱 백업 실패',e);return list;}
+    }
+  }
+  return keep;
+}
 function padDecks() {
-  const cur = SETTINGS.deckCur;
-  while (SETTINGS.decks.length < DECK_MIN) deckNew(deckName(`덱 ${SETTINGS.decks.length + 1}`), { team: [], starters: [], spells: [] });
+  const cur = deckCur()?.id;
+  SETTINGS.decks=limitDecks(SETTINGS.decks,cur);
+  while (SETTINGS.decks.length < DECK_MAX) deckNew(deckName(`덱 ${SETTINGS.decks.length + 1}`), { team: [], starters: [], spells: [] });
   SETTINGS.deckCur = cur;
 }
 padDecks();
@@ -115458,25 +115535,12 @@ function renderDeckBar() {
     };
     bar.appendChild(b);
   });
-  if (SETTINGS.decks.length < DECK_MAX) {
-    const b = document.createElement('button');
-    b.className = 'blank';
-    b.textContent = '+';
-    b.title = '덱 추가';
-    b.setAttribute('aria-label', '덱 추가');
-    b.onclick = () => {
-      Sfx.click();
-      deckUse(deckNew(deckName(`덱 ${SETTINGS.decks.length + 1}`), { team: [], starters: [], spells: [] }));
-      $('#deck-nums').scrollLeft = 1e4;
-    };
-    bar.appendChild(b);
-  }
   bar.scrollLeft = left;
   const d = deckCur(),
     bad = deckProblem(d),
     rc = REC.deck(d.name),
     head = $('#deck-head'),
-    last = SETTINGS.decks.length <= DECK_MIN;
+    last = SETTINGS.decks.length <= DECK_MAX;
   head.innerHTML = `<b></b><small class="${bad ? 'bad' : ''}">${bad || (rc.n ? `${rc.w}승 ${rc.n - rc.w}패` : '대전 기록 없음')}</small><div class="dops"><button data-o="name">이름</button><button data-o="copy">복제</button><button data-o="del">${last ? '비우기' : '삭제'}</button></div>`;
   head.querySelector('b').textContent = d.name;
   head.querySelector('.dops').onclick = e => {
@@ -115519,7 +115583,7 @@ const DECK_OPS = {
     };
   },
   copy(d) {
-    // 빈 덱이 있으면 그 자리에, 없으면 새 단추로
+    if(deckBlank(d)){banner('빈 덱은 복제할 수 없습니다','warn',1200);return;}
     const o = { deckSlots: d.deckSlots?.slice(), team: d.team.slice(), starters: d.starters.slice(), spells: d.spells.slice(), at: Date.now() },
       blank = SETTINGS.decks.find(deckBlank);
     if (!blank && SETTINGS.decks.length >= DECK_MAX) {
@@ -115538,7 +115602,7 @@ const DECK_OPS = {
       b.textContent = `정말 ${b.textContent}`;
       return;
     }
-    if (SETTINGS.decks.length > DECK_MIN) {
+    if (SETTINGS.decks.length > DECK_MAX) {
       const i = SETTINGS.decks.indexOf(d);
       SETTINGS.decks.splice(i, 1);
       deckUse(SETTINGS.decks[Math.max(0, i - 1)]);
@@ -115674,6 +115738,7 @@ const PICK_MAX = 3;
 let decksKind = '전체',
   picks = [];
 function renderDecks() {
+  const applyLabel=(SETTINGS.decks.indexOf(deckCur())+1)+'번 덱에 적용';
   const ls = $('#decks .dls');
   ls.innerHTML = '';
   picks = picks.filter(charOpen);
@@ -115729,17 +115794,9 @@ function renderDecks() {
     ls.appendChild(d);
   };
   const use = (chars, spells, name) => {
-    // 지금 덱이 비어 있으면 거기에, 아니면 첫 번째 빈 덱에, 빈 덱이 없으면 새 단추를 만들어 담는다 (쓰던 덱은 지우지 않는다)
     Sfx.click();
-    const slot = deckBlank(deckCur()) ? deckCur() : SETTINGS.decks.find(deckBlank);
-    if (!slot && SETTINGS.decks.length >= DECK_MAX) {
-      banner(`덱은 ${DECK_MAX}개까지 만들 수 있습니다. 하나를 지워 주세요`, 'warn', 1700);
-      return;
-    }
-    const team = E.normTeam(chars),
-      o = { team, starters: E.startersOf(team), spells: spells.slice(), deckSlots: undefined, at: Date.now() },
-      nm = deckName(name),
-      d = slot ? Object.assign(slot, o, { name: nm }) : deckNew(nm, o);
+    const d=deckCur(), team=E.normTeam(chars), nm=deckName(name,d);
+    Object.assign(d,{name:nm,team,starters:E.startersOf(team),spells:spells.slice(),deckSlots:undefined,at:Date.now()});
     deckUse(d);
     $('#decks').classList.remove('show');
     banner(`${SETTINGS.decks.indexOf(d) + 1}번 덱에 「${nm}」을 담았습니다`, 'blue', 1300);
@@ -115755,7 +115812,7 @@ function renderDecks() {
     }
     mine.forEach((d, i) => {
       const lead = E.CHAR[picks[0]].name;
-      row(`${lead} 맞춤 덱${i ? ' ' + (i + 1) : ''}`, d.kind, d.why, d.chars, '이 덱 쓰기', false, () => use(d.chars, d.spells, `${lead} 덱`));
+      row(`${lead} 맞춤 덱${i ? ' ' + (i + 1) : ''}`, d.kind, d.why, d.chars, applyLabel, false, () => use(d.chars, d.spells, `${lead} 덱`));
     });
   }
   const list = E.AI_DECKS.filter(d => (picks.length ? picks.every(c => d.chars.includes(c)) : decksKind === '전체' || d.edition === decksKind || d.kind === decksKind));
@@ -115776,7 +115833,7 @@ function renderDecks() {
         d.kind,
         d.chars.every(charOpen) ? d.desc : '아직 만나지 못한 인물이 들어 있습니다',
         d.chars,
-        lk ? `${lk}장 잠김` : '이 덱 쓰기',
+        lk ? `${lk}장 잠김` : applyLabel,
         lk > 0,
         () => use(d.chars, d.spells, d.name),
         d,
@@ -115867,7 +115924,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 119;
+const APP_VERSION = 120;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
@@ -115988,15 +116045,23 @@ const Cloud = (() => {
       const o = decks.get(d.id);
       if (!o || (d.at || 0) >= (o.at || 0)) decks.set(d.id, d);
     });
-    const same = new Set(),
-      list = [...decks.values()]
-        .filter(d => {
-          const k = [d.team, d.spells].join('|');
-          if (same.has(k)) return false;
-          same.add(k);
-          return d.team.length + d.spells.length > 0;
-        })
-        .slice(0, DECK_MAX);
+    // 같은 구성도 별도 슬롯으로 유지한다. 다른 기기의 새 덱은 빈 칸부터 채운다.
+    const slots=near.decks.map(d=>decks.get(d.id));
+    const localIds=new Set(near.decks.map(d=>d.id));
+    for(const d of decks.values()){
+      if(localIds.has(d.id)||deckBlank(d))continue;
+      const i=slots.findIndex(x=>x.id!==near.deckCur&&deckBlank(x));
+      if(i<0)slots.push(d);else slots[i]=d;
+    }
+    const list=limitDecks(slots,near.deckCur);
+
+
+
+
+
+
+
+
     const names = new Set();
     list.forEach(d => {
       const base = d.name;
