@@ -9276,6 +9276,32 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     basic:{ name:'비숍의 사선', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'병정 행진', tgt:'none', ink:1, req:'raiseRoom', fx:[['raise','pawn',2]], text:'카드 병정 소환 (최대 2명) · 3번 행동하면 하얀 기사, 이후 2번 공격하면 하얀 비숍 또는 하얀 룩 (각 50%)' },
     ult:{ name:'체크메이트', tgt:'enemyAny', fx:[['checkmate',1.8,0.7]], text:'뒷줄 포함 적 1명에게 공격력 180% 피해 + 내 체스 말 하나마다 70% 피해' } },
+  { id:'toto', name:'장난감 기관사', rar:'epic', row:'back', reach:'ranged', cost:5, hp:32, atk:11, def:.06, spd:104, trait:'toyRail',
+    traitName:'꼬마 순환선', traitText:'정규 행동 후 열차가 1칸 전진. 기관차는 공격력 70%, 뒤따르는 객차는 각각 35%로 해당 칸 타격. 3회 적중마다 객차 +1 (최대 3량).',
+    basic:{name:'칙칙폭폭!',tgt:'enemy',fx:[['dmg','T',.8]],text:'적 1명에게 공격력 80% 피해'},
+    skill:{name:'출발합니다!',tgt:'railDir',fx:[['railRun',2]],text:'진행 방향을 고른 뒤 열차가 2칸 더 달린다.'},
+    ult:{name:'꿈나라 특급열차!',tgt:'none',fx:[['railRun',6]],text:'객차를 모두 분리하며 한 바퀴 질주. 모든 적에게 공격력 130% + 객차당 40% 피해. 이후 특성은 정상 발동.'} },
+  { id:'veil', name:'무영검객', rar:'epic', row:'front', reach:'melee', cost:5, hp:36, atk:13, def:.12, spd:111, trait:'shadeStep',
+    traitName:'무영', traitText:'자리가 바뀔 때마다 떠난 칸에 잔상을 남긴다. 최근 4개까지 유지하며 한 칸에 여럿이 겹칠 수 있다.',
+    basic:{name:'일섬',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
+    skill:{name:'교차 보법',tgt:'veilPair',fx:[['dmg','T',1.25],['vault','T2',0]],text:'적 1명에게 공격력 125% 피해 후 아군 1명과 자리를 바꾼다.'},
+    ult:{name:'무영검진',tgt:'none',fx:[['shadeRush',1.35]],text:'잔상을 모두 소모. 각각 정면 열의 가장 가까운 적을 공격력 135%로 벤다. 빈 열은 빗나간다.'} },
+  { id:'mycor', name:'균사술사', rar:'rare', row:'back', reach:'ranged', cost:4, hp:30, atk:11, def:.07, spd:102, trait:'sporeBloom',
+    traitName:'포자 폭발', traitText:'기생한 적이 자기 정규 차례에 화상·독·장송으로 체력을 잃으면 버섯이 성장 (차례당 1회). 3회 성장 시 폭발해 심을 때 공격력의 200%, 상하좌우에는 80% 피해. 정화 가능.',
+    basic:{name:'포자탄',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
+    skill:{name:'기생',tgt:'cleanHost',fx:[['plantSpore',0]],text:'버섯이 없는 적 1명에게 버섯을 심는다.'},
+    ult:{name:'균사림',tgt:'none',fx:[['plantSpore',1]],text:'화상·독·장송이 걸려 있고 버섯이 없는 모든 적에게 버섯을 심는다.'} },
+  { id:'ruben', name:'금서의 인쇄공', rar:'rare', row:'back', reach:'ranged', cost:4, hp:31, atk:10, def:.08, spd:100, trait:'printing',
+    traitName:'예약 인쇄',traitText:'조판한 주문은 다음 정규 차례 시작에 원래 피해의 150%로 인쇄된다. 지정한 칸이 비면 빗나간다.',
+    basic:{name:'활자 발사',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
+    skill:{name:'조판',tgt:'typeset',ink:0,fx:[['typeset',0]],text:'손의 불씨 또는 화염구 1장과 그 비용을 내고 적이 서 있는 칸에 예약 인쇄.'},
+    ult:{name:'대량 인쇄',tgt:'typeset',fx:[['typeset',1]],text:'조판한 주문을 즉시 인쇄. 해당 칸에 200%, 상하좌우에 100% 피해. 예약이 없으면 불씨 또는 화염구와 그 비용을 낸다.'} },
+  { id:'bran', name:'방패 세공사', rar:'common', row:'front', reach:'melee', cost:3, hp:38, atk:9, def:.16, spd:96, trait:'forgePlate',
+    traitName:'이음새',traitText:'옮긴 방어막은 받는 아군의 방어막과 합쳐져 그 아군의 다음 차례까지 유지된다. 방어막 총량은 그대로다.',
+    basic:{name:'방패 강타',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
+    skill:{name:'방벽 재배치',tgt:'shieldPair',fx:[['transferPlate',0]],text:'아군 한 명의 방어막을 전부 다른 아군에게 옮긴다.'},
+    ult:{name:'철옹성',tgt:'plateTo',fx:[['transferPlate',1]],text:'아군 전원의 방어막을 선택한 아군 한 명에게 모은다.'} },
+
   // ── 전설 인물 ── 정말로 살았던 사람들. 한 편성에 한 명뿐이고 영웅과는 함께 둘 수 없다 (teamLimit)
   { id:'musashi', name:'이천일류 검호', rar:'legend', row:'front', reach:'melee', cost:5, hp:37, atk:15, def:0.12, spd:110, trait:'dread',
     full:'미야모토 무사시', years:'1584 – 1645',
@@ -9405,6 +9431,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   /** 인물별 [속성, 실드] — 앞줄·단단한 인물일수록 실드가 많다. 약점 공격 한 번에 10씩 깎인다 */
   // prettier-ignore
   const CHAR_EL = {
+  veil:['wind',45], toto:['fire',45], mycor:['poison',30], ruben:['dark',45], bran:['rock',60],
   picasso:['earth',45], archimedes:['rock',60], newton:['earth',60], darwin:['rock',60], gogh:['wind',45], shakyamuni:['light',75], jesus:['light',75], celestial:['earth',100],
   knight:['rock',60], warrior:['earth',45], rogue:['dark',30], archer:['light',30], mage:['fire',30], priest:['light',45],
   bard:['water',45], monk:['earth',60], alchemist:['poison',30], lancer:['thunder',45], scribe:['water',30], strategist:['wind',30],
@@ -9435,6 +9462,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
    탱커·서포터·캐리는 15% (버티며 빌드업해야 하는 인물) · 몸으로 싸우는 근접 딜러 10% · 순수 공격수는 0% (빠르게 치고 빠지는 대신 몰리면 약함) */
   // prettier-ignore
   const VIGIL = {
+  veil:.10,toto:.10,mycor:.15,ruben:.15,bran:.2,
   picasso:.10, archimedes:.15, newton:.15, darwin:.10, gogh:.10, shakyamuni:.15, jesus:.15, celestial:.15,
   coppelia:.10, mortis:.10, elise:.10,
   knight:.25, paladin:.25, monk:.25, bannerman:.25, grail:.20, // 탱커: 여러 번 나눠 때리는 빠른 덱을 잘 버틴다
@@ -9454,7 +9482,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { newton:'뉴턴', darwin:'다윈', gogh:'고흐', shakyamuni:'석가모니', jesus:'예수', celestial:'천공의 아틀라스', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { veil:'베일', toto:'토토', mycor:'미코르', ruben:'루벤', bran:'브란', newton:'뉴턴', darwin:'다윈', gogh:'고흐', shakyamuni:'석가모니', jesus:'예수', celestial:'천공의 아틀라스', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -9580,7 +9608,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
   const FLOWER_DEBUFF = { dull:1, calm:1, paintY:1, paintB:1, grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { shakyamuni:1, jesus:1, celestial:1, newton:1, darwin:1, gogh:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { veil:1,toto:1,mycor:1,ruben:1,bran:1, shakyamuni:1, jesus:1, celestial:1, newton:1, darwin:1, gogh:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -10284,6 +10312,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     if(cid==='leviathan'){s.hasLevi=true;u.st.prey=0;u.st.feasts=0;}
     if(cid==='faust'){s.hasFaust=true;writeEnding(u,0);u.st.lastEnding=0;}
     if(cid==='gilgamesh')u.st.swords=''; // 발사 순서대로 상대 슬롯 번호를 보관. 복제 시에도 불변.
+    if(cid==='veil'){u.st.shades='';u.st.veilAt=slot;}
+    if(cid==='toto')Object.assign(u.st,{train:0,railDir:1,cars:0,tickets:0});
     if(c.wide)u.st.quake='';
     if(cid==='kael')u.st.dragon=0;
     if(cid==='tomb')s.hasTomb=true;
@@ -10859,6 +10889,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       }
       // 덤 행동: 한 번 더 행동·재행동(pendingExtra) 또는 「바로 다음에 행동」으로 끌려온 차례 (음악가 진군가·가속)
       const bonusTurn = extra || !!s.tl[id].nx;
+      if(u.st.spore)u.st.skipGrowth=bonusTurn;
+      if(u.cid==='toto')u.st.skipTrain=bonusTurn;
       delete s.tl[id].nx;
       // 별의 가호: 걸린 뒤 처음 맞는 제 차례는 그대로, 제 차례가 한 번 더 오면 별과 함께 사라짐 (덤 행동은 세지 않음)
       if (!bonusTurn && u.st.astro > 0) {
@@ -10944,7 +10976,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       }
       if (u.st.burn > 0) {
         u.st.burn--;
-        dealHit(s, null, u.uid, RULES.BURN_DMG, ev, { attack: false, kind: 'burn' });
+        growSpore(s,u,ev,dealHit(s, null, u.uid, RULES.BURN_DMG, ev, { attack: false, kind: 'burn' }));
         resolveFU(s, ev);
         if (!s.units[id]) {
           ev.push({ t: 'endTurn', actor: id });
@@ -10957,7 +10989,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         // 독: 쌓인 만큼 피해 후 1 감소
         const n = u.st.poison;
         u.st.poison--;
-        dealHit(s, null, u.uid, n, ev, { attack: false, kind: 'poison' });
+        growSpore(s,u,ev,dealHit(s, null, u.uid, n, ev, { attack: false, kind: 'poison' }));
         resolveFU(s, ev);
         if (!s.units[id]) {
           ev.push({ t: 'endTurn', actor: id });
@@ -10965,6 +10997,10 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           if (s.phase !== 'over') s.phase = 'ready';
           return ev;
         }
+      }
+      if(!bonusTurn&&u.cid==='ruben'&&u.st.printCard){
+        printPage(s,u,ev,false);resolveFU(s,ev);
+        if(s.phase==='over'||!s.units[id]){s.current=null;if(s.phase!=='over')s.phase='ready';return ev;}
       }
       if (CHAR[u.cid].trait === 'eureka' && !u.st.frozen && !u.st.snare && !u.st.stun && !u.st.press) buoyLift(s, u, ev);
       // 다운: 이미 뒤로 밀려났으므로, 차례가 오면 일어나 실드를 채우고 그대로 행동한다
@@ -11187,7 +11223,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   /** 기술을 고르지 않는 행동(소환물 자동 공격·꼭두각시)을 마친 뒤의 정리 */
   function dirgeTick(s,u,ev){
     if(s.phase!=='over' && s.units[u.uid] && u.st.dirge && CHAR.mortis.dirgeDmg)
-      dealHit(s,null,u.uid,u.st.dirge*CHAR.mortis.dirgeDmg,ev,{attack:false,kind:'dirge',exact:true,noMark:true,noClimax:true});
+      growSpore(s,u,ev,dealHit(s,null,u.uid,u.st.dirge*CHAR.mortis.dirgeDmg,ev,{attack:false,kind:'dirge',exact:true,noMark:true,noClimax:true}));
   }
   function afterSimpleAct(s, u, ev) {
     const id = String(u.uid);
@@ -11472,6 +11508,17 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   function targetsFor(s, side, tgt, actorUid, reach, cond) {
     if ((tgt === 'enemy' || tgt === 'enemyAny') && actorUid != null) return tauntFilter(s, targetsFor(s, side, tgt, null, reach, cond), actorUid);
     switch (tgt) {
+      case 'railDir':return [{dir:1},{dir:-1}];
+      case 'cleanHost':return targetsFor(s,side,'enemyAny',actorUid,reach).filter(t=>!s.units[t.uid].st.spore);
+      case 'shieldPair':case 'plateTo':{
+        const ids=allyTargets(s,side),sources=ids.filter(id=>s.units[id].shield>0);
+        if(tgt==='plateTo')return ids.filter(id=>sources.some(x=>x!==id)).map(uid=>({uid}));
+        return sources.flatMap(uid=>ids.filter(id=>id!==uid).map(uid2=>({uid,uid2})));
+      }
+      case 'typeset':return s.sides[side].hand.flatMap((card,i)=>
+        ['ember','fireball'].includes(card)&&inkOf(s,side)>=SPELL[card].cost
+          ?targetsFor(s,side,'enemyAny',actorUid,reach).map(t=>({...t,card:i})):[]);
+      case 'veilPair':return targetsFor(s,side,'enemyAlly',actorUid,reach).filter(t=>t.uid2!=null);
       case 'deduce': {
         if(!s.sides[1-side].hand.length)return [];
         return enemyTargets(s,side,'ranged').flatMap(uid=>[0,1,2].map(guess=>({uid,guess})));
@@ -11727,6 +11774,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       const k=u.st.manuscript;
       return {...c.ult,tgt:k===3?'enemyAny':'none',text:endings[k].name+' 즉시 완성 · '+c.acts[k].text};
     }
+    if(u.cid==='ruben'&&kind==='ult'&&u.st.printCard)return {...c.ult,tgt:'none'};
     if(u.cid==='gilgamesh' && kind==='basic' && u.st?.swords?.length>=CHAR.gilgamesh.swordCount)return c.recall;
     if(u.cid==='kael' && u.st?.dragon)return c.awakened[kind];
     if(u.cid==='phoenix' && u.st?.form)return c.forms[u.st.form][kind];
@@ -11812,6 +11860,9 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       if(u.cid==='phoenix' && kind==='skill' && u.st.form===1 && !s.board[1-side].slice(0,3).some(x=>x!=null)){
         ok=false;why='앞줄 적 없음';
       }
+      if(kind==='ult'&&u.cid==='veil'&&!u.st.shades){ok=false;why='잔상 필요';}
+      if(kind==='ult'&&u.cid==='mycor'&&!allyTargets(s,1-side).some(id=>validHost(s.units[id]))){ok=false;why='기생 가능한 화상·독·장송 대상 필요';}
+      if(kind==='skill'&&u.cid==='ruben'&&u.st.printCard){ok=false;why='이미 조판 중';}
       if (ok && !reqOk(s, side, d.req, d)) {
         ok = false;
         why =
@@ -11840,6 +11891,8 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       if (ok && !targets.length) {
         ok = false;
         why = d.tgt === 'hurl' ? '던질 적과 맞을 적 필요' : d.tgt === 'enemyDot' ? '터뜨릴 화상·독·장송 없음' : '대상 없음';
+        if(d.tgt==='typeset')why='불씨 또는 화염구와 해당 잉크 필요';
+        if(d.tgt==='plateTo'||d.tgt==='shieldPair')why='옮길 방어막과 아군 필요';
       }
       if(ok&&kind==='basic'&&u.cid==='billy')for(const t of targets)t.ammo=Number(u.st.ammo[0]);
       res[kind] = { ok, why, targets, def: d };
@@ -13124,7 +13177,64 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
     }
   }
   /** 곡예사 공중제비: 자리를 옮기면(누가 옮겼든) 다음 공격 피해 +40% (겹치지 않음) */
+  // 순환선의 좌표는 적의 편성 기준. 이벤트에는 출발 시점의 편성을 고정한다.
+  const TOY_TRACK=[0,1,2,5,4,3];
+  function runTrain(s,u,steps,ev){
+    if(!u||u.cid!=='toto'||s.phase==='over')return;
+    const st=u.st,dir=st.railDir,cars=st.cars,express=steps===6,seen=new Set();
+    const route={t:'rail',uid:u.uid,side:1-u.side,start:st.train,dir,cars,steps,express,stops:[]};
+    ev.push(route);
+    for(let i=0;i<steps&&s.units[u.uid]&&s.phase!=='over';i++){
+      st.train=(st.train+6+dir)%6;
+      const stop=[];route.stops.push(stop);
+      for(let j=0;j<=(express?0:cars)&&s.units[u.uid]&&s.phase!=='over';j++){
+        const slot=TOY_TRACK[(st.train+6-j*dir)%6],id=occupant(s,1-u.side,slot);
+        if(id==null||seen.has(j+':'+id))continue;
+        seen.add(j+':'+id);stop.push(slot);
+        const hit=dealHit(s,u.uid,id,effAtk(u)*(express?1.3+.4*cars:j?.35:.7),ev,{attack:true,kind:express?'ult':steps===2?'skill':'follow',aoe:true});
+        if(hit){hit.rail=route.stops.length;hit.railSteps=steps;}
+        if(!express&&hit&&hit.dmg>0&&st.cars<3&&++st.tickets>=3){st.tickets=0;st.cars++;}
+      }
+    }
+    if(express)st.cars=st.tickets=0;
+  }
+  function crossHit(s,side,slot,ev,center,mul,opts){
+    const seen=new Set();
+    for(const k of [slot,slot-3,slot+3,slot-1,slot+1]){
+      if(k<0||k>5||Math.abs(k%3-slot%3)>1||s.phase==='over')continue;
+      const id=occupant(s,side,k);
+      if(id==null||seen.has(id))continue;
+      seen.add(id);
+      dealHit(s,null,id,center*(k===slot?1:mul),ev,opts);
+    }
+  }
+  function printPage(s,u,ev,large){
+    const card=u.st.printCard,slot=u.st.printSlot;
+    if(!card)return;
+    u.st.printCard='';u.st.printSlot=-1;
+    const miss=occupant(s,1-u.side,slot)==null;
+    ev.push({t:'printPage',uid:u.uid,side:1-u.side,slot,card,large,miss});
+    if(miss)return;
+    const raw=SPELL[card].fx[0][2],opts={attack:false,kind:'spell',spell:card};
+    if(large)crossHit(s,1-u.side,slot,ev,2*raw,.5,opts);
+    else dealHit(s,null,occupant(s,1-u.side,slot),raw*1.5,ev,opts);
+  }
+  function validHost(v){return !v.st.spore&&(v.st.burn||v.st.poison||v.st.dirge);}
+  function growSpore(s,u,ev,hit){
+    if(!u.st.spore||u.st.skipGrowth||!s.units[u.uid]||!hit||!hit.hpLoss||s.phase==='over')return;
+    u.st.skipGrowth=true;
+    const n=++u.st.spore;
+    ev.push({t:'bloomSpore',uid:u.uid,n});
+    if(n===4){
+      u.st.spore=0;
+      crossHit(s,u.side,u.slot,ev,u.st.sporeAtk*2,.4,{attack:false,kind:'spore'});
+    }
+  }
+
   function onMoved(s, u, ev) {
+    if(u?.cid==='veil'&&u.st.veilAt!==u.slot){
+      u.st.shades=(u.st.shades+u.st.veilAt).slice(-4);u.st.veilAt=u.slot;
+    }
     springTrap(s, u, ev);
     if (u && CHAR[u.cid].trait === 'flip' && !u.st.flip) {
       u.st.flip = 1;
@@ -13263,6 +13373,58 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   function applyFx(s, side, fx, ctx, ev) {
     const op = fx[0];
     switch (op) {
+      case 'railRun': {
+        const me=s.units[ctx.self];
+        if(!me||me.cid!=='toto')return;
+        if(fx[1]===2)me.st.railDir=ctx.target.dir;
+        runTrain(s,me,fx[1],ev);return;
+      }
+      case 'shadeRush': {
+        const me=s.units[ctx.self];if(!me?.st.shades)return;
+        const slots=me.st.shades;me.st.shades='';
+        ev.push({t:'shadeRush',uid:me.uid,side,slots});
+        for(const sl of slots){
+          const col=2-Number(sl)%3,id=occupant(s,1-side,col)??occupant(s,1-side,col+3);
+          if(id!=null&&s.units[me.uid]&&s.phase!=='over')dealHit(s,me.uid,id,effAtk(me)*fx[1],ev,{attack:true,kind:'ult',aoe:true});
+        }
+        return;
+      }
+      case 'plantSpore': {
+        const me=s.units[ctx.self];if(!me)return;
+        for(const id of fx[1]?allyTargets(s,1-side):[ctx.target.uid]){
+          const v=s.units[id];if(!v||v.st.spore||(fx[1]&&!validHost(v))||shrug(s,v,ev))continue;
+          v.st.spore=1;v.st.sporeAtk=effAtk(me);
+          ev.push({t:'bloomSpore',uid:id,n:1,src:me.uid});
+        }
+        return;
+      }
+      case 'typeset': {
+        const me=s.units[ctx.self];if(me?.cid!=='ruben')return;
+        if(!me.st.printCard){
+          const sd=s.sides[side],idx=ctx.target.card,card=sd.hand[idx],v=s.units[ctx.target.uid];
+          if(!v||!['ember','fireball'].includes(card)||inkOf(s,side)<SPELL[card].cost)return;
+          const cost=SPELL[card].cost,temp=Math.min(sd.tempInk,cost);
+          sd.tempInk-=temp;sd.ink-=cost-temp;sd.hand.splice(idx,1);
+          me.st.printCard=card;me.st.printSlot=v.slot;
+          ev.push({t:'discard',side,cards:[card],index:idx},{t:'pressSet',uid:me.uid,side:1-side,slot:v.slot,card});
+        }
+        if(fx[1])printPage(s,me,ev,true);
+        return;
+      }
+      case 'transferPlate': {
+        const dst=s.units[fx[1]?ctx.target.uid:ctx.target.uid2];
+        if(!dst||dst.side!==side)return;
+        let sum=0;
+        for(const id of fx[1]?allyTargets(s,side):[ctx.target.uid]){
+          const src=s.units[id];
+          if(!src||src===dst||!src.shield||src.side!==side)continue;
+          sum+=src.shield;
+          ev.push({t:'plateFlight',uid:id,to:dst.uid},{t:'shieldOff',uid:id,amount:src.shield});
+          src.shield=0;
+        }
+        if(sum){dst.shield+=sum;ev.push({t:'shield',uid:dst.uid,amount:sum,shield:dst.shield});}
+        return;
+      }
       case 'transcribe': {
         const dst=s.sides[side], card=s.sides[1-side].lastPlayed;
         if (!card) return;
@@ -14101,6 +14263,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
         ev.push({ t: 'move', uid: al.uid, slot: al.slot, side, vault: true });
         onMoved(s, me, ev);
         onMoved(s, al, ev);
+        if(!fx[2])return;
         const e = s.tl[al.uid];
         if (e) {
           if (s.pulled[al.uid]) ev.push({ t: 'pullBlocked', uid: al.uid });
@@ -14643,6 +14806,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
           for(const key of ['tardy','delayClock'])if(s.units[t].st[key])grant(s,s.units[t],key,0,null,ev);
           const u = s.units[t];
           const had =
+            (u.st.spore || 0) +
             (u.st.flower || 0) +
             (u.st.link || 0) +
             (u.st.puppet || 0) +
@@ -14678,6 +14842,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
             u.st.weaken =
             u.st.corrode =
             u.st.flame =
+            u.st.spore =
             u.st.burn =
             u.st.frost =
             u.st.frozen =
@@ -15205,6 +15370,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
+        f[0]==='railRun'||f[0]==='shadeRush'||
         f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' || f[0] === 'origin' || f[0] === 'starry' || f[0] === 'nirvana' || f[0] === 'heavens' || f[0] === 'supper' ||
         f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'crane' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
@@ -15467,6 +15633,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
   function finishUnit(s,u,a,ev,d,attack,used,ctx,hasten){
     if(u.cid==='kael' && ctx.dragon && s.units[u.uid])ev.push({t:'kaelForm',uid:u.uid,n:--u.st.dragon});
     if(u.cid==='billy')u.st.fired=0;
+    if(u.cid==='toto'&&!u.st.skipTrain&&s.units[u.uid]){runTrain(s,u,1,ev);resolveFU(s,ev);}
     bombTick(s, u, ev); // 시한폭탄
     dirgeTick(s,u,ev);
     // 용기사: 기본기를 쓰면 강화 단계가 0으로
@@ -15563,6 +15730,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
       a.slot == b.slot &&
       a.grave == b.grave &&
       a.guess === b.guess &&
+      a.dir === b.dir &&
       a.card == b.card &&
       a.cards == b.cards &&
       a.layout == b.layout &&
@@ -15997,6 +16165,12 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
 
   /** 한 수 앞만 보는 AI가 값어치를 못 보는 '준비' 카드 보정 (그 뒤에 쓸 카드가 있을 때만) */
   function aiCardBonus(s, a) {
+    if(a.type==='unit'&&a.kind==='skill'){
+      const me=s.units[s.current],v=s.units[a.target?.uid];
+      if(me?.cid==='mycor')return v&&validHost(v)?14:-4;
+      if(me?.cid==='ruben')return s.sides[me.side].hand[a.target.card]==='fireball'?12:3;
+      if(me?.cid==='veil')return me.st.shades.length<4?4:0;
+    }
     if(a.type==='holster')return -1;
     if(a.type==='unit'&&s.units[s.current]?.cid==='billy'){
       const u=s.units[s.current],n=u.st.ammo.length;
@@ -17109,7 +17283,7 @@ window.bootTimer = setTimeout(() => { const b = document.getElementById('boot');
    chars: 앞 3명이 선발(앞줄 1명 이상, 희귀 1명까지), 뒤 3명이 증원 후보(희귀·영웅은 합쳐 3명까지). spells: 14장
    hp: 적 체력 배수. 그때까지 얻을 수 있는 카드로 짠 보통 덱과 붙여 보고 맞춘 값
    --------------------------------------------------------------- */
-  const BASE_UNLOCK_CHARS = ['knight', 'warrior', 'rogue', 'archer', 'mage', 'priest'];
+  const BASE_UNLOCK_CHARS = ['knight', 'warrior', 'rogue', 'archer', 'mage', 'priest','toto','veil','ruben','mycor','bran'];
   const ADV_CHAPTERS = [
     '1장 · 먼지 쌓인 입구',
     '2장 · 젖은 서가',
@@ -19427,11 +19601,11 @@ const Sfx = (() => { const kaelSounds={};
    2. 카드 그림 — canvas 2D 회화풍 일러스트 + 카드 아틀라스
    이미지 슬롯: ART_SLOTS[id] 에 이미지 URL을 넣으면 그 그림으로 교체된다.
    ===================================================================== */
-const ART_SLOTS = {"kael":"art/kael.webp","kaelFlare":"art/kaelFlare.webp","knight":"art/knight.webp","rogue":"art/rogue.webp","mage":"art/mage.webp","monk":"art/monk.webp","warrior":"art/warrior.webp","archer":"art/archer.webp","priest":"art/priest.webp","bard":"art/bard.webp","alchemist":"art/alchemist.webp","lancer":"art/lancer.webp","scribe":"art/scribe.webp","pyro":"art/pyro.webp","wind":"art/wind.webp","duelist":"art/duelist.webp","bladedancer":"art/bladedancer.webp","paladin":"art/paladin.webp","bannerman":"art/bannerman.webp","vampire":"art/vampire.webp","cavalry":"art/cavalry.webp","hussar":"art/hussar.webp","blacksmith":"art/blacksmith.webp","miko":"art/miko.webp","hexer":"art/hexer.webp","marshal":"art/marshal.webp","astrologer":"art/astrologer.webp","dummy":"art/dummy.webp","skeleton":"art/skeleton.webp","assassin":"art/assassin.jpg","yukionna":"art/yukionna.webp","druid":"art/druid.webp","sniper":"art/sniper.webp","ninja":"art/ninja.webp","berserker":"art/berserker.webp","puppeteer":"art/puppeteer.webp","spiritcaller":"art/spiritcaller.webp","chrono":"art/chrono.webp","necromancer":"art/necromancer.webp","gambler":"art/gambler.webp","grail":"art/grail.webp","mimic":"art/mimic.webp","stormgod":"art/stormgod.webp","dragoon":"art/dragoon.webp","bladesaint":"art/bladesaint.webp","spellblade":"art/spellblade.webp","prophet":"art/prophet.webp","asura":"art/asura.webp","timestop":"art/timestop.webp","cleanrain":"art/cleanrain.webp","blink":"art/blink.webp","rewrite":"art/rewrite.webp","cinders":"art/cinders.webp","renewal":"art/renewal.webp","barrier":"art/barrier.webp","cheer":"art/cheer.webp","clearSky":"art/clearSky.webp","chain":"art/chain.webp","execute":"art/execute.webp","meteor":"art/meteor.webp","gale":"art/gale.webp","swift":"art/swift.webp","expose":"art/expose.webp","inspire":"art/inspire.webp","revelation":"art/revelation.webp","keeneye":"art/keeneye.webp","fog":"art/fog.webp","fieldFog":"art/fieldFog.webp","fieldStorm":"art/fieldStorm.webp","fieldBlaze":"art/fieldBlaze.webp","fieldForest":"art/fieldForest.webp","fieldBlizzard":"art/fieldBlizzard.webp","fieldMoon":"art/fieldMoon.webp","imbue":"art/imbue.webp","press":"art/press.webp","shatter":"art/shatter.webp","revive":"art/revive.webp","awaken":"art/awaken.webp","echo":"art/echo.webp","assault":"art/assault.webp","fieldSwap":"art/fieldSwap.webp","strategist":"art/strategist.webp","acrobat":"art/acrobat.webp","catapult":"art/catapult.webp","storm":"art/storm.webp","inkpot":"art/inkpot.webp","ward":"art/ward.webp","ember":"art/ember.webp","fireball":"art/fireball.webp","heallight":"art/heallight.webp","haste":"art/haste.webp","delay":"art/delay.webp","manuscript":"art/manuscript.webp","double":"art/double.webp","royalty":"art/royalty.webp","invite":"art/invite.webp","scarecrow":"art/scarecrow.webp","bomb":"art/bomb.webp","warcry":"art/warcry.webp","whet":"art/whet.webp","silence":"art/silence.webp","mirror":"art/mirror.webp","recall":"art/recall.webp","shove":"art/shove.webp","siphon":"art/siphon.webp","taunt":"art/taunt.webp","fieldBreak":"art/fieldBreak.webp","wall":"art/wall.webp","aim":"art/aim.webp","swap":"art/swap.webp","ghostwrite":"art/ghostwrite.webp","weaken":"art/weaken.webp","lumi":"art/lumi.jpg","orthros":"art/orthros.jpg","morgana":"art/morgana.jpg","engineer":"art/engineer.jpg","cutpurse":"art/cutpurse.jpg","conductor":"art/conductor.jpg","heimdall":"art/heimdall.jpg","iceTag":"art/iceTag.jpg","bubble":"art/bubble.jpg","turret":"art/turret.jpg","coppelia":"art/coppelia-69.webp","mortis":"art/mortis-69.webp","elise":"art/elise-69.webp","billy":"art/billy-69.webp","leviathan":"art/leviathan-69.webp","faust":"art/faust-69.webp","gilgamesh":"art/gilgamesh-69.webp","phoenix":"art/phoenix-69.webp","musashi":"art/musashi-90.jpg","einstein":"art/einstein-90.jpg","mozart":"art/mozart-90.jpg","yisunsin":"art/yisunsin-90.jpg","picasso":"art/picasso-90.jpg","archimedes":"art/archimedes-90.jpg","baton":"art/baton-90.jpg","trap":"art/trap-90.jpg","pawn":"art/pawn-90.jpg","whiteknight":"art/whiteknight-90.jpg","whitebishop":"art/whitebishop-113.webp","whiterook":"art/whiterook-113.webp","igniter":"art/igniter-90.jpg","hunter":"art/hunter-90.jpg","alice":"art/alice-90.jpg","shakyamuni":"art/shakyamuni-101.jpg","jesus":"art/jesus-101.jpg","celestial":"art/celestial-101.jpg","tomb":"art/tomb-101.jpg","newton":"art/newton-100.jpg","darwin":"art/darwin-100.jpg","gogh":"art/gogh-100.jpg"}; // { knight: 'data:image/png;base64,...', fireball: 'art/fireball.png', ... }
+const ART_SLOTS = {"toto":"art/toto.webp","mycor":"art/mycor.webp","veil":"art/veil.webp","bran":"art/bran.webp","ruben":"art/ruben.webp","kael":"art/kael.webp","kaelFlare":"art/kaelFlare.webp","knight":"art/knight.webp","rogue":"art/rogue.webp","mage":"art/mage.webp","monk":"art/monk.webp","warrior":"art/warrior.webp","archer":"art/archer.webp","priest":"art/priest.webp","bard":"art/bard.webp","alchemist":"art/alchemist.webp","lancer":"art/lancer.webp","scribe":"art/scribe.webp","pyro":"art/pyro.webp","wind":"art/wind.webp","duelist":"art/duelist.webp","bladedancer":"art/bladedancer.webp","paladin":"art/paladin.webp","bannerman":"art/bannerman.webp","vampire":"art/vampire.webp","cavalry":"art/cavalry.webp","hussar":"art/hussar.webp","blacksmith":"art/blacksmith.webp","miko":"art/miko.webp","hexer":"art/hexer.webp","marshal":"art/marshal.webp","astrologer":"art/astrologer.webp","dummy":"art/dummy.webp","skeleton":"art/skeleton.webp","assassin":"art/assassin.jpg","yukionna":"art/yukionna.webp","druid":"art/druid.webp","sniper":"art/sniper.webp","ninja":"art/ninja.webp","berserker":"art/berserker.webp","puppeteer":"art/puppeteer.webp","spiritcaller":"art/spiritcaller.webp","chrono":"art/chrono.webp","necromancer":"art/necromancer.webp","gambler":"art/gambler.webp","grail":"art/grail.webp","mimic":"art/mimic.webp","stormgod":"art/stormgod.webp","dragoon":"art/dragoon.webp","bladesaint":"art/bladesaint.webp","spellblade":"art/spellblade.webp","prophet":"art/prophet.webp","asura":"art/asura.webp","timestop":"art/timestop.webp","cleanrain":"art/cleanrain.webp","blink":"art/blink.webp","rewrite":"art/rewrite.webp","cinders":"art/cinders.webp","renewal":"art/renewal.webp","barrier":"art/barrier.webp","cheer":"art/cheer.webp","clearSky":"art/clearSky.webp","chain":"art/chain.webp","execute":"art/execute.webp","meteor":"art/meteor.webp","gale":"art/gale.webp","swift":"art/swift.webp","expose":"art/expose.webp","inspire":"art/inspire.webp","revelation":"art/revelation.webp","keeneye":"art/keeneye.webp","fog":"art/fog.webp","fieldFog":"art/fieldFog.webp","fieldStorm":"art/fieldStorm.webp","fieldBlaze":"art/fieldBlaze.webp","fieldForest":"art/fieldForest.webp","fieldBlizzard":"art/fieldBlizzard.webp","fieldMoon":"art/fieldMoon.webp","imbue":"art/imbue.webp","press":"art/press.webp","shatter":"art/shatter.webp","revive":"art/revive.webp","awaken":"art/awaken.webp","echo":"art/echo.webp","assault":"art/assault.webp","fieldSwap":"art/fieldSwap.webp","strategist":"art/strategist.webp","acrobat":"art/acrobat.webp","catapult":"art/catapult.webp","storm":"art/storm.webp","inkpot":"art/inkpot.webp","ward":"art/ward.webp","ember":"art/ember.webp","fireball":"art/fireball.webp","heallight":"art/heallight.webp","haste":"art/haste.webp","delay":"art/delay.webp","manuscript":"art/manuscript.webp","double":"art/double.webp","royalty":"art/royalty.webp","invite":"art/invite.webp","scarecrow":"art/scarecrow.webp","bomb":"art/bomb.webp","warcry":"art/warcry.webp","whet":"art/whet.webp","silence":"art/silence.webp","mirror":"art/mirror.webp","recall":"art/recall.webp","shove":"art/shove.webp","siphon":"art/siphon.webp","taunt":"art/taunt.webp","fieldBreak":"art/fieldBreak.webp","wall":"art/wall.webp","aim":"art/aim.webp","swap":"art/swap.webp","ghostwrite":"art/ghostwrite.webp","weaken":"art/weaken.webp","lumi":"art/lumi.jpg","orthros":"art/orthros.jpg","morgana":"art/morgana.jpg","engineer":"art/engineer.jpg","cutpurse":"art/cutpurse.jpg","conductor":"art/conductor.jpg","heimdall":"art/heimdall.jpg","iceTag":"art/iceTag.jpg","bubble":"art/bubble.jpg","turret":"art/turret.jpg","coppelia":"art/coppelia-69.webp","mortis":"art/mortis-69.webp","elise":"art/elise-69.webp","billy":"art/billy-69.webp","leviathan":"art/leviathan-69.webp","faust":"art/faust-69.webp","gilgamesh":"art/gilgamesh-69.webp","phoenix":"art/phoenix-69.webp","musashi":"art/musashi-90.jpg","einstein":"art/einstein-90.jpg","mozart":"art/mozart-90.jpg","yisunsin":"art/yisunsin-90.jpg","picasso":"art/picasso-90.jpg","archimedes":"art/archimedes-90.jpg","baton":"art/baton-90.jpg","trap":"art/trap-90.jpg","pawn":"art/pawn-90.jpg","whiteknight":"art/whiteknight-90.jpg","whitebishop":"art/whitebishop-113.webp","whiterook":"art/whiterook-113.webp","igniter":"art/igniter-90.jpg","hunter":"art/hunter-90.jpg","alice":"art/alice-90.jpg","shakyamuni":"art/shakyamuni-101.jpg","jesus":"art/jesus-101.jpg","celestial":"art/celestial-101.jpg","tomb":"art/tomb-101.jpg","newton":"art/newton-100.jpg","darwin":"art/darwin-100.jpg","gogh":"art/gogh-100.jpg"}; // { knight: 'data:image/png;base64,...', fireball: 'art/fireball.png', ... }
 const skinPics = Object.create(null);
 const baseCardImages = {};
 const ART_IMAGES = new Proxy(baseCardImages, { get(base,key){ return skinPics[key]?.img || base[key]; } });
-const ART_FOCUS = {"picasso":[0.44,0.32],"archimedes":[0.54,0.23],"musashi":[0.55,0.27],"einstein":[0.6,0.34],"mozart":[0.49,0.29],"yisunsin":[0.51,0.26],"kael":[0.52,0.35],"kaelFlare":[0.48,0.39],"assassin":[0.55,0.28],"yukionna":[0.44,0.28],"druid":[0.6,0.3],"sniper":[0.4,0.44],"chrono":[0.43,0.29],"necromancer":[0.49,0.28],"gambler":[0.56,0.28],"grail":[0.43,0.24],"mimic":[0.6,0.31],"stormgod":[0.55,0.24],"dragoon":[0.53,0.29],"bladesaint":[0.53,0.27],"spellblade":[0.59,0.24],"prophet":[0.47,0.3],"asura":[0.52,0.32],"knight":[0.57,0.21],"mage":[0.49,0.3],"rogue":[0.5,0.32],"warrior":[0.56,0.32],"archer":[0.51,0.28],"priest":[0.54,0.29],"bard":[0.48,0.29],"monk":[0.4,0.22],"alchemist":[0.4,0.3],"lancer":[0.55,0.3],"scribe":[0.49,0.32],"strategist":[0.45,0.24],"pyro":[0.49,0.28],"storm":[0.45,0.26],"wind":[0.59,0.25],"duelist":[0.58,0.26],"bladedancer":[0.58,0.28],"paladin":[0.51,0.28],"bannerman":[0.55,0.4],"vampire":[0.55,0.32],"cavalry":[0.52,0.25],"hussar":[0.46,0.29],"acrobat":[0.58,0.55],"blacksmith":[0.52,0.21],"catapult":[0.39,0.36],"miko":[0.48,0.28],"hexer":[0.52,0.28],"marshal":[0.54,0.26],"astrologer":[0.47,0.3],"dummy":[0.47,0.36],"skeleton":[0.46,0.32],"ninja":[0.81,0.34],"berserker":[0.61,0.27],"puppeteer":[0.67,0.3],"spiritcaller":[0.41,0.36],"engineer":[0.43,0.32],"heimdall":[0.5,0.44],"cutpurse":[0.73,0.32],"conductor":[0.61,0.34],"turret":[0.52,0.53],"lumi":[0.4,0.39],"orthros":[0.47,0.47],"morgana":[0.63,0.39],"coppelia":[0.47,0.4],"mortis":[0.52,0.42],"elise":[0.55,0.4],"billy":[0.55,0.44],"leviathan":[0.44,0.47],"faust":[0.51,0.38],"gilgamesh":[0.54,0.36],"phoenix":[0.53,0.4],"baton":[0.5,0.5],"trap":[0.5,0.5],"pawn":[0.52,0.29],"whiteknight":[0.45,0.26],"whitebishop":[0.51,0.31],"whiterook":[0.53,0.22],"igniter":[0.52,0.32],"hunter":[0.41,0.31],"alice":[0.5,0.35],"shakyamuni":[0.5,0.32],"jesus":[0.5,0.32],"celestial":[0.5,0.32],"tomb":[0.5,0.45],"newton":[0.55,0.18],"darwin":[0.5,0.27],"gogh":[0.5,0.25]};
+const ART_FOCUS = {"toto":[0.49,0.305],"veil":[0.5,0.3],"mycor":[0.49,0.34],"bran":[0.49,0.26],"ruben":[0.5,0.3],"picasso":[0.44,0.32],"archimedes":[0.54,0.23],"musashi":[0.55,0.27],"einstein":[0.6,0.34],"mozart":[0.49,0.29],"yisunsin":[0.51,0.26],"kael":[0.52,0.35],"kaelFlare":[0.48,0.39],"assassin":[0.55,0.28],"yukionna":[0.44,0.28],"druid":[0.6,0.3],"sniper":[0.4,0.44],"chrono":[0.43,0.29],"necromancer":[0.49,0.28],"gambler":[0.56,0.28],"grail":[0.43,0.24],"mimic":[0.6,0.31],"stormgod":[0.55,0.24],"dragoon":[0.53,0.29],"bladesaint":[0.53,0.27],"spellblade":[0.59,0.24],"prophet":[0.47,0.3],"asura":[0.52,0.32],"knight":[0.57,0.21],"mage":[0.49,0.3],"rogue":[0.5,0.32],"warrior":[0.56,0.32],"archer":[0.51,0.28],"priest":[0.54,0.29],"bard":[0.48,0.29],"monk":[0.4,0.22],"alchemist":[0.4,0.3],"lancer":[0.55,0.3],"scribe":[0.49,0.32],"strategist":[0.45,0.24],"pyro":[0.49,0.28],"storm":[0.45,0.26],"wind":[0.59,0.25],"duelist":[0.58,0.26],"bladedancer":[0.58,0.28],"paladin":[0.51,0.28],"bannerman":[0.55,0.4],"vampire":[0.55,0.32],"cavalry":[0.52,0.25],"hussar":[0.46,0.29],"acrobat":[0.58,0.55],"blacksmith":[0.52,0.21],"catapult":[0.39,0.36],"miko":[0.48,0.28],"hexer":[0.52,0.28],"marshal":[0.54,0.26],"astrologer":[0.47,0.3],"dummy":[0.47,0.36],"skeleton":[0.46,0.32],"ninja":[0.81,0.34],"berserker":[0.61,0.27],"puppeteer":[0.67,0.3],"spiritcaller":[0.41,0.36],"engineer":[0.43,0.32],"heimdall":[0.5,0.44],"cutpurse":[0.73,0.32],"conductor":[0.61,0.34],"turret":[0.52,0.53],"lumi":[0.4,0.39],"orthros":[0.47,0.47],"morgana":[0.63,0.39],"coppelia":[0.47,0.4],"mortis":[0.52,0.42],"elise":[0.55,0.4],"billy":[0.55,0.44],"leviathan":[0.44,0.47],"faust":[0.51,0.38],"gilgamesh":[0.54,0.36],"phoenix":[0.53,0.4],"baton":[0.5,0.5],"trap":[0.5,0.5],"pawn":[0.52,0.29],"whiteknight":[0.45,0.26],"whitebishop":[0.51,0.31],"whiterook":[0.53,0.22],"igniter":[0.52,0.32],"hunter":[0.41,0.31],"alice":[0.5,0.35],"shakyamuni":[0.5,0.32],"jesus":[0.5,0.32],"celestial":[0.5,0.32],"tomb":[0.5,0.45],"newton":[0.55,0.18],"darwin":[0.5,0.27],"gogh":[0.5,0.25]};
 // 로컬 파일에서 열면 WebGL에 사용할 수 있는 내장 원본을 읽는다. 웹에서는 기존 art/*.webp를 사용한다.
 if (location.protocol === 'file:') {
   await new Promise(resolve => {
@@ -44622,6 +44796,10 @@ function unitEffects(u) {
   if (u.stealth && !E.isHidden(s, u)) add(info, '투명 (통하지 않음)', '혼자 남아 투명이 통하지 않는다', '', '', '#a898c8');
   if (s.pulled[u.uid]) add(info, '이미 당겨짐', '이번 작가 차례에는 다시 당길 수 없다', '', '', '#a8a098');
   if (u.cid === 'whiteknight') add(info, '승급까지 공격 '+(E.CHAR.alice.skill.crown-u.st.march)+'번', '자신의 차례에 공격하면 한 칸 전진. 하얀 비숍과 하얀 룩이 각각 50% 확률로 등장한다.', '', '', '#deb5ff');
+  if(u.cid==='toto')add(info,'객차 '+u.st.cars+'/3량 · '+(u.st.railDir===1?'↻':'↺'),u.st.cars===3?'최대 편성':'다음 객차까지 '+(3-u.st.tickets)+'회 적중','','','#ffca65');
+  if(u.cid==='veil')add(info,'잔상 '+u.st.shades.length+'/4',E.CHAR.veil.ult.text,'','','#87fff5');
+  if(u.st.spore)add(bad,'기생 '+(u.st.spore-1)+'/3',E.CHAR.mycor.traitText,'','','#dfa0ff');
+  if(u.st.printCard)add(info,'조판 · '+E.SPELL[u.st.printCard].name,E.CHAR.ruben.traitText,'','','#ffcd86');
   if (u.cid === 'alice') {
     add(info,'하얀 비숍 · 50%',K['하얀 비숍'],'','','#d8afff');
     add(info,'하얀 룩 · 50%',K['하얀 룩'],'','','#ffda86');
@@ -45551,7 +45729,7 @@ function onPointerMove(e) {
   else hideTip();
   if (!G.sel) setPreview(null);
 }
-const PAIR_KINDS = { collage: 1, enemyAlly: 1, enemyPair: 1, enemyPuppet: 1, hurl: 1, warp: 1 };
+const PAIR_KINDS = { veilPair:1, shieldPair:1, collage: 1, enemyAlly: 1, enemyPair: 1, enemyPuppet: 1, hurl: 1, warp: 1 };
 /** 두 번 골라야 하는 인물 기술: 곡예사(적 → 자리를 바꿀 아군) · 운명의 실(적 → 적) · 꼭두각시(조종할 적 → 그 적이 칠 자기 편) */
 function matchPair(sel, uid) {
   if (uid == null) return null;
@@ -45566,6 +45744,8 @@ function matchPair(sel, uid) {
   return sel.targets.find(t => (t.uid === sel.first && t.uid2 === uid) || (sym && t.uid2 === sel.first && t.uid === uid)) || null;
 }
 const PAIR_HINT = {
+  veilPair:['교차 보법 · 공격할 적을 선택하세요','자리를 바꿀 아군을 선택하세요'],
+  shieldPair:['방어막을 내줄 아군을 선택하세요','방어막을 받을 아군을 선택하세요'],
   collage: ['콜라주: 오려 낼 적을 고르세요', '그 적의 나쁜 효과를 붙일 다른 적을 고르세요'],
   enemyAlly: ['곡예사: 공격할 적을 고르세요', '이제 자리를 바꿀 아군을 고르세요 (그 아군은 차례 25% 빨리)'],
   enemyPair: ['운명의 실: 실로 묶을 첫 번째 적을 고르세요', '함께 묶을 두 번째 적을 고르세요'],
@@ -46486,6 +46666,29 @@ function chooseSkill(kind,round) {
   }
   if (G.sel) cancelSel();
   document.querySelectorAll('.skill-btn').forEach(b => b.classList.toggle('sel', b.classList.contains(kind)));
+  if(av.def.tgt==='railDir'||av.def.tgt==='typeset'){
+    G.sel={type:'unit',kind,tgtKind:'choice',targets:[]};
+    const back={label:'취소',fn:cancelSel};
+    if(av.def.tgt==='railDir'){
+      selBar('열차가 어느 쪽으로 갈까요?',av.targets.map(t=>({label:t.dir===1?'시계 방향 ↻':'반시계 방향 ↺',fn:()=>{
+        cancelSel();resolveHuman({type:'unit',kind,target:t});
+      }})).concat(back));
+    }else{
+      const seen=new Set(),buttons=[];
+      for(const t of av.targets){
+        const id=G.state.sides[shooter.side].hand[t.card];if(seen.has(id))continue;seen.add(id);
+        buttons.push({label:E.SPELL[id].name+' · 잉크 '+E.SPELL[id].cost,fn:()=>{
+          selBarHide();
+          const targets=av.targets.filter(x=>x.card===t.card);
+          G.sel={type:'unit',kind,tgtKind:'typeset',targets};
+          highlightTargets(targets,shooter.side);
+          $('#hint').textContent=E.SPELL[id].name+' · 인쇄할 칸의 적을 선택하세요 (우클릭 취소)';
+        }});
+      }
+      selBar('어떤 주문을 인쇄할까요?',buttons.concat(back));
+    }
+    return;
+  }
   if (av.def.tgt === 'formation') {
     startParadeSel(kind, av);
     return;
@@ -47148,6 +47351,7 @@ function reconcile() {
   refreshTimeline();
 }
 function resetBoard() {
+  ToyStage.reset();
   timelineHover = null;
   closeCardView();
   selBarHide();
@@ -47562,7 +47766,7 @@ function randomSpells(pool) {
 }
 /* ---------- 편성 ---------- */
 const DEFAULT_TEAM = ['knight', 'rogue', 'archer', 'warrior', 'mage', 'priest'];
-const NEW_CHARS = ['shakyamuni','jesus','celestial','gogh','darwin','newton','picasso','archimedes','yisunsin','mozart','musashi','einstein','alice','igniter','hunter','atlas','kael','coppelia','mortis','elise','billy','leviathan','faust','gilgamesh','phoenix','heimdall','lumi','orthros','morgana','engineer', 'conductor', 'cutpurse', 'stormgod', 'mimic', 'asura', 'grail', 'bannerman', 'blacksmith', 'catapult', 'necromancer', 'prophet', 'gambler'];
+const NEW_CHARS = ['toto','mycor','veil','ruben','bran','shakyamuni','jesus','celestial','gogh','darwin','newton','picasso','archimedes','yisunsin','mozart','musashi','einstein','alice','igniter','hunter','atlas','kael','coppelia','mortis','elise','billy','leviathan','faust','gilgamesh','phoenix','heimdall','lumi','orthros','morgana','engineer', 'conductor', 'cutpurse', 'stormgod', 'mimic', 'asura', 'grail', 'bannerman', 'blacksmith', 'catapult', 'necromancer', 'prophet', 'gambler'];
 if (!Array.isArray(SETTINGS.team)) SETTINGS.team = DEFAULT_TEAM.slice();
 SETTINGS.team = SETTINGS.team.filter(id => E.CHAR[id] && !E.CHAR[id].summon);
 /* 선발(starters)과 후보를 따로 기억한다 — 선발을 빼면 그 자리는 빈 채로 남고, 후보가 저절로 올라오지 않는다 */
@@ -49148,6 +49352,10 @@ async function aiPick0() {
 /* ---------- 이벤트 재생 ---------- */
 let evSeq = 0;
 async function present(evs, action) {
+  ToyStage.lock();
+  try{return await presentSequence(evs,action);}finally{ToyStage.unlock();}
+}
+async function presentSequence(evs,action){
   let i = 0;
   for (const e of evs) if (e.t === 'hit' || e.t === 'heal') e.seq = ++evSeq;
   while (i < evs.length) {
@@ -49772,6 +49980,9 @@ async function applyGeneric(ev, o) {
   const v = ev.uid != null ? units[ev.uid] : null;
   if (Myth.has(ev.t)) return Myth.on(ev, v);
   switch (ev.t) {
+    case 'bloomSpore': return ToyStage.bloom(ev);
+    case 'pressSet': case 'printPage': return ToyStage.imprint(ev);
+    case 'plateFlight': return ToyStage.plate(ev);
     case 'hit':
       if (ev.kind === 'reflect') await bounceBack(ev, o && o.actKind);
       else if (ev.kind === 'counter') await counterStrike(ev);
@@ -51480,6 +51691,7 @@ function makeCtx(uv, a, seg, tv) {
       e.t === 'hit' &&
       !e.extra &&
       !e.second &&
+      e.kind !== 'spore' &&
       e.kind !== 'paint' &&
       e.kind !== 'karma' &&
       e.kind !== 'skyfall' &&
@@ -86686,6 +86898,8 @@ function renderBench() {
   act('기본기', shown.basic.name + key(1), 'basic', '', shown.basic.text);
   act('전투 스킬', shown.skill.name + key(2), 'skill', '', shown.skill.text);
   act('궁극기', shown.ult.name + key(3), 'ult', '', shown.ult.text);
+  if(c.id==='toto')act('보기','반대 방향 · 객차 3량','skill','toyReverse',c.traitText);
+  if(c.id==='mycor')act('보기','버섯 성장과 폭발','skill','toyBloom',c.traitText);
   if(c.id==='kael'){
     act('보기','변신','ult','transform',c.ult.text);
     act('염룡','용아섬','basic','dragon',c.awakened.basic.text);
@@ -86833,6 +87047,17 @@ async function benchUnit(side, slot, kind, preferUid) {
       B.mode = null;
       const tr = E.CHAR[u.cid].trait,
         vv = units[uid];
+      if(mode==='toyReverse')u.st.cars=3;
+      if(mode==='toyBloom'){
+        const host=s.units[B.target]?.side===1-side?s.units[B.target]:E.aliveUnits(s,1-side)[0];
+        if(host){for(let n=1;n<=4;n++){await ToyStage.bloom({uid:host.uid,n,src:n===1?uid:null});await wait(116);}}
+        return;
+      }
+      if(u.cid==='veil'&&kind==='ult'&&!u.st.shades)u.st.shades='0124';
+      if(u.cid==='toto'&&kind==='ult'&&!u.st.cars)u.st.cars=3;
+      if(u.cid==='mycor'&&kind==='ult')for(const enemy of E.aliveUnits(s,1-side)){enemy.st.burn=3;enemy.st.spore=0;}
+      if(u.cid==='bran'&&kind!=='basic')for(const friend of E.aliveUnits(s,side))friend.shield=8;
+      if(u.cid==='ruben'&&kind!=='basic'&&!s.sides[side].hand.includes('fireball'))s.sides[side].hand.push('fireball');
       if(mode==='lastFaith'){u.hp=1;vv.setHP(1);}
       if (mode === 'rise') {
         await present([{ t: 'rise', uid, from: null, side, slot: u.slot, cid: u.cid, hp: u.hp }]);
@@ -87085,6 +87310,7 @@ async function benchUnit(side, slot, kind, preferUid) {
           : av.def.tgt === 'alloc'
             ? av.targets.slice().sort((x, y) => new Set(y.alloc.split(',')).size - new Set(x.alloc.split(',')).size || y.alloc.split(',').length - x.alloc.split(',').length)[0]
             : pickTarget(av.targets, preferUid != null ? preferUid : B.target);
+    if(mode==='toyReverse')t=av.targets.find(x=>x.dir===-u.st.railDir)||t;
     if(u.cid==='billy'&&kind==='basic')t={...t,ammo:Number(mode?.startsWith('round')?mode.at(-1):u.st.ammo[0])};
     if(u.cid==='gilgamesh' && kind==='skill' && mode==='focusThree'){
       const id=preferUid??B.target,opts=av.targets.filter(a=>new Set(a.alloc.split(',')).size===1 && a.alloc.split(',').length===3);
@@ -114525,6 +114751,10 @@ function stateHash(C) {
     const u = C.units[k];
     mix(u.uid);
     if(u.inside)mix(u.inside);
+    if(u.cid==='toto'){mix(u.st.train+1);mix(u.st.railDir+1);mix(u.st.cars);mix(u.st.tickets);}
+    if(u.cid==='veil')mix(+(1+u.st.shades));
+    if(u.st.spore){mix(u.st.spore);mix(u.st.sporeAtk);}
+    if(u.st.printCard){mix(u.st.printSlot+1);mix(u.st.printCard==='fireball'?1:2);}
     if(u.cid==='billy'){mix(u.st.fired);mix(u.st.ammo.length);for(const k of u.st.ammo)mix(+k+1);}
     if(u.cid==='leviathan'){mix(u.st.prey);mix(u.st.feasts);}
     if(u.st.quake)mix(+u.st.quake+7);
@@ -115508,9 +115738,334 @@ function shadowDirty() {
   return dirty;
 }
 const covered = () => G.mode === 'menu' && !postRenderOnce.length && ($('#menu').dataset.scr === 'deck' || $('#adv').classList.contains('show'));
+// 작은 무대 소품. 판 위의 표식과 연출이 같은 모델과 경로를 쓴다.
+const ToyStage=(()=>{
+  const pi=Math.PI, red=0xdb2536, gold=0xffbe47, navy=0x18345c, pearl=0xfff0cf, mint=C(.35,2.4,2.1),orchid=C(2.1,.36,3.6);
+  const group=(parent=fxGroup)=>{const g=new THREE.Group();parent.add(g);return g;};
+  function part(g,geo,color,x,y,z,opacity=1){
+    const m=color.isColor?new THREE.MeshBasicMaterial({color}):new THREE.MeshStandardMaterial({color,roughness:.38,metalness:color===gold?.48:.1,emissive:color,emissiveIntensity:.23});
+    if(opacity<1){m.transparent=true;m.opacity=opacity;m.depthWrite=false;}
+    const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o;
+  }
+  const box=(g,c,x,y,z,w,h,d)=>part(g,new THREE.BoxGeometry(w,h,d),c,x,y,z);
+  const cyl=(g,c,x,y,z,r,h,q=r)=>part(g,new THREE.CylinderGeometry(q,r,h,18),c,x,y,z);
+  const ball=(g,c,x,y,z,r,o)=>part(g,new THREE.SphereGeometry(r,14,10),c,x,y,z,o);
+  function star(g,x,y,z,r){
+    const sh=new THREE.Shape();
+    for(let i=0;i<10;i++){
+      const a=i*pi/5,R=r*(i%2?.46:1);sh[i?'lineTo':'moveTo'](Math.sin(a)*R,Math.cos(a)*R);
+    }
+    sh.closePath();return part(g,new THREE.ExtrudeGeometry(sh,{depth:.018,bevelEnabled:false}),C(3.4,1.9,.26),x,y,z);
+  }
+  function vehicle(parent,car){
+    const g=group(parent);g.userData.wheels=[];
+    box(g,navy,0,.13,0,.37,.105,.71);box(g,gold,0,.195,0,.4,.032,.73);
+    for(const x of [-.193,.193]){
+      for(const z of [-.21,.21]){
+        const w=group(g);g.userData.wheels.push(w);w.position.set(x,.105,z);
+        cyl(w,navy,0,0,0,.108,.058).rotation.z=pi/2;
+        cyl(w,red,x*.16,0,0,.083,.015).rotation.z=pi/2;
+        cyl(w,gold,x*.22,0,0,.031,.016).rotation.z=pi/2;
+        box(w,gold,x*.22,0,0,.01,.143,.012);
+      }
+    }
+    if(!car){
+      cyl(g,red,0,.348,.115,.164,.46).rotation.x=pi/2;
+      for(const z of [-.048,.22,.35])cyl(g,gold,0,.348,z,.171,.024).rotation.x=pi/2;
+      cyl(g,navy,0,.348,.365,.143,.022).rotation.x=pi/2;
+      star(g,0,.35,.38,.125);
+      const lamp=glowSprite(C(1.7,.84,.22),.58);lamp.position.set(0,.35,.41);g.add(lamp);
+      cyl(g,navy,0,.554,.20,.062,.19,.09);cyl(g,gold,0,.65,.20,.10,.034);
+      cyl(g,gold,0,.518,.004,.055,.087);ball(g,gold,0,.56,.004,.054);
+      box(g,red,0,.12,.394,.43,.12,.082).rotation.x=-.46;
+      for(let i=-2;i<=2;i++)box(g,gold,i*.077,.12,.44,.019,.12,.02).rotation.x=-.46;
+    }
+    const len=car?.62:.27,z=car?0:-.211;
+    box(g,car?navy:red,0,.38,z,.368,.35,len);
+    box(g,pearl,0,.33,z,.381,.028,len+.018);
+    for(let i=0;i<(car?3:1);i++){
+      box(g,gold,0,.447,z+(car?i-1:0)*.19,.378,.16,.149);
+      box(g,C(1.8,1.18,.41),0,.447,z+(car?i-1:0)*.19,.386,.127,.117);
+    }
+    box(g,gold,0,.55,z,.424,.031,len+.075);
+    box(g,car?red:navy,0,.591,z,.43,.067,len+.082);
+    if(!car)star(g,0,.632,z,.12).rotation.x=-pi/2;
+    return g;
+  }
+  const order=[0,1,2,5,4,3],curves=[0,1].map(side=>new THREE.CatmullRomCurve3(order.map(sl=>{
+    const p=slotPos(side,sl);p.x*=1.32;p.z+=(sl<3?-.63:.66)*(side?-1:1);p.y=.063;return p;
+  }),true,'catmullrom',.48));
+  const point=(side,t)=>curves[side].getPoint(((t%6+6)%6)/6);
+  function track(g,side){
+    for(const d of [-1,1]){
+      const pts=[];
+      for(let i=0;i<84;i++){
+        const t=i/14,p=point(side,t),v=point(side,t+.01).sub(p).normalize();
+        pts.push(p.add(V3(v.z,0,-v.x).multiplyScalar(.134*d)));
+        if(d===1&&i%2===0)box(g,0x734933,p.x-v.z*.134,.042,p.z+v.x*.134,.398,.026,.068).rotation.y=Math.atan2(v.x,v.z);
+      }
+      part(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),132,.018,6,true),gold,0,0,0);
+    }
+  }
+  function train(g,side,k,dir,cars,scale=.77){
+    const fleet=Array.from({length:cars+1},(_,i)=>vehicle(g,i));
+    function move(t,size=scale){
+      fleet.forEach((m,i)=>{
+        const u=t-i*dir,p=point(side,u),v=point(side,u+dir*.01).sub(point(side,u-dir*.01));
+        m.position.copy(p);m.rotation.y=Math.atan2(v.x,v.z);m.scale.setScalar(size);
+        m.userData.wheels.forEach(w=>w.rotation.x=t*dir*22);
+      });
+    }
+    move(k);return {move,engine:fleet[0]};
+  }
+  function mushroom(g){
+    const m=group(g);
+    cyl(m,pearl,0,.184,0,.103,.356,.052);
+    cyl(m,0xffbcbe,0,.24,0,.136,.067,.077);
+    const profile=[[0,.32],[.12,.31],[.23,.30],[.304,.325],[.322,.35],[.302,.407],[.255,.475],[.193,.562],[.105,.615],[0,.636]];
+    part(m,new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),28),0x9238cb,0,0,0);
+    cyl(m,0xffabde,0,.324,0,.269,.037,.316);
+    for(let i=0;i<16;i++){
+      const a=i*pi/8;
+      box(m,pearl,Math.sin(a)*.173,.304,Math.cos(a)*.173,.011,.018,.185).rotation.y=a;
+      if(i%2===0)ball(m,i%4?pearl:mint,Math.sin(a)*.268,.438,Math.cos(a)*.268,.043).scale.y=.79;
+      if(i%4===1)ball(m,0xffccf8,Math.sin(a)*.146,.569,Math.cos(a)*.146,.054);
+    }
+    for(const d of [-1,1])ball(m,navy,d*.04,.146,.077,.016).scale.y=1.8;
+    const motes=group(m);
+    for(let i=0;i<9;i++)ball(motes,i%3?mint:orchid,Math.sin(i*2.4)*.35,.2+i*.076,Math.cos(i*2.4)*.35,.011+i%3*.006);
+    m.userData.orbit=motes;return m;
+  }
+  function shadow(g){
+    const m=group(g),ink=C(.07,.09,.37),edge=C(.23,1.1,1.9);
+    const cloak=part(m,new THREE.CylinderGeometry(.106,.218,.49,9),ink,0,.28,0,.75);
+    cloak.rotation.x=.27;
+    ball(m,ink,0,.635,.064,.159,.85).scale.y=1.14;
+    ball(m,0x101a39,0,.629,.142,.105).scale.z=.7;
+    box(m,mint,0,.641,.211,.126,.013,.014);
+    cyl(m,edge,0,.498,.067,.152,.049);
+    const hat=cyl(m,0x121835,0,.777,.077,.323,.149,.028);hat.rotation.z=-.13;
+    cyl(m,edge,0,.701,.077,.327,.009).rotation.z=-.13;
+    const sword=group(m);sword.position.set(.168,.34,.162);sword.rotation.z=-1.1;sword.rotation.x=.62;
+    box(sword,navy,0,-.081,0,.034,.207,.034);box(sword,gold,0,.028,0,.138,.023,.062);
+    box(sword,mint,0,.415,0,.044,.76,.025);
+    box(sword,C(.42,.6,2),-.031,.415,0,.019,.765,.02);
+    for(let i=0;i<6;i++){
+      const a=i*pi/3;
+      const rib=box(m,edge,.151*Math.sin(a),.783-.019*Math.sin(a),.077+.151*Math.cos(a),.008,.008,.326);
+      rib.rotation.order='YXZ';rib.rotation.y=a;rib.rotation.x=.45+.117*Math.sin(a);
+    }
+    for(let i=0;i<2;i++){
+      const path=new THREE.CatmullRomCurve3([V3(0,.5,0),V3(-.2,.48,-.15),V3(-.26,.32+i*.15,-.36),V3(-.34,.38+i*.21,-.59)]);
+      part(m,new THREE.TubeGeometry(path,14,.021,5),edge,0,0,0,.72);
+    }
+    return m;
+  }
+  const live=new Map();
+  let hold=0;
+  const hide=key=>{const o=live.get(key);if(o)o.visible=false;};
+  function sync(){
+    if(hold)return;
+    const now=performance.now()*.003,keep=new Set();
+    function ensure(key,tag,build){
+      keep.add(key);
+      let g=live.get(key);
+      if(!g||!g.parent||g.name!==tag){
+        if(g)disposeTree(g);g=group();live.set(key,g);g.name=tag;build(g);
+      }
+      g.visible=true;return g;
+    }
+    for(const u of Object.values(G.state?.units||{})){
+      const {uid,st,side}=u;
+      if(u.inside||!units[uid]||fogHidden(side))continue;
+      if(u.cid==='toto'){
+        ensure('track'+uid,'track'+side,g=>track(g,1-side));
+        ensure('train'+uid,[side,st.train,st.railDir,st.cars].join(),g=>train(g,1-side,st.train,st.railDir,st.cars));
+      }
+      if(st.spore){
+        const g=ensure('cap'+uid,'cap',g=>mushroom(g));
+        g.position.copy(units[uid].home).add(V3(.48,.18,.18));
+        g.scale.setScalar(.48+st.spore*.21+.026*Math.sin(now+uid));
+        g.children[0].userData.orbit.rotation.y=now;
+      }
+      if(st.shades){
+        const g=ensure('veil'+uid,side+':'+st.shades,g=>[...st.shades].forEach((sl,i)=>{
+          const o=shadow(g);o.position.copy(slotPos(side,+sl));o.position.x+=.54-.18*st.shades.slice(0,i).split(sl).length+.18;
+          o.rotation.y=side?-.33:pi+.33;o.scale.setScalar(.79);
+        }));
+        g.position.y=.09+.035*Math.cos(now);
+      }
+      if(st.printCard){
+        const g=ensure('print'+uid,'print',g=>{
+          for(const r of [.54,.59])cylRing(g,r);
+          for(let i=0;i<8;i++)box(g,gold,Math.sin(i*pi/4)*.57,0,Math.cos(i*pi/4)*.57,.067,.02,.067).rotation.y=pi/4;
+        });
+        g.position.copy(slotPos(1-side,st.printSlot));g.position.y=.106;g.rotation.y=now*.4;
+      }
+    }
+    for(const [k,g] of live)if(!keep.has(k)){disposeTree(g);live.delete(k);}
+  }
+  function cylRing(g,r){const o=neonRing(r,.01,C(2.3,.68,.15));o.rotation.x=-pi/2;g.add(o);}
+  async function rail(c){
+    if(c.a.kind==='basic'&&c.tv){
+      const g=group(),a=cardTop(c.uv).clone(),b=c.tv.chest.clone();
+      try{
+        star(g,0,0,0,.155);
+        await tween(315,p=>{g.position.lerpVectors(a,b,p);g.position.y+=Math.sin(pi*p)*.74;g.quaternion.copy(camera.quaternion);g.rotateZ(p*6.28);});
+        starFlash(b,{size:.76,rays:5});c.impact(c.hits.filter(h=>!h.rail));
+      }finally{disposeTree(g);}
+    }
+    for(const ev of c.seg.filter(e=>e.t==='rail')){
+      c.mark(ev);hide('train'+ev.uid);
+      const g=group(),{start,side,dir,cars,express,steps}=ev,model=train(g,side,start,dir,cars);
+      try{
+        const full=express?1.84:1.07;
+        if(express){
+          const z=side?-2.2:2.2;
+          CamRig.tPos.set(1.28,5.74,z+5.32);CamRig.tLook.set(0,.18,z);
+          CamRig.tFov=39;CamRig.lambda=6;
+          for(let i=0;i<24;i++){
+            const p=point(side,i/4),o=star(g,p.x,.105,p.z,.075);
+            o.rotation.x=-pi/2;
+          }
+        }
+        if(steps>1){
+          starFlash(point(side,start).add(V3(0,.53,0)),{rays:5,size:express?1.7:.72});
+          await tween(express?325:135,p=>model.move(start,.77+(full-.77)*p));
+        }
+        let last=-1;
+        for(let i=0;i<ev.stops.length;i++){
+          await tween(express?197:284,p=>{
+            const t=start+dir*(i+p);model.move(t,full);
+            if(express){
+              const at=point(side,t);CamRig.tLook.x=at.x*.27;CamRig.tLook.z=at.z*.2+(side?-1.76:1.76);
+              for(let j=0;j<24;j++){const starlet=g.children[cars+1+j];starlet.rotation.z=t+j;starlet.position.y=.15+.055*Math.sin(t*4+j);}
+            }
+            const clock=Math.floor((i+p)*6);
+            if(clock!==last){
+              last=clock;
+              const tip=model.engine.localToWorld(V3(0,.7,.2));
+              burst(tip,{count:3,speed:.55,up:1,color:C(.93,.82,1.07),life:.59,size:.103,normal:true});
+              burst(point(side,t),{count:express?9:3,speed:1.26,up:.68,color:[C(4,1.3,.15),C(3.2,2,.6)],life:.39,size:.047});
+            }
+          },ease.linear);
+          for(const sl of ev.stops[i]){
+            const pos=slotPos(side,sl).add(V3(0,.36,0));
+            starFlash(pos,{size:express?1.22:.73,rays:5});
+            burst(pos,{color:C(3.7,1.5,.22),count:18,speed:2.3,size:.061,up:.7});
+          }
+          const list=c.hits.filter(h=>h.railSteps===steps&&h.rail===i+1);
+          if(list.length)c.impact(list,{shake:express?.37:.17,hitstop:express?36:19});
+        }
+        if(express){
+          for(const car of g.children.slice(1,cars+1))burst(car.position,{count:27,color:C(4,2,.6),speed:2.3,up:.9,size:.063});
+          await tween(185,p=>{model.move(start,full-.9*p);g.children.slice(1).forEach(m=>m.scale.multiplyScalar(1-p));});
+        }
+      }finally{disposeTree(g);}
+    }
+  }
+  async function blade(c){
+    const run=c.seg.find(e=>e.t==='shadeRush'),g=group();
+    try{
+      if(!run){
+        if(!c.tv)return;
+        const a=c.uv.home.clone(),b=c.tv.chest.clone(),m=shadow(g);m.position.copy(a);
+        m.lookAt(b);m.scale.setScalar(1.23);
+        let next=0;
+        await tween(255,p=>{
+          m.position.lerpVectors(a,b,p);m.position.y+=Math.sin(pi*p)*.41;
+          if(p>=next){next+=.23;const trail=m.clone();g.add(trail);trail.scale.multiplyScalar(.82);}
+        });
+        slashArc(b,{color:mint,roll:-.72,size:1.2});c.impact();await wait(95);
+        await c.applyType(['move']);return;
+      }
+      c.mark(run);hide('veil'+run.uid);
+      const team=[...run.slots].map((sl,i)=>{
+        const m=shadow(g),a=slotPos(run.side,+sl).add(V3((i-1.5)*.13,.09,0)),b=slotPos(1-run.side,5-sl%3);
+        b.z+=(run.side?1:-1)*.83;m.position.copy(a);m.rotation.y=run.side?0:pi;
+        return {m,a,b};
+      });
+      await tween(310,p=>team.forEach(({m})=>{m.scale.setScalar(.73+p*.66);m.rotation.x=-.36*p;}));
+      let struck=false;
+      await tween(385,p=>{
+        team.forEach(({m,a,b},i)=>{
+          m.position.lerpVectors(a,b,p);m.position.y+=Math.sin(pi*p)*(.2+i*.14);
+          burst(m.position,{count:3,speed:.6,life:.27,color:mint,size:.043});
+        });
+        if(p>.63&&!struck){
+          struck=true;
+          c.hits.forEach((h,i)=>{const v=units[h.uid];if(v)slashArc(v.chest,{color:i%2?orchid:mint,roll:i%2?-.81:.64,size:1.4});});
+          c.impact(null,{shake:.49,hitstop:75});
+        }
+      },ease.linear);
+      await tween(193,p=>team.forEach(({m})=>m.scale.setScalar(1.39*(1-p))));
+    }finally{disposeTree(g);}
+  }
+  async function bloom(ev){
+    const v=units[ev.uid];if(!v)return;
+    hide('cap'+ev.uid);
+    const g=group(),m=mushroom(g),a=units[ev.src]?.chest?.clone(),b=v.home.clone().add(V3(.47,.14,.27));
+    try{
+      if(a)await tween(312,p=>{g.position.lerpVectors(a,b,p);g.position.y+=Math.sin(pi*p)*1.14;m.rotation.z=p*2*pi;g.scale.setScalar(.52);});
+      g.position.copy(b);
+      await tween(ev.n===4?344:270,p=>{
+        g.scale.setScalar(.27+ev.n*.21+p*(ev.n===4?.84:.21)+Math.sin(pi*p)*.35);
+        m.rotation.z=.14*Math.sin(3*pi*p);m.userData.orbit.rotation.y=5*p;
+      });
+      if(ev.n===4){
+        CamRig.shake(.41);
+        for(let i=0;i<3;i++){
+          const ring=neonRing(.28,.026,i===1?mint:orchid);g.add(ring);ring.rotation.x=pi*.5;ring.position.y=.2*i;
+        }
+        burst(b,{count:72,color:[mint,orchid,C(3,1,3)],speed:4.1,life:.78,up:.63,size:.082});
+        await tween(176,p=>{m.scale.setScalar(1-p);g.children.slice(1).forEach(o=>o.scale.setScalar(1+p*3));});
+      }else burst(b,{count:22,speed:1,up:.96,color:[mint,orchid],size:.051});
+      popLabel(v.worldTop,ev.n===4?'포자 폭발!':'기생 '+(ev.n-1)+'/3','debuff');
+    }finally{disposeTree(g);}
+  }
+  async function imprint(ev){
+    const g=group(),b=slotPos(ev.side,ev.slot),strike=ev.t==='printPage';
+    try{
+      hide('print'+ev.uid);g.position.copy(b);
+      box(g,navy,0,.13,0,.85,.16,1.07);box(g,gold,0,.02,0,.89,.065,1.12);
+      cyl(g,gold,0,.32,0,.14,.28,.072);ball(g,red,0,.53,0,.19);
+      await tween(410,p=>{g.position.y=.17+2.5*(1-p*p);g.rotation.y=(1-p)*.77;});
+      burst(g.position,{count:36,color:[orchid,C(3,.93,.28)],size:.058,speed:2.3});
+      if(strike&&!ev.miss){CamRig.shake(.31);starFlash(g.position,{size:1.47});}
+      popLabel(g.position,ev.miss?'빈칸!':E.SPELL[ev.card].name+(strike?' 인쇄!':' 조판'),'buff');
+      await tween(155,p=>g.scale.setScalar(1-p));
+    }finally{disposeTree(g);}
+  }
+  async function plate(ev){
+    const a=units[ev.uid]?.chest,b=units[ev.to]?.chest;if(!a||!b)return;
+    const g=group();
+    try{
+      for(const [r,c,z] of [[.33,gold,0],[.277,navy,.043],[.154,gold,.079]])cyl(g,c,0,0,z,r,.066).rotation.x=pi/2;
+      await tween(386,p=>{g.position.lerpVectors(a,b,p);g.position.y+=.8*Math.sin(pi*p);g.quaternion.copy(camera.quaternion);g.rotateY(p*2*pi);});
+      burst(b,{count:21,color:mint,size:.053,speed:1.36});
+    }finally{disposeTree(g);}
+  }
+  async function cast(c){
+    if(c.a.kind==='basic'){
+      if(!c.tv)return;
+      const tint={bran:C(3,1.6,.34),ruben:C(2.8,.54,.41),mycor:orchid}[c.uv.cid];
+      await projectile(cardTop(c.uv),c.tv.chest,{color:tint,dur:309});
+      burst(c.tv.chest,{color:tint,count:18,size:.055,speed:1.87});c.impact();return;
+    }
+    for(const kind of ['plateFlight','bloomSpore']){
+      const list=c.seg.filter(e=>e.t===kind);
+      await Promise.all(list.map(e=>{c.mark(e);return kind==='plateFlight'?plate(e):bloom(e);}));
+    }
+    await c.applyType(['pressSet','printPage']);
+  }
+  for(const [id,fn] of Object.entries({toto:rail,veil:blade,mycor:cast,ruben:cast,bran:cast}))CHOREO[id]={basic:fn,skill:fn,ult:fn};
+  return {sync,bloom,imprint,plate,lock(){hold++;},unlock(){hold=Math.max(0,hold-1);sync();},reset(){hold=0;for(const o of live.values())disposeTree(o);live.clear();}};
+})();
+
 function render() {
   if (covered()) return;
   RareStage.placeTide();
+  ToyStage.sync();
   if (shadowDirty()) renderer.shadowMap.needsUpdate = true;
   if (SETTINGS.low) renderer.render(scene, camera);
   else composer.render();
@@ -116059,7 +116614,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 124;
+const APP_VERSION = 125;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');

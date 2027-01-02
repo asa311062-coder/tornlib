@@ -1394,3 +1394,33 @@ console.log('OK Asura');
   assert(E.AI_DECKS.some(d=>d.plan.core.includes('alice')&&d.plan.core.includes('orthros')));
   console.log('OK recommended decks',ids.length);
 }
+
+// 순환선·잔상·기생·조판·방벽 재배치
+{
+ const start=id=>{
+   const s=E.newGame({seed:47,first:0,formations:[{0:id,1:'warrior',2:'wind'},{0:'warrior',1:'archer',2:'mage',3:'wind',4:'bard',5:'lancer'}]});
+   s.sides[0].ink=8;s.phase='unit';s.current=1;
+   for(const v of Object.values(s.units)){v.hp=v.maxhp=1000;v.tough=v.toughMax=0;}
+   return s;
+ };
+ const use=(s,kind,filter=()=>true)=>{
+   s.phase='unit';s.current=1;s.units[1].ult=E.ultMaxOf(s.units[1]);
+   const av=E.unitActionAvailability(s)[kind];assert(av.ok,av.why);
+   const target=av.targets.find(filter);assert(target);
+   return E.act(s,{type:'unit',kind,target});
+ };
+ const advance=(s,id)=>{s.phase='ready';s.current=null;s.tl[id].av=0;s.tl[id].seq=-1e12;return E.advance(s)};
+ let s=start('toto'),u=s.units[1],ev=use(s,'skill',t=>t.dir===-1);
+ assert.deepEqual(ev.filter(e=>e.t==='rail').map(e=>e.steps),[2,1]);assert.equal(u.st.train,3);assert.equal(u.st.cars,1);
+ u.st.cars=3;ev=use(s,'ult');assert.equal(ev.filter(e=>e.railSteps===6).length,6);assert.equal(u.st.cars,0);
+ s=start('veil');u=s.units[1];ev=use(s,'skill',t=>t.uid2===2);assert.equal(u.st.shades,'0');assert.equal(u.slot,1);assert(!s.pulled[2]);
+ ev=use(s,'ult');assert.equal(ev.find(e=>e.t==='hit').uid,s.board[1][2]);assert.equal(u.st.shades,'');
+ s=start('bran');s.units[2].shield=13;s.units[3].shield=7;use(s,'skill',t=>t.uid===2&&t.uid2===3);
+ assert.equal(s.units[3].shield,20);assert.equal(s.units[2].shield,0);use(s,'ult',t=>t.uid===1);assert.equal(s.units[1].shield,20);assert.equal(s.units[3].shield,0);
+ s=start('ruben');s.sides[0].hand=['ember','fireball'];use(s,'skill',t=>t.card===1);assert.deepEqual(s.sides[0].hand,['ember']);assert.equal(E.inkOf(s,0),6);
+ ev=advance(s,1);assert(ev.some(e=>e.t==='printPage'&&!e.miss));assert(!s.units[1].st.printCard);
+ s=start('mycor');const v=s.units[s.board[1][0]];v.st.burn=v.st.poison=4;use(s,'skill',t=>t.uid===v.uid);
+ advance(s,v.uid);assert.equal(v.st.spore,2);advance(s,v.uid);assert.equal(v.st.spore,3);
+ ev=advance(s,v.uid);assert.equal(v.st.spore,0);assert.equal(ev.filter(e=>e.kind==='spore').length,3);
+ console.log('OK Toto, Veil, Bran, Ruben, Mycor');
+}

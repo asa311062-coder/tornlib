@@ -562,6 +562,32 @@
     basic:{ name:'비숍의 사선', tgt:'enemy', fx:[['dmg','T',1.0]], text:'적 1명에게 공격력 100% 피해' },
     skill:{ name:'병정 행진', tgt:'none', ink:1, req:'raiseRoom', fx:[['raise','pawn',2]], text:'카드 병정 소환 (최대 2명) · 3번 행동하면 하얀 기사, 이후 2번 공격하면 하얀 비숍 또는 하얀 룩 (각 50%)' },
     ult:{ name:'체크메이트', tgt:'enemyAny', fx:[['checkmate',1.8,0.7]], text:'뒷줄 포함 적 1명에게 공격력 180% 피해 + 내 체스 말 하나마다 70% 피해' } },
+  { id:'toto', name:'장난감 기관사', rar:'epic', row:'back', reach:'ranged', cost:5, hp:32, atk:11, def:.06, spd:104, trait:'toyRail',
+    traitName:'꼬마 순환선', traitText:'정규 행동 후 열차가 1칸 전진. 기관차는 공격력 70%, 뒤따르는 객차는 각각 35%로 해당 칸 타격. 3회 적중마다 객차 +1 (최대 3량).',
+    basic:{name:'칙칙폭폭!',tgt:'enemy',fx:[['dmg','T',.8]],text:'적 1명에게 공격력 80% 피해'},
+    skill:{name:'출발합니다!',tgt:'railDir',fx:[['railRun',2]],text:'진행 방향을 고른 뒤 열차가 2칸 더 달린다.'},
+    ult:{name:'꿈나라 특급열차!',tgt:'none',fx:[['railRun',6]],text:'객차를 모두 분리하며 한 바퀴 질주. 모든 적에게 공격력 130% + 객차당 40% 피해. 이후 특성은 정상 발동.'} },
+  { id:'veil', name:'무영검객', rar:'epic', row:'front', reach:'melee', cost:5, hp:36, atk:13, def:.12, spd:111, trait:'shadeStep',
+    traitName:'무영', traitText:'자리가 바뀔 때마다 떠난 칸에 잔상을 남긴다. 최근 4개까지 유지하며 한 칸에 여럿이 겹칠 수 있다.',
+    basic:{name:'일섬',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
+    skill:{name:'교차 보법',tgt:'veilPair',fx:[['dmg','T',1.25],['vault','T2',0]],text:'적 1명에게 공격력 125% 피해 후 아군 1명과 자리를 바꾼다.'},
+    ult:{name:'무영검진',tgt:'none',fx:[['shadeRush',1.35]],text:'잔상을 모두 소모. 각각 정면 열의 가장 가까운 적을 공격력 135%로 벤다. 빈 열은 빗나간다.'} },
+  { id:'mycor', name:'균사술사', rar:'rare', row:'back', reach:'ranged', cost:4, hp:30, atk:11, def:.07, spd:102, trait:'sporeBloom',
+    traitName:'포자 폭발', traitText:'기생한 적이 자기 정규 차례에 화상·독·장송으로 체력을 잃으면 버섯이 성장 (차례당 1회). 3회 성장 시 폭발해 심을 때 공격력의 200%, 상하좌우에는 80% 피해. 정화 가능.',
+    basic:{name:'포자탄',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
+    skill:{name:'기생',tgt:'cleanHost',fx:[['plantSpore',0]],text:'버섯이 없는 적 1명에게 버섯을 심는다.'},
+    ult:{name:'균사림',tgt:'none',fx:[['plantSpore',1]],text:'화상·독·장송이 걸려 있고 버섯이 없는 모든 적에게 버섯을 심는다.'} },
+  { id:'ruben', name:'금서의 인쇄공', rar:'rare', row:'back', reach:'ranged', cost:4, hp:31, atk:10, def:.08, spd:100, trait:'printing',
+    traitName:'예약 인쇄',traitText:'조판한 주문은 다음 정규 차례 시작에 원래 피해의 150%로 인쇄된다. 지정한 칸이 비면 빗나간다.',
+    basic:{name:'활자 발사',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
+    skill:{name:'조판',tgt:'typeset',ink:0,fx:[['typeset',0]],text:'손의 불씨 또는 화염구 1장과 그 비용을 내고 적이 서 있는 칸에 예약 인쇄.'},
+    ult:{name:'대량 인쇄',tgt:'typeset',fx:[['typeset',1]],text:'조판한 주문을 즉시 인쇄. 해당 칸에 200%, 상하좌우에 100% 피해. 예약이 없으면 불씨 또는 화염구와 그 비용을 낸다.'} },
+  { id:'bran', name:'방패 세공사', rar:'common', row:'front', reach:'melee', cost:3, hp:38, atk:9, def:.16, spd:96, trait:'forgePlate',
+    traitName:'이음새',traitText:'옮긴 방어막은 받는 아군의 방어막과 합쳐져 그 아군의 다음 차례까지 유지된다. 방어막 총량은 그대로다.',
+    basic:{name:'방패 강타',tgt:'enemy',fx:[['dmg','T',1]],text:'적 1명에게 공격력 100% 피해'},
+    skill:{name:'방벽 재배치',tgt:'shieldPair',fx:[['transferPlate',0]],text:'아군 한 명의 방어막을 전부 다른 아군에게 옮긴다.'},
+    ult:{name:'철옹성',tgt:'plateTo',fx:[['transferPlate',1]],text:'아군 전원의 방어막을 선택한 아군 한 명에게 모은다.'} },
+
   // ── 전설 인물 ── 정말로 살았던 사람들. 한 편성에 한 명뿐이고 영웅과는 함께 둘 수 없다 (teamLimit)
   { id:'musashi', name:'이천일류 검호', rar:'legend', row:'front', reach:'melee', cost:5, hp:37, atk:15, def:0.12, spd:110, trait:'dread',
     full:'미야모토 무사시', years:'1584 – 1645',
@@ -691,6 +717,7 @@
   /** 인물별 [속성, 실드] — 앞줄·단단한 인물일수록 실드가 많다. 약점 공격 한 번에 10씩 깎인다 */
   // prettier-ignore
   const CHAR_EL = {
+  veil:['wind',45], toto:['fire',45], mycor:['poison',30], ruben:['dark',45], bran:['rock',60],
   picasso:['earth',45], archimedes:['rock',60], newton:['earth',60], darwin:['rock',60], gogh:['wind',45], shakyamuni:['light',75], jesus:['light',75], celestial:['earth',100],
   knight:['rock',60], warrior:['earth',45], rogue:['dark',30], archer:['light',30], mage:['fire',30], priest:['light',45],
   bard:['water',45], monk:['earth',60], alchemist:['poison',30], lancer:['thunder',45], scribe:['water',30], strategist:['wind',30],
@@ -721,6 +748,7 @@
    탱커·서포터·캐리는 15% (버티며 빌드업해야 하는 인물) · 몸으로 싸우는 근접 딜러 10% · 순수 공격수는 0% (빠르게 치고 빠지는 대신 몰리면 약함) */
   // prettier-ignore
   const VIGIL = {
+  veil:.10,toto:.10,mycor:.15,ruben:.15,bran:.2,
   picasso:.10, archimedes:.15, newton:.15, darwin:.10, gogh:.10, shakyamuni:.15, jesus:.15, celestial:.15,
   coppelia:.10, mortis:.10, elise:.10,
   knight:.25, paladin:.25, monk:.25, bannerman:.25, grail:.20, // 탱커: 여러 번 나눠 때리는 빠른 덱을 잘 버틴다
@@ -740,7 +768,7 @@
   });
   /** 2026-12 인물 이름: 찢어진 이야기에서 걸어 나온 인물들 — 신화·전설·고전 속 이름. 직업(job)은 작게 함께 보여 준다 */
   // prettier-ignore
-  const HERO_NAME = { newton:'뉴턴', darwin:'다윈', gogh:'고흐', shakyamuni:'석가모니', jesus:'예수', celestial:'천공의 아틀라스', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
+  const HERO_NAME = { veil:'베일', toto:'토토', mycor:'미코르', ruben:'루벤', bran:'브란', newton:'뉴턴', darwin:'다윈', gogh:'고흐', shakyamuni:'석가모니', jesus:'예수', celestial:'천공의 아틀라스', picasso:'피카소', archimedes:'아르키메데스', musashi:'무사시', einstein:'아인슈타인', mozart:'모차르트', yisunsin:'이순신', hunter:'오리온', igniter:'수르트', alice:'앨리스', atlas:'아틀라스', kael:'카엘', coppelia:'코펠리아',mortis:'모르티스',elise:'엘리제',billy:'빌리', leviathan:'레비아탄', faust:'파우스트', gilgamesh:'길가메시', phoenix:'피닉스', heimdall:'해임달',lumi:'루미',orthros:'오르트로스',morgana:'모르가나',engineer:'다이달', conductor:'아리아', cutpurse:'로크', knight:'가웨인', warrior:'토르발', rogue:'레이나드', archer:'로빈', mage:'멀린', priest:'세라', bard:'오르페', monk:'삼장', alchemist:'헤르메스', lancer:'쿠훌린', scribe:'토트', strategist:'공명', pyro:'살로메', storm:'페룬', wind:'에올', duelist:'시라노', bladedancer:'에스메', paladin:'캐서린', bannerman:'롤랑', vampire:'카밀라', cavalry:'라그나', hussar:'미샤', acrobat:'콜롬비나', blacksmith:'웨이랜드', catapult:'다비드', miko:'사쿠야', hexer:'야가', marshal:'아서', astrologer:'우라니아', assassin:'레이븐', yukionna:'유키', druid:'실반', sniper:'텔', ninja:'하야테', berserker:'보드바르', puppeteer:'제페토', spiritcaller:'실피', chrono:'카이로스', necromancer:'코셰이', gambler:'포르투나', dragoon:'지크', bladesaint:'이자요이', spellblade:'스카디', prophet:'카산드라', grail:'갤러해드', asura:'아수라', mimic:'에코', stormgod:'인드라' };
   CHARS.forEach(c => {
     c.job = c.name;
     if (HERO_NAME[c.id]) c.name = HERO_NAME[c.id];
@@ -866,7 +894,7 @@
   const ARM_MAX = 4; // 투신 수라의 팔: 1 공격력 · 2 흡혈 · 3 속도 · 4 체력 모두 회복 + 궁극기
   const FLOWER_DEBUFF = { dull:1, calm:1, paintY:1, paintB:1, grav:1, fear:1, flame:1, mark: 1, expose: 1, silence: 1, weaken: 1, corrode: 1, burn: 1, frost: 1, dirge: 1, poison: 1, bounty: 1 };
   const CLOUD_MAX = 8; // 뇌신 번개 구슬: 한 편이 심어 둘 수 있는 수
-  const COPY_BAN = { shakyamuni:1, jesus:1, celestial:1, newton:1, darwin:1, gogh:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
+  const COPY_BAN = { veil:1,toto:1,mycor:1,ruben:1,bran:1, shakyamuni:1, jesus:1, celestial:1, newton:1, darwin:1, gogh:1, picasso:1, archimedes:1, musashi:1, einstein:1, mozart:1, yisunsin:1, atlas:1, kael:1, billy:1, leviathan:1, faust:1, gilgamesh:1, phoenix:1, orthros:1, cutpurse:1, sniper: 1, dragoon: 1, gambler: 1, prophet: 1, spellblade: 1, bladesaint: 1, mimic: 1 }; // 흉내쟁이가 기억하지 않는 전투 스킬 (그 인물만의 게이지가 있어야 하는 것)
   const MIMIC_DEF = {};
   /** 흉내쟁이: 기억한 전투 스킬의 정의 (잉크·대상은 원래대로, 피해는 흉내쟁이의 공격력) */
   function mimicDef(cid) {
@@ -1570,6 +1598,8 @@
     if(cid==='leviathan'){s.hasLevi=true;u.st.prey=0;u.st.feasts=0;}
     if(cid==='faust'){s.hasFaust=true;writeEnding(u,0);u.st.lastEnding=0;}
     if(cid==='gilgamesh')u.st.swords=''; // 발사 순서대로 상대 슬롯 번호를 보관. 복제 시에도 불변.
+    if(cid==='veil'){u.st.shades='';u.st.veilAt=slot;}
+    if(cid==='toto')Object.assign(u.st,{train:0,railDir:1,cars:0,tickets:0});
     if(c.wide)u.st.quake='';
     if(cid==='kael')u.st.dragon=0;
     if(cid==='tomb')s.hasTomb=true;
@@ -2145,6 +2175,8 @@
       }
       // 덤 행동: 한 번 더 행동·재행동(pendingExtra) 또는 「바로 다음에 행동」으로 끌려온 차례 (음악가 진군가·가속)
       const bonusTurn = extra || !!s.tl[id].nx;
+      if(u.st.spore)u.st.skipGrowth=bonusTurn;
+      if(u.cid==='toto')u.st.skipTrain=bonusTurn;
       delete s.tl[id].nx;
       // 별의 가호: 걸린 뒤 처음 맞는 제 차례는 그대로, 제 차례가 한 번 더 오면 별과 함께 사라짐 (덤 행동은 세지 않음)
       if (!bonusTurn && u.st.astro > 0) {
@@ -2230,7 +2262,7 @@
       }
       if (u.st.burn > 0) {
         u.st.burn--;
-        dealHit(s, null, u.uid, RULES.BURN_DMG, ev, { attack: false, kind: 'burn' });
+        growSpore(s,u,ev,dealHit(s, null, u.uid, RULES.BURN_DMG, ev, { attack: false, kind: 'burn' }));
         resolveFU(s, ev);
         if (!s.units[id]) {
           ev.push({ t: 'endTurn', actor: id });
@@ -2243,7 +2275,7 @@
         // 독: 쌓인 만큼 피해 후 1 감소
         const n = u.st.poison;
         u.st.poison--;
-        dealHit(s, null, u.uid, n, ev, { attack: false, kind: 'poison' });
+        growSpore(s,u,ev,dealHit(s, null, u.uid, n, ev, { attack: false, kind: 'poison' }));
         resolveFU(s, ev);
         if (!s.units[id]) {
           ev.push({ t: 'endTurn', actor: id });
@@ -2251,6 +2283,10 @@
           if (s.phase !== 'over') s.phase = 'ready';
           return ev;
         }
+      }
+      if(!bonusTurn&&u.cid==='ruben'&&u.st.printCard){
+        printPage(s,u,ev,false);resolveFU(s,ev);
+        if(s.phase==='over'||!s.units[id]){s.current=null;if(s.phase!=='over')s.phase='ready';return ev;}
       }
       if (CHAR[u.cid].trait === 'eureka' && !u.st.frozen && !u.st.snare && !u.st.stun && !u.st.press) buoyLift(s, u, ev);
       // 다운: 이미 뒤로 밀려났으므로, 차례가 오면 일어나 실드를 채우고 그대로 행동한다
@@ -2473,7 +2509,7 @@
   /** 기술을 고르지 않는 행동(소환물 자동 공격·꼭두각시)을 마친 뒤의 정리 */
   function dirgeTick(s,u,ev){
     if(s.phase!=='over' && s.units[u.uid] && u.st.dirge && CHAR.mortis.dirgeDmg)
-      dealHit(s,null,u.uid,u.st.dirge*CHAR.mortis.dirgeDmg,ev,{attack:false,kind:'dirge',exact:true,noMark:true,noClimax:true});
+      growSpore(s,u,ev,dealHit(s,null,u.uid,u.st.dirge*CHAR.mortis.dirgeDmg,ev,{attack:false,kind:'dirge',exact:true,noMark:true,noClimax:true}));
   }
   function afterSimpleAct(s, u, ev) {
     const id = String(u.uid);
@@ -2758,6 +2794,17 @@
   function targetsFor(s, side, tgt, actorUid, reach, cond) {
     if ((tgt === 'enemy' || tgt === 'enemyAny') && actorUid != null) return tauntFilter(s, targetsFor(s, side, tgt, null, reach, cond), actorUid);
     switch (tgt) {
+      case 'railDir':return [{dir:1},{dir:-1}];
+      case 'cleanHost':return targetsFor(s,side,'enemyAny',actorUid,reach).filter(t=>!s.units[t.uid].st.spore);
+      case 'shieldPair':case 'plateTo':{
+        const ids=allyTargets(s,side),sources=ids.filter(id=>s.units[id].shield>0);
+        if(tgt==='plateTo')return ids.filter(id=>sources.some(x=>x!==id)).map(uid=>({uid}));
+        return sources.flatMap(uid=>ids.filter(id=>id!==uid).map(uid2=>({uid,uid2})));
+      }
+      case 'typeset':return s.sides[side].hand.flatMap((card,i)=>
+        ['ember','fireball'].includes(card)&&inkOf(s,side)>=SPELL[card].cost
+          ?targetsFor(s,side,'enemyAny',actorUid,reach).map(t=>({...t,card:i})):[]);
+      case 'veilPair':return targetsFor(s,side,'enemyAlly',actorUid,reach).filter(t=>t.uid2!=null);
       case 'deduce': {
         if(!s.sides[1-side].hand.length)return [];
         return enemyTargets(s,side,'ranged').flatMap(uid=>[0,1,2].map(guess=>({uid,guess})));
@@ -3013,6 +3060,7 @@
       const k=u.st.manuscript;
       return {...c.ult,tgt:k===3?'enemyAny':'none',text:endings[k].name+' 즉시 완성 · '+c.acts[k].text};
     }
+    if(u.cid==='ruben'&&kind==='ult'&&u.st.printCard)return {...c.ult,tgt:'none'};
     if(u.cid==='gilgamesh' && kind==='basic' && u.st?.swords?.length>=CHAR.gilgamesh.swordCount)return c.recall;
     if(u.cid==='kael' && u.st?.dragon)return c.awakened[kind];
     if(u.cid==='phoenix' && u.st?.form)return c.forms[u.st.form][kind];
@@ -3098,6 +3146,9 @@
       if(u.cid==='phoenix' && kind==='skill' && u.st.form===1 && !s.board[1-side].slice(0,3).some(x=>x!=null)){
         ok=false;why='앞줄 적 없음';
       }
+      if(kind==='ult'&&u.cid==='veil'&&!u.st.shades){ok=false;why='잔상 필요';}
+      if(kind==='ult'&&u.cid==='mycor'&&!allyTargets(s,1-side).some(id=>validHost(s.units[id]))){ok=false;why='기생 가능한 화상·독·장송 대상 필요';}
+      if(kind==='skill'&&u.cid==='ruben'&&u.st.printCard){ok=false;why='이미 조판 중';}
       if (ok && !reqOk(s, side, d.req, d)) {
         ok = false;
         why =
@@ -3126,6 +3177,8 @@
       if (ok && !targets.length) {
         ok = false;
         why = d.tgt === 'hurl' ? '던질 적과 맞을 적 필요' : d.tgt === 'enemyDot' ? '터뜨릴 화상·독·장송 없음' : '대상 없음';
+        if(d.tgt==='typeset')why='불씨 또는 화염구와 해당 잉크 필요';
+        if(d.tgt==='plateTo'||d.tgt==='shieldPair')why='옮길 방어막과 아군 필요';
       }
       if(ok&&kind==='basic'&&u.cid==='billy')for(const t of targets)t.ammo=Number(u.st.ammo[0]);
       res[kind] = { ok, why, targets, def: d };
@@ -4410,7 +4463,64 @@
     }
   }
   /** 곡예사 공중제비: 자리를 옮기면(누가 옮겼든) 다음 공격 피해 +40% (겹치지 않음) */
+  // 순환선의 좌표는 적의 편성 기준. 이벤트에는 출발 시점의 편성을 고정한다.
+  const TOY_TRACK=[0,1,2,5,4,3];
+  function runTrain(s,u,steps,ev){
+    if(!u||u.cid!=='toto'||s.phase==='over')return;
+    const st=u.st,dir=st.railDir,cars=st.cars,express=steps===6,seen=new Set();
+    const route={t:'rail',uid:u.uid,side:1-u.side,start:st.train,dir,cars,steps,express,stops:[]};
+    ev.push(route);
+    for(let i=0;i<steps&&s.units[u.uid]&&s.phase!=='over';i++){
+      st.train=(st.train+6+dir)%6;
+      const stop=[];route.stops.push(stop);
+      for(let j=0;j<=(express?0:cars)&&s.units[u.uid]&&s.phase!=='over';j++){
+        const slot=TOY_TRACK[(st.train+6-j*dir)%6],id=occupant(s,1-u.side,slot);
+        if(id==null||seen.has(j+':'+id))continue;
+        seen.add(j+':'+id);stop.push(slot);
+        const hit=dealHit(s,u.uid,id,effAtk(u)*(express?1.3+.4*cars:j?.35:.7),ev,{attack:true,kind:express?'ult':steps===2?'skill':'follow',aoe:true});
+        if(hit){hit.rail=route.stops.length;hit.railSteps=steps;}
+        if(!express&&hit&&hit.dmg>0&&st.cars<3&&++st.tickets>=3){st.tickets=0;st.cars++;}
+      }
+    }
+    if(express)st.cars=st.tickets=0;
+  }
+  function crossHit(s,side,slot,ev,center,mul,opts){
+    const seen=new Set();
+    for(const k of [slot,slot-3,slot+3,slot-1,slot+1]){
+      if(k<0||k>5||Math.abs(k%3-slot%3)>1||s.phase==='over')continue;
+      const id=occupant(s,side,k);
+      if(id==null||seen.has(id))continue;
+      seen.add(id);
+      dealHit(s,null,id,center*(k===slot?1:mul),ev,opts);
+    }
+  }
+  function printPage(s,u,ev,large){
+    const card=u.st.printCard,slot=u.st.printSlot;
+    if(!card)return;
+    u.st.printCard='';u.st.printSlot=-1;
+    const miss=occupant(s,1-u.side,slot)==null;
+    ev.push({t:'printPage',uid:u.uid,side:1-u.side,slot,card,large,miss});
+    if(miss)return;
+    const raw=SPELL[card].fx[0][2],opts={attack:false,kind:'spell',spell:card};
+    if(large)crossHit(s,1-u.side,slot,ev,2*raw,.5,opts);
+    else dealHit(s,null,occupant(s,1-u.side,slot),raw*1.5,ev,opts);
+  }
+  function validHost(v){return !v.st.spore&&(v.st.burn||v.st.poison||v.st.dirge);}
+  function growSpore(s,u,ev,hit){
+    if(!u.st.spore||u.st.skipGrowth||!s.units[u.uid]||!hit||!hit.hpLoss||s.phase==='over')return;
+    u.st.skipGrowth=true;
+    const n=++u.st.spore;
+    ev.push({t:'bloomSpore',uid:u.uid,n});
+    if(n===4){
+      u.st.spore=0;
+      crossHit(s,u.side,u.slot,ev,u.st.sporeAtk*2,.4,{attack:false,kind:'spore'});
+    }
+  }
+
   function onMoved(s, u, ev) {
+    if(u?.cid==='veil'&&u.st.veilAt!==u.slot){
+      u.st.shades=(u.st.shades+u.st.veilAt).slice(-4);u.st.veilAt=u.slot;
+    }
     springTrap(s, u, ev);
     if (u && CHAR[u.cid].trait === 'flip' && !u.st.flip) {
       u.st.flip = 1;
@@ -4549,6 +4659,58 @@
   function applyFx(s, side, fx, ctx, ev) {
     const op = fx[0];
     switch (op) {
+      case 'railRun': {
+        const me=s.units[ctx.self];
+        if(!me||me.cid!=='toto')return;
+        if(fx[1]===2)me.st.railDir=ctx.target.dir;
+        runTrain(s,me,fx[1],ev);return;
+      }
+      case 'shadeRush': {
+        const me=s.units[ctx.self];if(!me?.st.shades)return;
+        const slots=me.st.shades;me.st.shades='';
+        ev.push({t:'shadeRush',uid:me.uid,side,slots});
+        for(const sl of slots){
+          const col=2-Number(sl)%3,id=occupant(s,1-side,col)??occupant(s,1-side,col+3);
+          if(id!=null&&s.units[me.uid]&&s.phase!=='over')dealHit(s,me.uid,id,effAtk(me)*fx[1],ev,{attack:true,kind:'ult',aoe:true});
+        }
+        return;
+      }
+      case 'plantSpore': {
+        const me=s.units[ctx.self];if(!me)return;
+        for(const id of fx[1]?allyTargets(s,1-side):[ctx.target.uid]){
+          const v=s.units[id];if(!v||v.st.spore||(fx[1]&&!validHost(v))||shrug(s,v,ev))continue;
+          v.st.spore=1;v.st.sporeAtk=effAtk(me);
+          ev.push({t:'bloomSpore',uid:id,n:1,src:me.uid});
+        }
+        return;
+      }
+      case 'typeset': {
+        const me=s.units[ctx.self];if(me?.cid!=='ruben')return;
+        if(!me.st.printCard){
+          const sd=s.sides[side],idx=ctx.target.card,card=sd.hand[idx],v=s.units[ctx.target.uid];
+          if(!v||!['ember','fireball'].includes(card)||inkOf(s,side)<SPELL[card].cost)return;
+          const cost=SPELL[card].cost,temp=Math.min(sd.tempInk,cost);
+          sd.tempInk-=temp;sd.ink-=cost-temp;sd.hand.splice(idx,1);
+          me.st.printCard=card;me.st.printSlot=v.slot;
+          ev.push({t:'discard',side,cards:[card],index:idx},{t:'pressSet',uid:me.uid,side:1-side,slot:v.slot,card});
+        }
+        if(fx[1])printPage(s,me,ev,true);
+        return;
+      }
+      case 'transferPlate': {
+        const dst=s.units[fx[1]?ctx.target.uid:ctx.target.uid2];
+        if(!dst||dst.side!==side)return;
+        let sum=0;
+        for(const id of fx[1]?allyTargets(s,side):[ctx.target.uid]){
+          const src=s.units[id];
+          if(!src||src===dst||!src.shield||src.side!==side)continue;
+          sum+=src.shield;
+          ev.push({t:'plateFlight',uid:id,to:dst.uid},{t:'shieldOff',uid:id,amount:src.shield});
+          src.shield=0;
+        }
+        if(sum){dst.shield+=sum;ev.push({t:'shield',uid:dst.uid,amount:sum,shield:dst.shield});}
+        return;
+      }
       case 'transcribe': {
         const dst=s.sides[side], card=s.sides[1-side].lastPlayed;
         if (!card) return;
@@ -5387,6 +5549,7 @@
         ev.push({ t: 'move', uid: al.uid, slot: al.slot, side, vault: true });
         onMoved(s, me, ev);
         onMoved(s, al, ev);
+        if(!fx[2])return;
         const e = s.tl[al.uid];
         if (e) {
           if (s.pulled[al.uid]) ev.push({ t: 'pullBlocked', uid: al.uid });
@@ -5929,6 +6092,7 @@
           for(const key of ['tardy','delayClock'])if(s.units[t].st[key])grant(s,s.units[t],key,0,null,ev);
           const u = s.units[t];
           const had =
+            (u.st.spore || 0) +
             (u.st.flower || 0) +
             (u.st.link || 0) +
             (u.st.puppet || 0) +
@@ -5964,6 +6128,7 @@
             u.st.weaken =
             u.st.corrode =
             u.st.flame =
+            u.st.spore =
             u.st.burn =
             u.st.frost =
             u.st.frozen =
@@ -6491,6 +6656,7 @@
   function isAttackSkill(d) {
     return d.fx.some(
       f =>
+        f[0]==='railRun'||f[0]==='shadeRush'||
         f[0] === 'guernica' || f[0] === 'mirrors' || f[0] === 'crush' || f[0] === 'origin' || f[0] === 'starry' || f[0] === 'nirvana' || f[0] === 'heavens' || f[0] === 'supper' ||
         f[0] === 'sever' || f[0] === 'emc2' || f[0] === 'aria' || f[0] === 'crane' || f[0] === 'checkmate' || f[0] === 'hurl' || f[0] === 'fanBilly' || f[0] === 'curtain' ||
         f[0] === 'royal' ||
@@ -6753,6 +6919,7 @@
   function finishUnit(s,u,a,ev,d,attack,used,ctx,hasten){
     if(u.cid==='kael' && ctx.dragon && s.units[u.uid])ev.push({t:'kaelForm',uid:u.uid,n:--u.st.dragon});
     if(u.cid==='billy')u.st.fired=0;
+    if(u.cid==='toto'&&!u.st.skipTrain&&s.units[u.uid]){runTrain(s,u,1,ev);resolveFU(s,ev);}
     bombTick(s, u, ev); // 시한폭탄
     dirgeTick(s,u,ev);
     // 용기사: 기본기를 쓰면 강화 단계가 0으로
@@ -6849,6 +7016,7 @@
       a.slot == b.slot &&
       a.grave == b.grave &&
       a.guess === b.guess &&
+      a.dir === b.dir &&
       a.card == b.card &&
       a.cards == b.cards &&
       a.layout == b.layout &&
@@ -7283,6 +7451,12 @@
 
   /** 한 수 앞만 보는 AI가 값어치를 못 보는 '준비' 카드 보정 (그 뒤에 쓸 카드가 있을 때만) */
   function aiCardBonus(s, a) {
+    if(a.type==='unit'&&a.kind==='skill'){
+      const me=s.units[s.current],v=s.units[a.target?.uid];
+      if(me?.cid==='mycor')return v&&validHost(v)?14:-4;
+      if(me?.cid==='ruben')return s.sides[me.side].hand[a.target.card]==='fireball'?12:3;
+      if(me?.cid==='veil')return me.st.shades.length<4?4:0;
+    }
     if(a.type==='holster')return -1;
     if(a.type==='unit'&&s.units[s.current]?.cid==='billy'){
       const u=s.units[s.current],n=u.st.ammo.length;
@@ -8395,7 +8569,7 @@
    chars: 앞 3명이 선발(앞줄 1명 이상, 희귀 1명까지), 뒤 3명이 증원 후보(희귀·영웅은 합쳐 3명까지). spells: 14장
    hp: 적 체력 배수. 그때까지 얻을 수 있는 카드로 짠 보통 덱과 붙여 보고 맞춘 값
    --------------------------------------------------------------- */
-  const BASE_UNLOCK_CHARS = ['knight', 'warrior', 'rogue', 'archer', 'mage', 'priest'];
+  const BASE_UNLOCK_CHARS = ['knight', 'warrior', 'rogue', 'archer', 'mage', 'priest','toto','veil','ruben','mycor','bran'];
   const ADV_CHAPTERS = [
     '1장 · 먼지 쌓인 입구',
     '2장 · 젖은 서가',
