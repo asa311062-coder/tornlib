@@ -48468,7 +48468,13 @@ const SKIN_CATALOG = [
   id,cid,name,grade,x,price:SKIN_PRICES[grade],full:grade!=='희귀',url:'art/skins/'+id+'.'+ext+(cid==='musashi'?'?v=117':'')
 }));
 const STAGE_GEMS = 20, WIN_GEMS = 10;
+let authorMode = false, accountCheck = 0;
+function refreshSkinBalance(){
+  $('#skin-balance').textContent = '♦ ' + (authorMode?'∞':skinWallet().balance.toLocaleString());
+  if ($('#skin-room').open) drawSkinRoom();
+}
 function skinWallet() {
+  if(authorMode)return {balance:Infinity};
   const cleared = new Set(ADV.cleared);
   const stages = E.ADV_STAGES.filter(st => cleared.has(st.id)).length;
   const wins = new Set(ADV.skinWins).size;
@@ -48544,7 +48550,7 @@ function openSkinPicker(cid,items,update){
     action.disabled=true;
     msg.textContent='';
     const old=[...stage.querySelectorAll('.sp-card')];
-    for(const pos of [0,-1,1]){
+    for(const pos of (choices.length>2?[0,-1,1]:[0,-1])){
       const i=(index+pos+choices.length)%choices.length;
       const rim=rims[choices[i]?.grade||RAR_NAME[E.CHAR[cid].rar||'common']]||'#dfc597';
       if(!pos)dialog.style.setProperty('--tone',rim);
@@ -48594,7 +48600,7 @@ function openSkinPicker(cid,items,update){
   stage.onpointerup=e=>{
     if(!start||e.pointerId!==start[2])return;
     const dx=e.clientX-start[0],dy=e.clientY-start[1],tap=start[3];start=null;
-    if(tap&&Math.hypot(dx,dy)<8)move(tap);
+    if(tap&&(tap<0||choices.length>2)&&Math.hypot(dx,dy)<8)move(tap);
     if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.3)move(dx<0?1:-1);
   };
   action.onclick=()=>{
@@ -48652,7 +48658,7 @@ $('#skin-sort').onchange=()=>selectSkinShelf($('#skin-room').dataset.page);
 function drawSkinRoom(){
   const {balance}=skinWallet();
   const room=$('#skin-room'),shelf=$('#skin-shelf'),owned=room.dataset.page==='owned';
-  $('#skin-total').textContent='♦ '+balance.toLocaleString()+' 다이아몬드';
+  $('#skin-total').textContent='♦ '+(authorMode?'∞':balance.toLocaleString())+' 다이아몬드';
 
 
   $('#skin-sort').hidden=!!skinDetail;
@@ -48731,8 +48737,7 @@ $('#skin-room').addEventListener('keydown', e => {
 });
 function refreshAdvMenu() {
   syncSkinArt();
-  $('#skin-balance').textContent = '♦ ' + skinWallet().balance.toLocaleString();
-  if ($('#skin-room').open) drawSkinRoom();
+  refreshSkinBalance();
   const i = nextAdvStage();
   $('#adv-msub').textContent = i < 0 ? '완주' : i >= mainCount ? '외전' : i ? `${i + 1}단계` : '';
 }
@@ -115038,7 +115043,7 @@ $('#set-bgm').oninput = e => {
 $('#set-bgm').onchange = () => saveSettings();
 syncBgm();
 const normalSpeeds = [0.5, 1, 1.5, 2], authorSpeeds = [...normalSpeeds, 3, 4];
-let authorMode = false, accountCheck = 0;
+
 const submittedTempos = new Set();
 let tempoRound = 0, myTempo = 0, peerTempo = 0;
 const speedOptions = () => authorMode && G.mode !== 'online' ? authorSpeeds : normalSpeeds;
@@ -115115,6 +115120,7 @@ $('#set-speed').onclick = e => {
 async function updateAuthor(u) {
   const check = ++accountCheck;
   authorMode = false;
+  refreshSkinBalance();
   $('#dev').classList.remove('show');
   $('#sim').classList.remove('show');
   $('#author-tools').hidden = true;
@@ -115125,6 +115131,7 @@ async function updateAuthor(u) {
   const id = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
   if (check !== accountCheck || id !== '0be2e8e072bee5fb66339ff20ca7435fc245471042e8bdf6474774f9cfbda02e') return;
   authorMode = true;
+  refreshSkinBalance();
   $('#author-tools').hidden = false;
   if (G.mode !== 'online') resetSpeed();
 }
@@ -116046,7 +116053,7 @@ refreshAdvMenu();
 /* ---------- 밸런스: 로비에 있는 동안 새로 게시된 수치가 있으면 게임을 다시 연다 ---------- */
 let balSeen = Date.now();
 // 홈 화면에서 복귀한 경우에도 업데이트 유무를 표시한다. 플레이 도중에는 새로고침하지 않는다.
-const APP_VERSION = 122;
+const APP_VERSION = 123;
 let refreshUpdateButton;
 {
   const button = $('#app-update'), status = $('#app-version'), hint = $('#update-hint');
